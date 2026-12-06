@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
-import { collectionItems, getMedia, listCollections, listMedia, setProgress } from "../library/libraryRepo";
+import { collectionItems, getMedia, listCollections, listMedia, rebuildFolderCollections, setProgress } from "../library/libraryRepo";
 import { getNote, noteKeyFor, saveNote } from "../notes/notesRepo";
 import { addLinks, canonicalUrl, toLocal, videoIdOf } from "./youtubeRepo";
 
@@ -41,9 +41,27 @@ test("guardar enlaces de una lista crea los ítems y la lista, sin duplicar", as
   expect(await listCollections(db)).toHaveLength(2); // mismo título, otra lista
 });
 
-test("un enlace suelto no crea lista", async () => {
-  await addLinks(db, [{ id: "aaaaaaaaaaa", title: "Suelto" }], null);
-  expect(await listCollections(db)).toHaveLength(0);
+const ytLoose = async () => (await listCollections(db)).find((c) => c.name === "Videos de YouTube");
+
+test("los enlaces sueltos forman la lista «Videos de YouTube»", async () => {
+  await addLinks(db, [{ id: "bbbbbbbbbbb", title: "Zeta" }], null);
+  await addLinks(db, [{ id: "aaaaaaaaaaa", title: "Alfa" }], null);
+  await addLinks(db, [{ id: "ccccccccccc", title: "De una lista" }], { id: "PL1", title: "Curso" });
+  const loose = await ytLoose();
+  expect(loose).toMatchObject({ kind: "manual" });
+  expect((await collectionItems(db, loose!.id)).map((m) => m.title)).toEqual(["Alfa", "Zeta"]);
+});
+
+test("un enlace guardado antes de esta lista también aparece (al reconstruir las listas)", async () => {
+  await db.execute("INSERT INTO media_items (kind, title, path) VALUES ('youtube', 'Viejo', 'https://www.youtube.com/watch?v=ddddddddddd')");
+  await rebuildFolderCollections(db);
+  expect((await collectionItems(db, (await ytLoose())!.id)).map((m) => m.title)).toEqual(["Viejo"]);
+});
+
+test("al descargar el último enlace suelto, la lista desaparece", async () => {
+  const [id] = await addLinks(db, [{ id: "aaaaaaaaaaa", title: "Clase" }], null);
+  await toLocal(db, id, "/v/InglesGuide/Videos sueltos/Clase.mp4");
+  expect(await ytLoose()).toBeUndefined();
 });
 
 test("descargar un enlace conserva id, avance y notas", async () => {

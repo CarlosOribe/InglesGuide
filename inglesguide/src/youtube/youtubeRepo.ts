@@ -1,5 +1,5 @@
 import type { Db } from "../db/db";
-import { relocate } from "../library/libraryRepo";
+import { relocate, syncYoutubeLinks } from "../library/libraryRepo";
 
 const ID = /^[\w-]{11}$/;
 
@@ -40,6 +40,7 @@ export async function addLinks(db: Db, entries: { id: string; title: string }[],
       await db.execute("INSERT INTO collection_items (collection_id, media_id, position) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET position = excluded.position", [col.id, mediaId, i]);
     }
   }
+  await syncYoutubeLinks(db);
   return ids;
 }
 
@@ -48,4 +49,5 @@ export async function toLocal(db: Db, id: number, filePath: string): Promise<voi
   await relocate(db, id, filePath);
   // Después de mover: si relocate falla, el ítem sigue siendo un enlace que funciona.
   await db.execute("UPDATE media_items SET kind = 'video_local' WHERE id = ?", [id]);
+  await syncYoutubeLinks(db);
 }

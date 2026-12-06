@@ -24,9 +24,9 @@ afterEach(cleanup);
 
 const titles = () => [...document.querySelectorAll(".mini-title")].map((e) => e.textContent);
 
-test("un estante de PDFs aparece en Listas por carpeta y abre sus libros", async () => {
+test("un estante de PDFs aparece en Listas y abre sus libros", async () => {
   render(<LibraryView />);
-  fireEvent.click(screen.getByRole("button", { name: "Listas por carpeta" }));
+  fireEvent.click(screen.getByRole("button", { name: "Listas" }));
   const boxes = await screen.findAllByRole("button", { name: /terminados/ });
   const box = boxes.find((b) => b.querySelector(".box-name")?.textContent === "l")!;
   expect(box).toHaveTextContent("0 de 2 terminados");

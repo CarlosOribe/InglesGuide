@@ -159,3 +159,7 @@ Una ayuda "Atajos" en el reproductor los lista.
   - Para los subtítulos se usa `--sub-langs en,en-orig`, no `en.*`: este último pide además las traducciones automáticas (`en-de`, …) y YouTube responde 429.
   - Comprobado: `-f "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]" --merge-output-format mp4` deja `Título.mp4` y `Título.en.vtt`.
 
+
+## Ajustes pedidos por el usuario (2026-12-06, tras probarlo)
+- **Lista «Videos de YouTube»:** los enlaces guardados sueltos forman una lista automática que se mantiene sola. Así aparecen en el selector "Lista" y en la pestaña de listas de la Biblioteca, que ahora se llama "Listas". Al descargar el último enlace suelto, la lista desaparece.
+- **Sin código de Google en la app:** se deja de cargar la IFrame API (`iframe_api`). El video va en un `<iframe>` de `youtube.com/embed` con `enablejsapi=1` y la app le habla solo por `postMessage` (`ytBridge.ts`), aceptando mensajes únicamente de ese iframe y de los orígenes de YouTube. El código de YouTube corre aislado en su propio origen y no puede tocar la base ni los comandos de la app.
