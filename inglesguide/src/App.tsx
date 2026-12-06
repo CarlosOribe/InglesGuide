@@ -10,6 +10,7 @@ import { PlayerView } from "./player/PlayerView";
 import { NotebookView } from "./notes/NotebookView";
 import { Logo } from "./ui/Logo";
 import { Unavailable } from "./ui/Unavailable";
+import { ThemeToggle } from "./ui/ThemeToggle";
 
 const TABS = [
   { label: "Hoy", view: { name: "today" }, Icon: CalendarCheck },
@@ -54,7 +55,10 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <TimerDisplay />
+        <div className="topbar-end">
+          <TimerDisplay />
+          <ThemeToggle />
+        </div>
       </header>
       <main className="view">
         <CurrentView />

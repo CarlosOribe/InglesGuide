@@ -25,7 +25,7 @@
 .save-row { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.9rem; }
 kbd { font: 600 var(--fs-xs)/1 var(--mono); padding: 0.3rem 0.4rem; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: var(--r-sm); color: var(--muted); }
 
-.errors { list-style: none; margin: 1rem 0 0; padding: 0.75rem 1rem; background: var(--danger-tint); border: 1px solid #f0c9c6; border-radius: var(--r-md); display: grid; gap: 0.4rem; }
+.errors { list-style: none; margin: 1rem 0 0; padding: 0.75rem 1rem; background: var(--danger-tint); border: 1px solid var(--danger-line); border-radius: var(--r-md); display: grid; gap: 0.4rem; }
 .errors li { display: flex; align-items: baseline; gap: 0.5rem; color: var(--danger); }
 .errors svg { width: 1rem; height: 1rem; flex: none; align-self: center; }
 .errors span { color: var(--ink-2); }
@@ -45,7 +45,7 @@ kbd { font: 600 var(--fs-xs)/1 var(--mono); padding: 0.3rem 0.4rem; border: 1px 
 .week-stacks h3 { font-size: var(--fs-md); font-weight: 800; display: flex; justify-content: space-between; padding: 0 0.15rem 0.5rem; }
 .week-stacks h3 .muted { font-weight: 600; }
 /* La tabla de cada estante va debajo de la pila. */
-.stack { flex: 1; list-style: none; margin: 0; padding: 0 0 0.3rem; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.3rem; border-bottom: 4px solid var(--ink); }
+.stack { flex: 1; list-style: none; margin: 0; padding: 0 0 0.3rem; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.3rem; border-bottom: 4px solid var(--plank); }
 .book {
   display: grid; gap: 0.1rem; padding: 0.45rem 0.5rem; border-radius: var(--r-sm);
   background: var(--tone); color: var(--on-tone); font-size: var(--fs-sm); line-height: 1.25;
