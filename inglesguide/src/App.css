@@ -42,3 +42,32 @@ main {
 .time {
   font-variant-numeric: tabular-nums;
 }
+.routine textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, monospace;
+}
+.profiles {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #8886;
+  max-height: 14rem;
+  overflow: auto;
+}
+.suggestions li {
+  padding: 0.2rem 0.5rem;
+  cursor: pointer;
+}
+.suggestions li[aria-selected="true"] {
+  background: #8884;
+}
+.errors {
+  color: #c33;
+}
