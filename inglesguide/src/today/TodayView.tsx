@@ -9,7 +9,7 @@ import { useNav } from "../nav/navStore";
 import { resolveLink } from "../nav/resolveLink";
 import { activityFor, secondsByActivity, type Activity } from "../timer/sessionsRepo";
 import { useTimer } from "../timer/timerStore";
-import { TONES, toneOfActivity, toneOfLink, videoListIds, type Tone } from "../ui/activity";
+import { TONES, toneOfActivity, toneOfLink, listTones, type Tone } from "../ui/activity";
 import { fmtMinutes, longDate } from "../ui/format";
 import { coverInfo, type CoverInfo } from "./coverInfo";
 
@@ -36,7 +36,7 @@ export function TodayView() {
   const [otherDay, setOtherDay] = useState<number | null>(null);
   const [otherBlocks, setOtherBlocks] = useState<ParsedBlock[]>([]);
   const [quick, setQuick] = useState("");
-  const [videoLists, setVideoLists] = useState<Set<string>>(new Set());
+  const [listToneMap, setListToneMap] = useState<Map<string, Tone>>(new Map());
   const activeEntry = useTimer((s) => s.entryId);
 
   const refresh = useCallback(async () => {
@@ -49,7 +49,7 @@ export function TodayView() {
     setSelectedId((cur) => (list.some((e) => e.id === cur) ? cur : (list.find((e) => !e.completed) ?? list[0])?.id ?? null));
     setWeek(await dayStats(db, weekDates(date)));
     setSeconds(await secondsByActivity(db, date));
-    setVideoLists(await videoListIds(db));
+    setListToneMap(await listTones(db));
   }, []);
 
   useEffect(() => {
@@ -78,7 +78,9 @@ export function TodayView() {
     if (cover?.removed) return useNav.getState().go({ name: "library" });
     const link = linkOf(e);
     if (activeEntry !== e.id) await useTimer.getState().start(e.id, activityFor(link?.kind ?? null), e.title);
-    const view = link ? resolveLink(link) : null;
+    // Un estante de PDFs no se abre en el reproductor: coverInfo sabe qué libro sigue.
+    const target = link?.kind === "playlist" ? (await coverInfo(getDb(), link)).target : undefined;
+    const view = target ?? (link ? resolveLink(link) : null);
     if (view) useNav.getState().go(view);
     else await refresh();
   }
@@ -113,7 +115,7 @@ export function TodayView() {
             ) : (
               <ol className="shelf" aria-label="Tareas de hoy">
                 {entries.map((e, i) => {
-                  const tone = toneOfLink(e.link_kind, e.link_target, videoLists);
+                  const tone = toneOfLink(e.link_kind, e.link_target, listToneMap);
                   return e.id === selectedId ? (
                     <li key={e.id} className="shelf-slot">
                       <Cover entry={e} tone={tone} info={cover} active={activeEntry === e.id} onStart={() => start(e)} onToggle={() => toggle(e)} />
@@ -144,7 +146,7 @@ export function TodayView() {
             {otherBlocks.length ? (
               <ol className="shelf is-preview" aria-label={`Tareas del ${DAY_NAMES[otherDay]}`}>
                 {otherBlocks.map((b, i) => {
-                  const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, videoLists);
+                  const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, listToneMap);
                   return (
                     <li key={b.blockKey} className={`spine tone-${tone}`} style={{ marginTop: SPINE_DROP[i % 7] }}>
                       <div className="spine-face">

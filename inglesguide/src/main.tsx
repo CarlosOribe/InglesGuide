@@ -5,7 +5,7 @@ import { openTauriDb } from "./db/tauriDb";
 import { setDb } from "./db";
 import type { Db } from "./db/db";
 import { restoreAssetScope } from "./library/libraryActions";
-import { refreshMissing } from "./library/libraryRepo";
+import { rebuildFolderCollections, refreshMissing } from "./library/libraryRepo";
 import { pathsExist } from "./lib/tauriCommands";
 import { flushAllNotes } from "./notes/pendingSaves";
 import { useTimer } from "./timer/timerStore";
@@ -34,6 +34,7 @@ open()
     applyTheme(resolveTheme(await loadThemePref().catch(() => "system" as const), systemDark()));
     restoreAssetScope(db)
       .then(() => refreshMissing(db, pathsExist)) // detecta archivos movidos desde la última sesión
+      .then(() => rebuildFolderCollections(db)) // al actualizar, crea los estantes de PDFs sin re-escanear
       .catch((e) => console.error("No se pudo revisar la biblioteca", e));
     root.render(
       <React.StrictMode>

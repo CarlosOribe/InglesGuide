@@ -27,7 +27,7 @@ function CurrentView() {
     case "routine":
       return <RoutineView />;
     case "library":
-      return <LibraryView key={view.kind ?? "all"} kind={view.kind} />;
+      return <LibraryView key={`${view.kind ?? "all"}:${view.folder ?? ""}`} kind={view.kind} folder={view.folder} />;
     case "pdf":
       return <PdfReader key={view.mediaId} mediaId={view.mediaId} page={view.page} />;
     case "player":

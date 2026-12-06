@@ -1,5 +1,6 @@
 import type { Db } from "../db/db";
-import { collectionItems, getMedia, listCollections, type MediaItem } from "../library/libraryRepo";
+import { collectionItems, getMedia, isPdfShelf, listCollections, type MediaItem } from "../library/libraryRepo";
+import type { View } from "../nav/navStore";
 import type { StudyLink } from "../routine/parseRoutine";
 import { fmtClock } from "../ui/format";
 
@@ -14,6 +15,8 @@ export interface CoverInfo {
   /** Quitado de la biblioteca ("Quitar carpeta"): sus datos siguen, el archivo no se abre. */
   removed: boolean;
   note: string | null;
+  /** Adónde lleva el botón cuando no basta con el enlace (estante de PDFs → el libro que sigue). */
+  target?: View;
 }
 
 const base: CoverInfo = { resource: null, progress: null, verb: "Empezar", missing: false, removed: false, note: null };
@@ -43,6 +46,17 @@ export async function coverInfo(db: Db, link: StudyLink | null): Promise<CoverIn
     const done = items.filter((m) => m.status === "done").length;
     const nextIdx = Math.max(0, items.findIndex((m) => m.status !== "done"));
     const next = items[nextIdx];
+    if (isPdfShelf(col)) {
+      const book = items.find((m) => m.status !== "done") ?? items[0];
+      const started = items.some((m) => m.status === "done" || m.last_position > 0);
+      return {
+        ...base,
+        resource: col.name,
+        progress: book ? { value: book.title, of: `${items.indexOf(book) + 1} de ${items.length}`, ratio: items.length ? done / items.length : null } : null,
+        verb: started ? "Seguir leyendo" : "Empezar a leer",
+        target: book ? { name: "pdf", mediaId: book.id, page: "last" } : undefined,
+      };
+    }
     const audio = next?.kind === "audio_local";
     const started = done > 0 || (next?.last_position ?? 0) > 0;
     return {

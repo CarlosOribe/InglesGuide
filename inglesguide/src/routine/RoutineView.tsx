@@ -2,7 +2,7 @@ import "./routine.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Save, TriangleAlert } from "lucide-react";
 import { getDb } from "../db";
-import { TONES, toneOfLink, videoListIds } from "../ui/activity";
+import { TONES, toneOfLink, listTones, type Tone } from "../ui/activity";
 import { listCollections, listMedia, type Collection, type MediaItem } from "../library/libraryRepo";
 import { DAY_LABELS, localDate } from "./dates";
 import { parseRoutine } from "./parseRoutine";
@@ -34,7 +34,7 @@ export function RoutineView() {
   const [catalog, setCatalog] = useState<{ media: MediaItem[]; collections: Collection[] }>({ media: [], collections: [] });
   const [suggestions, setSuggestions] = useState<LinkSuggestion[]>([]);
   const [highlight, setHighlight] = useState(0);
-  const [videoLists, setVideoLists] = useState<Set<string>>(new Set());
+  const [listToneMap, setListToneMap] = useState<Map<string, Tone>>(new Map());
   const editor = useRef<HTMLTextAreaElement>(null);
 
   const active = templates.find((t) => t.is_active);
@@ -60,7 +60,7 @@ export function RoutineView() {
   useEffect(() => {
     reload();
     Promise.all([listMedia(getDb()), listCollections(getDb())]).then(([media, collections]) => setCatalog({ media, collections }));
-    videoListIds(getDb()).then(setVideoLists);
+    listTones(getDb()).then(setListToneMap);
   }, []);
 
   async function save() {
@@ -278,7 +278,7 @@ export function RoutineView() {
               </h3>
               <ul className="stack">
                 {blocks.map((b) => {
-                  const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, videoLists);
+                  const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, listToneMap);
                   return (
                     <li key={b.blockKey} className={`book tone-${tone}`} title={`${b.time ? b.time + " · " : ""}${b.title} · ${TONES[tone].label}`}>
                       {b.time && <span className="book-time">{b.time}</span>}

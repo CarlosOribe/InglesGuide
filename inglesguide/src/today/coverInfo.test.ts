@@ -34,7 +34,7 @@ test("pdf sin empezar y página fija", async () => {
 
 test("lista: episodio siguiente", async () => {
   await setProgress(db, await idOf("ep1"), 300, 300);
-  const [col] = await listCollections(db);
+  const col = (await listCollections(db)).find((c) => c.name === "p")!;
   expect(await coverInfo(db, { kind: "playlist", target: String(col.id), anchor: null })).toMatchObject({
     resource: "p", progress: { value: "ep2", of: "2 de 2", ratio: 0.5 }, verb: "Seguir escuchando",
   });
@@ -68,5 +68,29 @@ test("recurso quitado de la biblioteca", async () => {
   await db.execute("UPDATE media_items SET removed = 1 WHERE id = ?", [id]);
   expect(await coverInfo(db, { kind: "pdf", target: String(id), anchor: null })).toMatchObject({
     resource: "Grammar", verb: "Ver en Biblioteca", removed: true, note: "Quitado de la biblioteca: vuelve a agregar su carpeta.",
+  });
+});
+
+test("estante de PDFs: abre el siguiente libro sin terminar", async () => {
+  await importScan(db, [file("/l/Vocab.pdf", "pdf")]);
+  await rebuildFolderCollections(db);
+  const shelf = (await listCollections(db)).find((c) => c.name === "l")!;
+  const link = { kind: "playlist" as const, target: String(shelf.id), anchor: null };
+  expect(await coverInfo(db, link)).toMatchObject({
+    resource: "l", verb: "Empezar a leer", progress: { value: "Grammar", of: "1 de 2", ratio: 0 },
+    target: { name: "pdf", mediaId: await idOf("Grammar"), page: "last" },
+  });
+  await setProgress(db, await idOf("Grammar"), 120, 120);
+  expect(await coverInfo(db, link)).toMatchObject({
+    verb: "Seguir leyendo", progress: { value: "Vocab", of: "2 de 2", ratio: 0.5 },
+    target: { name: "pdf", mediaId: await idOf("Vocab"), page: "last" },
+  });
+});
+
+test("estante de PDFs con todo terminado abre el primero", async () => {
+  await setProgress(db, await idOf("Grammar"), 120, 120);
+  const shelf = (await listCollections(db)).find((c) => c.name === "l")!;
+  expect(await coverInfo(db, { kind: "playlist", target: String(shelf.id), anchor: null })).toMatchObject({
+    target: { name: "pdf", mediaId: await idOf("Grammar"), page: "last" },
   });
 });

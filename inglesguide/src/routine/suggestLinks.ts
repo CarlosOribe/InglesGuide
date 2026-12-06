@@ -1,4 +1,4 @@
-import type { Collection, MediaItem } from "../library/libraryRepo";
+import { isPdfShelf, type Collection, type MediaItem } from "../library/libraryRepo";
 
 export interface LinkSuggestion {
   label: string;
@@ -23,7 +23,7 @@ export function suggestLinks(query: string, media: MediaItem[], collections: Col
     { label: "Libre (sin recurso)", insert: "@libre" },
     { label: "Sección · PDFs", insert: "@seccion:pdfs" },
     { label: "Sección · Videos y audios", insert: "@seccion:videos" },
-    ...collections.map((c) => ({ label: `Lista · ${c.name}`, insert: `@playlist:${c.id}` })),
+    ...collections.map((c) => ({ label: `Lista · ${c.name}${isPdfShelf(c) ? " (PDFs)" : ""}`, insert: `@playlist:${c.id}` })),
     ...media.flatMap((m) => MEDIA_LINK[m.kind]?.(m) ?? []),
   ];
   return all.filter((s) => norm(s.label).includes(q) || s.insert.slice(1).startsWith(q)).slice(0, MAX);

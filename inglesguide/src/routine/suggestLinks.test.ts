@@ -26,3 +26,8 @@ test("máximo 20", () => {
 test("sin '@' no sugiere", () => {
   expect(suggestLinks("gram", media, cols)).toEqual([]);
 });
+
+test("un estante de PDFs se sugiere como lista de PDFs", () => {
+  const shelf = { id: 8, name: "Libros", kind: "folder" as const, description: "pdf:/l" };
+  expect(suggestLinks("@libros", media, [shelf])).toContainEqual({ label: "Lista · Libros (PDFs)", insert: "@playlist:8" });
+});

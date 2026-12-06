@@ -1,13 +1,13 @@
 import "./library.css";
 import { useCallback, useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { FilePlus2, FolderPlus, FolderX, RefreshCw, Search, TriangleAlert } from "lucide-react";
+import { FilePlus2, FolderPlus, FolderX, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
 import { getDb } from "../db";
 import { useNav } from "../nav/navStore";
 import { TONES, toneOfMedia } from "../ui/activity";
 import { fmtClock } from "../ui/format";
 import { addFiles, addFolder, forgetFolder, MEDIA_EXTENSIONS, relocateItem, rescanAll } from "./libraryActions";
-import { collectionItems, getSetting, listCollections, listMedia, type Collection, type MediaItem, type MediaKind } from "./libraryRepo";
+import { collectionItems, getSetting, isPdfShelf, listCollections, listMedia, PDF_SHELF, type Collection, type MediaItem, type MediaKind } from "./libraryRepo";
 
 type Filter = "all" | "lists" | "pdf" | "av";
 
@@ -30,8 +30,16 @@ function progressText(m: MediaItem): string {
   return `${fmtClock(m.last_position)}${m.total_units ? ` / ${fmtClock(m.total_units)}` : ""}`;
 }
 
-export function LibraryView({ kind }: { kind?: MediaKind | "av" }) {
-  const [filter, setFilter] = useState<Filter>(kind === "pdf" ? "pdf" : kind === "av" ? "av" : "all");
+const baseName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+
+/** `folder`: muestra solo los recursos de esa carpeta (al abrir un estante de PDFs). */
+export function LibraryView({ kind, folder: initialFolder }: { kind?: MediaKind | "av"; folder?: string }) {
+  const [filter, setFilterState] = useState<Filter>(kind === "pdf" ? "pdf" : kind === "av" ? "av" : "all");
+  const [folder, setFolder] = useState<string | null>(initialFolder ?? null);
+  const setFilter = (f: Filter) => {
+    setFilterState(f);
+    setFolder(null);
+  };
   const [q, setQ] = useState("");
   const [items, setItems] = useState<MediaItem[]>([]);
   const [collections, setCollections] = useState<(Collection & { items: MediaItem[] })[]>([]);
@@ -42,12 +50,13 @@ export function LibraryView({ kind }: { kind?: MediaKind | "av" }) {
 
   const load = useCallback(async () => {
     const db = getDb();
-    setItems(await listMedia(db, { kind: filter === "pdf" || filter === "av" ? filter : undefined, q }));
+    const media = await listMedia(db, { kind: filter === "pdf" || filter === "av" ? filter : undefined, q });
+    setItems(folder ? media.filter((m) => m.folder === folder) : media);
     const cols = await listCollections(db);
     setCollections(await Promise.all(cols.map(async (c) => ({ ...c, items: await collectionItems(db, c.id) }))));
     setFolders(await getSetting<string[]>(db, "watched_folders", []));
     setLoaded(true);
-  }, [filter, q]);
+  }, [filter, q, folder]);
 
   useEffect(() => {
     load();
@@ -157,9 +166,12 @@ export function LibraryView({ kind }: { kind?: MediaKind | "av" }) {
               {shownCollections.map((c) => {
                 const done = c.items.filter((m) => m.status === "done").length;
                 const tone = c.items[0] ? toneOfMedia(c.items[0].kind) : "audio";
+                const shelf = isPdfShelf(c);
+                const open = () =>
+                  useNav.getState().go(shelf ? { name: "library", kind: "pdf", folder: c.description!.slice(PDF_SHELF.length) } : { name: "player", collectionId: c.id });
                 return (
                   <li key={c.id}>
-                    <button className={`box tone-${tone}`} onClick={() => useNav.getState().go({ name: "player", collectionId: c.id })}>
+                    <button className={`box tone-${tone}`} onClick={open}>
                       <span className="box-spines" aria-hidden>
                         {c.items.slice(0, 14).map((m) => (
                           <i key={m.id} className={m.status === "done" ? "is-done" : undefined} />
@@ -167,15 +179,21 @@ export function LibraryView({ kind }: { kind?: MediaKind | "av" }) {
                       </span>
                       <span className="box-name">{c.name}</span>
                       <span className="box-meta">
-                        {done} de {c.items.length} {tone === "video" ? "vistos" : "escuchados"}
+                        {done} de {c.items.length} {shelf ? "terminados" : tone === "video" ? "vistos" : "escuchados"}
                       </span>
                     </button>
                   </li>
                 );
               })}
-              {shownCollections.length === 0 && <li className="muted">No hay listas. Agrega una carpeta con videos o audios: cada carpeta se convierte en una lista.</li>}
+              {shownCollections.length === 0 && <li className="muted">No hay listas. Agrega una carpeta: cada carpeta se convierte en una lista.</li>}
             </ul>
           ) : (
+            <>
+            {folder && (
+              <button className="btn folder-chip" aria-label={`Carpeta: ${baseName(folder)} · quitar filtro`} onClick={() => setFolder(null)}>
+                Carpeta: {baseName(folder)} <X aria-hidden />
+              </button>
+            )}
             <ul className="covers">
               {[...items].sort((a, b) => b.is_missing - a.is_missing).map((m) => {
                 const tone = toneOfMedia(m.kind);
@@ -207,6 +225,7 @@ export function LibraryView({ kind }: { kind?: MediaKind | "av" }) {
               })}
               {items.length === 0 && <li className="muted no-results">Nada coincide con «{q}».</li>}
             </ul>
+            </>
           )}
 
           {folders.length > 0 && (

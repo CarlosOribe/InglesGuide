@@ -14,26 +14,28 @@ export const TONES: Record<Tone, { label: string; Icon: LucideIcon }> = {
   libre: { label: "Libre", Icon: Feather },
 };
 
-/** Ids (como texto, igual que en los enlaces) de las listas cuyo contenido es video. */
-export async function videoListIds(db: Db): Promise<Set<string>> {
-  const ids = new Set<string>();
+/** Tono de cada lista (id como texto, igual que en los enlaces), según su primer ítem. */
+export async function listTones(db: Db): Promise<Map<string, Tone>> {
+  const tones = new Map<string, Tone>();
   for (const c of await listCollections(db)) {
     const [first] = await collectionItems(db, c.id);
-    if (first?.kind === "video_local") ids.add(String(c.id));
+    if (first) tones.set(String(c.id), toneOfMedia(first.kind));
   }
-  return ids;
+  return tones;
 }
 
-export function toneOfLink(kind: LinkKind | null, target: string | null = null, videoLists?: Set<string>): Tone {
-  if (kind === "playlist" && target && videoLists?.has(target)) return "video";
+export function toneOfLink(kind: LinkKind | null, target: string | null = null, tones?: Map<string, Tone>): Tone {
   switch (kind) {
     case "pdf":
     case "video":
     case "anki":
       return kind;
     case "audio":
-    case "playlist":
       return "audio";
+    case "playlist":
+      return (target && tones?.get(target)) || "audio";
+    case "seccion":
+      return target === "pdfs" ? "pdf" : target === "videos" ? "audio" : "libre";
     default:
       return "libre";
   }
