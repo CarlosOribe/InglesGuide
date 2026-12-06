@@ -3,6 +3,7 @@ import { useNav, type View } from "./nav/navStore";
 import { TimerDisplay } from "./timer/TimerDisplay";
 import { TodayView } from "./today/TodayView";
 import { RoutineView } from "./routine/RoutineView";
+import { LibraryView } from "./library/LibraryView";
 
 const TABS: { label: string; view: View }[] = [
   { label: "Hoy", view: { name: "today" } },
@@ -26,6 +27,8 @@ function CurrentView() {
       return <TodayView />;
     case "routine":
       return <RoutineView />;
+    case "library":
+      return <LibraryView key={view.kind ?? "all"} kind={view.kind} />;
     case "unavailable":
       return <Unavailable reason={view.reason} />;
     default:
