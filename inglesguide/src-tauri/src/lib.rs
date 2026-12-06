@@ -1,5 +1,6 @@
 mod anki;
 mod scan;
+mod subs;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -12,7 +13,8 @@ pub fn run() {
             scan::paths_exist,
             scan::allow_asset_path,
             anki::open_anki,
-            anki::anki_decks
+            anki::anki_decks,
+            subs::find_subtitles
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
