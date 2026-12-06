@@ -5,6 +5,7 @@ import { TodayView } from "./today/TodayView";
 import { RoutineView } from "./routine/RoutineView";
 import { LibraryView } from "./library/LibraryView";
 import { PdfReader } from "./pdf/PdfReader";
+import { PlayerView } from "./player/PlayerView";
 
 const TABS: { label: string; view: View }[] = [
   { label: "Hoy", view: { name: "today" } },
@@ -32,10 +33,10 @@ function CurrentView() {
       return <LibraryView key={view.kind ?? "all"} kind={view.kind} />;
     case "pdf":
       return <PdfReader key={view.mediaId} mediaId={view.mediaId} page={view.page} />;
+    case "player":
+      return <PlayerView mediaId={view.mediaId} collectionId={view.collectionId} />;
     case "unavailable":
       return <Unavailable reason={view.reason} />;
-    default:
-      return <Unavailable reason="Esta sección todavía no está lista." />;
   }
 }
 

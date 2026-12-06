@@ -99,6 +99,14 @@ export function collectionItems(db: Db, collectionId: number): Promise<MediaItem
   );
 }
 
+export async function collectionOf(db: Db, mediaId: number): Promise<number | null> {
+  const [row] = await db.select<{ id: number }>(
+    "SELECT c.id FROM collection_items ci JOIN collections c ON c.id = ci.collection_id WHERE ci.media_id = ? ORDER BY c.kind = 'folder' DESC LIMIT 1",
+    [mediaId],
+  );
+  return row?.id ?? null;
+}
+
 export async function getMedia(db: Db, id: number): Promise<MediaItem | null> {
   return (await db.select<MediaItem>("SELECT * FROM media_items WHERE id = ?", [id]))[0] ?? null;
 }

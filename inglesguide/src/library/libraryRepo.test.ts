@@ -3,7 +3,7 @@ import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import type { ScannedFile } from "../lib/tauriCommands";
 import {
-  collectionItems, getMedia, importScan, listCollections, listMedia, naturalCompare,
+  collectionItems, collectionOf, getMedia, importScan, listCollections, listMedia, naturalCompare,
   rebuildFolderCollections, refreshMissing, relocate, removeFolder, setProgress,
 } from "./libraryRepo";
 
@@ -104,5 +104,14 @@ describe("libraryRepo", () => {
     expect(await listMedia(db, { kind: "av" })).toHaveLength(2);
     expect((await listMedia(db, { q: "unit" })).map((m) => m.title)).toEqual(["Unit 3"]);
     expect(await listMedia(db, { kind: "pdf" })).toHaveLength(1);
+  });
+
+  test("collectionOf devuelve la lista de carpeta de un ítem", async () => {
+    await importScan(db, [file("/c/P/ep1.mp3", "audio_local"), file("/c/a.pdf")]);
+    await rebuildFolderCollections(db);
+    const items = await listMedia(db);
+    const [col] = await listCollections(db);
+    expect(await collectionOf(db, items.find((m) => m.title === "ep1")!.id)).toBe(col.id);
+    expect(await collectionOf(db, items.find((m) => m.title === "a")!.id)).toBeNull();
   });
 });
