@@ -106,7 +106,7 @@ ffmpeg -version | head -1
 ## 2. Bajar el código
 
 ```bash
-git clone https://github.com/<usuario>/InglesGuide.git
+git clone https://github.com/CarlosOribe/InglesGuide.git
 cd InglesGuide/inglesguide
 ```
 
