@@ -9,6 +9,8 @@ import { findSubtitles } from "../lib/tauriCommands";
 import { within } from "@testing-library/react";
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}` }));
+const bridge = vi.hoisted(() => ({ make: null as null | ((iframe: HTMLIFrameElement, h: { onReady(): void }) => unknown) }));
+vi.mock("./ytBridge", async (orig) => ({ ...(await orig<object>()), createBridge: (i: HTMLIFrameElement, h: { onReady(): void }) => bridge.make!(i, h) }));
 vi.mock("../lib/tauriCommands", async (orig) => ({ ...(await orig<object>()), findSubtitles: vi.fn(async () => null) }));
 
 let db: Db;
@@ -220,8 +222,7 @@ Third one`;
 });
 
 describe("enlace de YouTube", () => {
-  type Opts = { videoId: string; events: { onReady: (e: unknown) => void; onStateChange: (e: { data: number }) => void } };
-  let fake: { t: number; opts: Opts; seekTo: ReturnType<typeof vi.fn>; setPlaybackRate: ReturnType<typeof vi.fn>; playVideo: ReturnType<typeof vi.fn> };
+  let fake: { t: number; src: string; seekTo: ReturnType<typeof vi.fn>; setPlaybackRate: ReturnType<typeof vi.fn>; playVideo: ReturnType<typeof vi.fn> };
   let yid: number;
   beforeEach(async () => {
     await db.execute("INSERT INTO media_items (kind, title, path) VALUES ('youtube', 'Clase YT', 'https://www.youtube.com/watch?v=jNQXAC9IVRw')");
@@ -230,15 +231,15 @@ describe("enlace de YouTube", () => {
     class FakePlayer {
       t = 0;
       state = 2;
-      opts: Opts;
+      src: string;
       seekTo = vi.fn((t: number) => (this.t = t));
       setPlaybackRate = vi.fn();
       playVideo = vi.fn(() => (this.state = 1));
       pauseVideo = vi.fn(() => (this.state = 2));
-      constructor(_el: unknown, opts: Opts) {
-        this.opts = opts;
+      constructor(iframe: HTMLIFrameElement, h: { onReady(): void }) {
+        this.src = iframe.src;
         fake = this as never;
-        setTimeout(() => opts.events.onReady({ target: this }));
+        setTimeout(() => h.onReady());
       }
       getCurrentTime = () => this.t;
       getDuration = () => 300;
@@ -246,14 +247,13 @@ describe("enlace de YouTube", () => {
       getAvailablePlaybackRates = () => [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
       destroy = vi.fn();
     }
-    (window as unknown as { YT: unknown }).YT = { Player: FakePlayer };
+    bridge.make = (i, h) => new FakePlayer(i, h);
   });
-  afterEach(() => delete (window as unknown as { YT?: unknown }).YT);
 
   async function openYt() {
     const r = render(<PlayerView mediaId={yid} />);
     await screen.findByRole("heading", { name: "Clase YT" });
-    await vi.waitFor(() => expect(fake?.opts.videoId).toBe("jNQXAC9IVRw"));
+    await vi.waitFor(() => expect(fake?.src).toContain("/embed/jNQXAC9IVRw"));
     await vi.waitFor(() => expect(fake.seekTo).toHaveBeenCalledWith(12, true)); // sigue donde iba
     return r;
   }

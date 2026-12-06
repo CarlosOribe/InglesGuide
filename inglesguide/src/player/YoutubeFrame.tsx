@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
-import { loadYoutubeApi, type YtPlayer } from "./youtubeEngine";
+import { createBridge, embedUrl } from "./ytBridge";
+import type { YtPlayer } from "./youtubeEngine";
 
-/** El reproductor de YouTube embebido (modo enlace). `onError(-1)` = no se pudo cargar YouTube. */
+/** El reproductor de YouTube (modo enlace), aislado en su iframe. `onError(-1)` = no se pudo cargar YouTube. */
 export function YoutubeFrame({ videoId, onReady, onState, onError, onBeforeDestroy }: {
   videoId: string;
   onReady: (p: YtPlayer) => void;
@@ -10,33 +11,21 @@ export function YoutubeFrame({ videoId, onReady, onState, onError, onBeforeDestr
   onBeforeDestroy: (p: YtPlayer) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
   const cb = useRef({ onReady, onState, onError, onBeforeDestroy });
   cb.current = { onReady, onState, onError, onBeforeDestroy };
 
   useEffect(() => {
+    const iframe = frame.current;
+    if (!iframe) return;
     let dead = false;
-    let player: YtPlayer | null = null;
-    loadYoutubeApi()
-      .then(() => {
-        if (dead || !host.current || !window.YT) return;
-        // YouTube reemplaza el elemento por su iframe: se le da uno propio, no el que maneja React.
-        const mount = host.current.appendChild(document.createElement("div"));
-        player = new window.YT.Player(mount, {
-          videoId,
-          host: "https://www.youtube.com",
-          // Sin el teclado de YouTube: los atajos son los de la app.
-          playerVars: { playsinline: 1, rel: 0, disablekb: 1, origin: window.location.origin },
-          events: {
-            onReady: () => !dead && player && cb.current.onReady(player),
-            onStateChange: (e: { data: number }) => !dead && cb.current.onState(e.data),
-            onError: (e: { data: number }) => !dead && cb.current.onError(e.data),
-          },
-        });
-      })
-      .catch(() => !dead && cb.current.onError(-1));
+    const player: YtPlayer = createBridge(iframe, {
+      onReady: () => !dead && cb.current.onReady(player),
+      onState: (s) => !dead && cb.current.onState(s),
+      onError: (c) => !dead && cb.current.onError(c),
+    });
     return () => {
       dead = true;
-      if (!player) return;
       try {
         cb.current.onBeforeDestroy(player);
       } finally {
@@ -56,5 +45,17 @@ export function YoutubeFrame({ videoId, onReady, onState, onError, onBeforeDestr
     return () => window.removeEventListener("blur", onBlur);
   }, []);
 
-  return <div className="yt-frame" ref={host} tabIndex={-1} />;
+  return (
+    <div className="yt-frame" ref={host} tabIndex={-1}>
+      <iframe
+        ref={frame}
+        key={videoId}
+        src={embedUrl(videoId, window.location.origin)}
+        title="Video de YouTube"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
+    </div>
+  );
 }
