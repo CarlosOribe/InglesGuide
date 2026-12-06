@@ -28,3 +28,17 @@ test("no actúa mientras se escribe", () => {
   expect(key("a", div)).toBeNull();
   expect(key("a", document.body, { ctrlKey: true })).toBeNull();
 });
+
+test("la barra, el selector y las casillas no apagan los atajos; un botón con foco se activa con Espacio", () => {
+  const range = Object.assign(document.createElement("input"), { type: "range" });
+  expect(key(" ", range)).toBe("toggle");
+  expect(key("a", range)).toBe("markA");
+  expect(key("ArrowLeft", range)).toBeNull(); // la barra ya mueve con las flechas
+  const box = Object.assign(document.createElement("input"), { type: "checkbox" });
+  expect(key(" ", box)).toBeNull();
+  expect(key("s", box)).toBe("toggleSubs");
+  expect(key(" ", document.createElement("button"))).toBeNull();
+  expect(key("r", document.createElement("button"))).toBe("repeatLine");
+  expect(key(".", document.createElement("select"))).toBeNull();
+  expect(key("a", Object.assign(document.createElement("input"), { type: "search" }))).toBeNull();
+});

@@ -13,6 +13,9 @@ pub struct ScannedFile {
 const SKIP_DIRS: [&str; 2] = ["node_modules", "target"];
 
 fn kind_for(path: &Path) -> Option<&'static str> {
+    if crate::youtube::is_partial(&path.file_name()?.to_string_lossy()) {
+        return None; // restos de una descarga de YouTube a medias
+    }
     let ext = path.extension()?.to_str()?.to_ascii_lowercase();
     match ext.as_str() {
         "pdf" => Some("pdf"),
@@ -90,7 +93,7 @@ mod tests {
 
     #[test]
     fn ignora_subtitulos_y_descargas_a_medias() {
-        for name in ["x.vtt", "x.srt", "x.mp4.part", "x.ytdl", "x.f137.mp4.part"] {
+        for name in ["x.vtt", "x.srt", "x.mp4.part", "x.ytdl", "x.f137.mp4.part", "x.f137.mp4", "x.f140.m4a", "x.temp.mp4"] {
             assert_eq!(kind_for(Path::new(name)), None, "{name}");
         }
     }

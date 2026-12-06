@@ -1,21 +1,24 @@
 import "./library.css";
 import { useCallback, useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { FilePlus2, FolderPlus, FolderX, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
+import { Cloud, Download, FilePlus2, FolderPlus, FolderX, RefreshCw, Search, TriangleAlert, X, Link2 } from "lucide-react";
 import { getDb } from "../db";
 import { useNav } from "../nav/navStore";
 import { TONES, toneOfMedia } from "../ui/activity";
 import { fmtClock } from "../ui/format";
 import { addFiles, addFolder, forgetFolder, MEDIA_EXTENSIONS, relocateItem, rescanAll } from "./libraryActions";
+import { useDownloads } from "../youtube/downloadsStore";
+import { YoutubeAdd } from "../youtube/YoutubeAdd";
 import { collectionItems, getSetting, isPdfShelf, listCollections, listMedia, PDF_SHELF, type Collection, type MediaItem, type MediaKind } from "./libraryRepo";
 
-type Filter = "all" | "lists" | "pdf" | "av";
+type Filter = "all" | "lists" | "pdf" | "av" | "youtube";
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "Todos" },
   { id: "lists", label: "Listas por carpeta" },
   { id: "pdf", label: "PDFs" },
   { id: "av", label: "Videos y audios" },
+  { id: "youtube", label: "YouTube" },
 ];
 
 function openItem(m: MediaItem) {
@@ -47,16 +50,19 @@ export function LibraryView({ kind, folder: initialFolder }: { kind?: MediaKind 
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [addingYt, setAddingYt] = useState(false);
+  const downloadsDone = useDownloads((s) => s.completed);
+  const downloading = useDownloads((s) => !!s.active);
 
   const load = useCallback(async () => {
     const db = getDb();
-    const media = await listMedia(db, { kind: filter === "pdf" || filter === "av" ? filter : undefined, q });
+    const media = await listMedia(db, { kind: filter === "pdf" || filter === "av" || filter === "youtube" ? filter : undefined, q });
     setItems(folder ? media.filter((m) => m.folder === folder) : media);
     const cols = await listCollections(db);
     setCollections(await Promise.all(cols.map(async (c) => ({ ...c, items: await collectionItems(db, c.id) }))));
     setFolders(await getSetting<string[]>(db, "watched_folders", []));
     setLoaded(true);
-  }, [filter, q, folder]);
+  }, [filter, q, folder, downloadsDone]);
 
   useEffect(() => {
     load();
@@ -111,12 +117,16 @@ export function LibraryView({ kind, folder: initialFolder }: { kind?: MediaKind 
           <button className="btn" onClick={pickFiles} disabled={!!busy}>
             <FilePlus2 aria-hidden /> Agregar archivos
           </button>
+          <button className="btn" onClick={() => setAddingYt(true)} aria-expanded={addingYt}>
+            <Link2 aria-hidden /> Agregar de YouTube
+          </button>
           <button className="btn" onClick={() => run("Re-escaneando…", () => rescanAll(getDb()))} disabled={!!busy || !folders.length}>
             <RefreshCw aria-hidden className={busy ? "spin" : undefined} /> Re-escanear
           </button>
         </div>
       </header>
 
+      {addingYt && <YoutubeAdd onClose={() => setAddingYt(false)} onSaved={load} />}
       <p role="status" className="busy">{busy}</p>
       {error && (
         <div className="notice error" role="alert">
@@ -145,9 +155,6 @@ export function LibraryView({ kind, folder: initialFolder }: { kind?: MediaKind 
                   {f.label}
                 </button>
               ))}
-              <button className="tab" disabled title="Llega en la fase 4">
-                YouTube
-              </button>
             </div>
             <label className="search">
               <Search aria-hidden />
@@ -206,8 +213,27 @@ export function LibraryView({ kind, folder: initialFolder }: { kind?: MediaKind 
                       <span className="mini-title">{m.title}</span>
                     </button>
                     <span className="mini-meta">
-                      <Icon aria-hidden /> {label} · #{m.id}
+                      {m.kind === "youtube" ? (
+                        <>
+                          <Cloud aria-hidden /> Enlace de YouTube · #{m.id}
+                        </>
+                      ) : (
+                        <>
+                          <Icon aria-hidden /> {label} · #{m.id}
+                        </>
+                      )}
                     </span>
+                    {m.kind === "youtube" && (
+                      <button
+                        className="btn ghost mini-download"
+                        aria-label={`Descargar ${m.title}`}
+                        title={downloading ? "Ya hay una descarga en curso" : "Descargar para verlo sin internet (conserva avance y notas)"}
+                        disabled={downloading}
+                        onClick={() => useDownloads.getState().start(m.path, null, { label: m.title, linkId: m.id })}
+                      >
+                        <Download aria-hidden /> Descargar
+                      </button>
+                    )}
                     {m.is_missing ? (
                       <button className="btn relocate" onClick={() => relocateIt(m)}>
                         <TriangleAlert aria-hidden /> Relocalizar

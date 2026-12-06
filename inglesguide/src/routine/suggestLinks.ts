@@ -12,7 +12,7 @@ const MEDIA_LINK: Record<MediaItem["kind"], ((m: MediaItem) => LinkSuggestion) |
   pdf: (m) => ({ label: `PDF · ${m.title}`, insert: `@pdf:${m.id}#last` }),
   video_local: (m) => ({ label: `Video · ${m.title}`, insert: `@video:${m.id}` }),
   audio_local: (m) => ({ label: `Audio · ${m.title}`, insert: `@audio:${m.id}` }),
-  youtube: null, // shortcut: YouTube llega en la fase 4
+  youtube: (m) => ({ label: `Video · ${m.title}`, insert: `@video:${m.id}` }),
 };
 
 /** `decks`: mazos de Anki (vía AnkiConnect); van siempre entre comillas porque suelen tener espacios. */

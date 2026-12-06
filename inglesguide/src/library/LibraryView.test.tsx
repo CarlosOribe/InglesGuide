@@ -40,3 +40,26 @@ test("con carpeta solo muestra sus libros; el chip quita el filtro", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Carpeta: l · quitar filtro" }));
   await waitFor(() => expect(titles()).toHaveLength(3));
 });
+
+test("YouTube: pestaña propia, enlaces con nube y acción Descargar", async () => {
+  const { addLinks } = await import("../youtube/youtubeRepo");
+  const { useDownloads } = await import("../youtube/downloadsStore");
+  const start = vi.spyOn(useDownloads.getState(), "start").mockResolvedValue();
+  useDownloads.setState({ start });
+  const [id] = await addLinks(db, [{ id: "jNQXAC9IVRw", title: "Me at the zoo" }], null);
+  render(<LibraryView />);
+  fireEvent.click(await screen.findByRole("button", { name: "YouTube" }));
+  expect(await screen.findByText("Me at the zoo")).toBeInTheDocument();
+  expect(screen.getByText(/Enlace de YouTube/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Descargar Me at the zoo" }));
+  expect(start).toHaveBeenCalledWith("https://www.youtube.com/watch?v=jNQXAC9IVRw", null, { label: "Me at the zoo", linkId: id });
+  fireEvent.click(screen.getByRole("button", { name: /Agregar de YouTube/ }));
+  expect(screen.getByRole("region", { name: "Agregar de YouTube" })).toBeInTheDocument();
+});
+
+test("los enlaces de YouTube cuentan como videos", async () => {
+  const { addLinks } = await import("../youtube/youtubeRepo");
+  await addLinks(db, [{ id: "jNQXAC9IVRw", title: "Me at the zoo" }], null);
+  render(<LibraryView kind="av" />);
+  expect(await screen.findByText("Me at the zoo")).toBeInTheDocument();
+});

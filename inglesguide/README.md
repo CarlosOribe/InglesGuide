@@ -8,6 +8,7 @@ Centro de mando personal para estudiar inglés todos los días. App de escritori
 - Rust estable
 - WebKitGTK 4.1 (`webkit2gtk-4.1`)
 - GStreamer para reproducir video y audio: `gst-plugins-base`, `gst-plugins-good`, `gst-plugins-bad`, `gst-libav` (sin ellos, MKV y algunos códecs no se reproducen)
+- Para YouTube: `yt-dlp` y `yt-dlp-ejs` al día (`sudo pacman -Syu yt-dlp yt-dlp-ejs`), y `ffmpeg` para unir audio y video
 
 ## Uso
 
@@ -52,6 +53,32 @@ Como en Obsidian, Enter al final de una tarea empieza la siguiente con `- [ ] `;
 
 Una tarea `@anki:"Mazo"` abre Anki (o lo trae al frente) en ese mazo y arranca el cronómetro. Para ir directo al mazo y ver tus mazos en el autocompletado de `@`, instala el complemento **AnkiConnect**: en Anki, Herramientas → Complementos → Obtener complementos…, código `2055492159`, y reinicia Anki. Sin él, la tarea abre Anki en la lista de mazos. La app solo pide a Anki la lista de mazos y que muestre uno: nunca modifica tu colección.
 
+## Practicar la escucha
+
+En el reproductor (audio, video o YouTube):
+
+| Tecla | Acción |
+|---|---|
+| Espacio | Reproducir o pausar |
+| ← / → | −5 s / +5 s |
+| A / B | Marcar inicio y fin de un bucle; Esc lo quita |
+| R | Repetir en bucle la frase actual |
+| , / . | Bajar o subir la velocidad (0.5× a 1.5×, se recuerda por episodio) |
+| S | Mostrar u ocultar los subtítulos |
+
+Los atajos no actúan mientras escribes en las notas.
+
+**Subtítulos:** si junto al archivo hay un subtítulo con el mismo nombre (`episodio.en.srt`, `episodio.en.vtt`, `episodio.srt`…), la app muestra la frase que suena y la transcripción completa. Con un clic en una frase saltas a ella; **Repetir** la pone en bucle y **A notas** la copia a tus notas con su `[MM:SS]`. La app solo lee esos archivos.
+
+## YouTube
+
+En Biblioteca → **Agregar de YouTube**, pega el enlace de un video o una lista y elige:
+
+- **Descargar**: se guarda en `~/Vídeos/InglesGuide/` (los videos sueltos en `Videos sueltos/`, cada lista en su carpeta) con sus subtítulos en inglés. Funciona sin internet y queda como cualquier video de tu biblioteca. Las descargas van de a una; el avance se ve arriba a la derecha y se puede cancelar.
+- **Guardar enlace**: no ocupa espacio; se reproduce con el reproductor de YouTube y necesita internet. Los subtítulos se bajan igual (unos pocos KB), así que la transcripción, Repetir y A notas funcionan. Desde la Biblioteca puedes **Descargar** un enlace más tarde sin perder su avance ni sus notas.
+
+Si una descarga falla con "yt-dlp quedó viejo", YouTube cambió: actualiza con `sudo pacman -Syu yt-dlp yt-dlp-ejs`.
+
 ## Anotaciones y notas
 
 - **En el PDF**: elige *Texto* (T) y haz clic sobre un hueco para escribir la respuesta en tinta azul; *Resaltar* (H) y arrastra para resaltar (amarillo, verde, rosa o azul); *Leer* (V) para mover o seleccionar. Supr borra lo seleccionado y Ctrl+Z deshace. El ojo oculta tus respuestas para volver a hacer el ejercicio. Todo se guarda aparte: el archivo PDF nunca se modifica.
@@ -74,5 +101,5 @@ Una tarea `@anki:"Mazo"` abre Anki (o lo trae al frente) en ese mazo y arranca e
 1. **Base usable** (hecha): biblioteca, rutina, checklist con cronómetro, lector PDF, reproductor local.
 2. **Anotaciones y notas** (hecha): respuestas y resaltados sobre el PDF, panel de notas con marcas `[MM:SS]`, Cuaderno y modo oscuro.
 3. **Anki** (hecha): abrir Anki en el mazo de la tarea y autocompletar mazos.
-4. Bucle A–B, velocidades y YouTube con `yt-dlp`.
+4. **Escucha** (hecha): bucle A–B, velocidades, atajos, subtítulos clicables y YouTube (descargado o como enlace).
 5. Mapa de constancia de 84 días, rachas y distribución de tiempo.
