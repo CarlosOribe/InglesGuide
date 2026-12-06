@@ -1,3 +1,4 @@
+mod anki;
 mod scan;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -9,7 +10,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             scan::scan_folder,
             scan::paths_exist,
-            scan::allow_asset_path
+            scan::allow_asset_path,
+            anki::open_anki,
+            anki::anki_decks
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

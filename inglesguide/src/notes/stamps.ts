@@ -1,4 +1,4 @@
-/** Marcas dentro de una nota: `[MM:SS]`, `[H:MM:SS]` o `[p. N]`. El formato es fijo (lo leerá la fase 3). */
+/** Marcas dentro de una nota: `[MM:SS]`, `[H:MM:SS]` o `[p. N]`. El formato es fijo: otras partes de la app lo leen. */
 export type Stamp = { kind: "time"; seconds: number } | { kind: "page"; page: number };
 
 const pad = (n: number) => String(n).padStart(2, "0");

@@ -7,6 +7,7 @@ import type { ParsedBlock, StudyLink } from "../routine/parseRoutine";
 import { addQuickTask, blocksForDay, dayStats, entriesFor, materializeDay, setCompleted, type DailyEntry } from "../routine/routineRepo";
 import { useNav } from "../nav/navStore";
 import { resolveLink } from "../nav/resolveLink";
+import { openAnki } from "../lib/tauriCommands";
 import { activityFor, secondsByActivity, type Activity } from "../timer/sessionsRepo";
 import { useTimer } from "../timer/timerStore";
 import { TONES, toneOfActivity, toneOfLink, listTones, type Tone } from "../ui/activity";
@@ -78,6 +79,15 @@ export function TodayView() {
     if (cover?.removed) return useNav.getState().go({ name: "library" });
     const link = linkOf(e);
     if (activeEntry !== e.id) await useTimer.getState().start(e.id, activityFor(link?.kind ?? null), e.title);
+    if (link?.kind === "anki") {
+      try {
+        await openAnki(link.target);
+      } catch (err) {
+        const note = err === "anki-no-instalado" ? "No encuentro Anki en este equipo." : `No se pudo abrir Anki: ${String(err)}`;
+        setCover((c) => (c ? { ...c, missing: true, note } : c));
+      }
+      return refresh();
+    }
     // Un estante de PDFs no se abre en el reproductor: coverInfo sabe qué libro sigue.
     const target = link?.kind === "playlist" ? (await coverInfo(getDb(), link)).target : undefined;
     const view = target ?? (link ? resolveLink(link) : null);

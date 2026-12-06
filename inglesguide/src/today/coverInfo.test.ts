@@ -57,7 +57,7 @@ test("recurso faltante o inexistente", async () => {
 
 test("anki, sección y libre", async () => {
   expect(await coverInfo(db, { kind: "anki", target: "Inglés::Phrasal verbs", anchor: null })).toMatchObject({
-    resource: "Inglés::Phrasal verbs", note: "La integración con Anki llega en la fase 3.",
+    resource: "Inglés::Phrasal verbs", verb: "Abrir en Anki", note: null,
   });
   expect(await coverInfo(db, { kind: "seccion", target: "pdfs", anchor: null })).toMatchObject({ resource: "Biblioteca · PDFs", verb: "Abrir la sección" });
   expect(await coverInfo(db, null)).toMatchObject({ resource: null, progress: null, verb: "Empezar" });

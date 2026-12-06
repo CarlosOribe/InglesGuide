@@ -41,12 +41,16 @@ Cada encabezado `##` indica los días de las tareas que siguen: un día (`## Lun
 | `@video:<id>` / `@audio:<id>` | Ese archivo en el reproductor, con su carpeta como cola |
 | `@playlist:<id>` | Una lista por carpeta: audios y videos en el reproductor; en una carpeta de PDFs, el primer libro sin terminar |
 | `@seccion:pdfs` / `@seccion:videos` | Esa sección de la biblioteca |
-| `@anki:<mazo>` | (Fase 3) — por ahora muestra un aviso |
+| `@anki:"<mazo>"` | Anki, directo en ese mazo (con AnkiConnect; sin él, en la lista de mazos) |
 | `@libre` | Tarea sin recurso |
 
 Escribe `@` en el editor para ver sugerencias con tus archivos reales. Los nombres con espacios van entre comillas.
 
 Como en Obsidian, Enter al final de una tarea empieza la siguiente con `- [ ] `; Enter en una línea que solo tiene `- [ ] ` sale de la lista. Ctrl+Z lo deshace.
+
+## Anki
+
+Una tarea `@anki:"Mazo"` abre Anki (o lo trae al frente) en ese mazo y arranca el cronómetro. Para ir directo al mazo y ver tus mazos en el autocompletado de `@`, instala el complemento **AnkiConnect**: en Anki, Herramientas → Complementos → Obtener complementos…, código `2055492159`, y reinicia Anki. Sin él, la tarea abre Anki en la lista de mazos. La app solo pide a Anki la lista de mazos y que muestre uno: nunca modifica tu colección.
 
 ## Anotaciones y notas
 
@@ -69,6 +73,6 @@ Como en Obsidian, Enter al final de una tarea empieza la siguiente con `- [ ] `;
 
 1. **Base usable** (hecha): biblioteca, rutina, checklist con cronómetro, lector PDF, reproductor local.
 2. **Anotaciones y notas** (hecha): respuestas y resaltados sobre el PDF, panel de notas con marcas `[MM:SS]`, Cuaderno y modo oscuro.
-3. Integración con Anki (AnkiConnect).
+3. **Anki** (hecha): abrir Anki en el mazo de la tarea y autocompletar mazos.
 4. Bucle A–B, velocidades y YouTube con `yt-dlp`.
 5. Mapa de constancia de 84 días, rachas y distribución de tiempo.

@@ -14,7 +14,7 @@ export function resolveLink(link: StudyLink): View | null {
     case "libre":
       return null;
     case "anki":
-      return { name: "unavailable", reason: "La integración con Anki llega en la fase 3" };
+      return null; // se abre la app Anki (TodayView.start); la vista no cambia
     case "seccion":
       if (link.target === "pdfs") return { name: "library", kind: "pdf" };
       if (link.target === "videos") return { name: "library", kind: "av" };
