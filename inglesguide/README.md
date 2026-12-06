@@ -46,10 +46,27 @@ Cada encabezado `##` indica los días de las tareas que siguen: un día (`## Lun
 
 Escribe `@` en el editor para ver sugerencias con tus archivos reales. Los nombres con espacios van entre comillas.
 
+## Anotaciones y notas
+
+- **En el PDF**: elige *Texto* (T) y haz clic sobre un hueco para escribir la respuesta en tinta azul; *Resaltar* (H) y arrastra para resaltar (amarillo, verde, rosa o azul); *Leer* (V) para mover o seleccionar. Supr borra lo seleccionado y Ctrl+Z deshace. El ojo oculta tus respuestas para volver a hacer el ejercicio. Todo se guarda aparte: el archivo PDF nunca se modifica.
+- **Notas**: el botón *Notas* (Ctrl+.) abre el panel junto al lector o al reproductor. Se guarda solo. Ctrl+M inserta una marca con el minuto (`[03:14]`) o la página (`[p. 29]`); Ctrl+clic sobre una marca salta a ese punto. La pestaña *General* es un cuaderno que no depende de ningún recurso.
+- **Cuaderno**: la cuarta pestaña reúne todas las notas, con búsqueda.
+- **Quitar carpeta** no borra nada: los recursos se ocultan y sus respuestas y notas vuelven si agregas la carpeta otra vez.
+- **Tema**: el ícono de la barra superior alterna Sistema → Claro → Oscuro.
+
+| Atajo | Acción |
+|---|---|
+| V / T / H | Leer / Texto / Resaltar (en el lector) |
+| Supr, Ctrl+Z | Borrar lo seleccionado, deshacer |
+| Esc | Terminar de escribir una respuesta |
+| Ctrl+. | Abrir o cerrar las notas |
+| Ctrl+M | Insertar marca de tiempo o página |
+| Ctrl+clic | Saltar a la marca |
+
 ## Fases
 
 1. **Base usable** (hecha): biblioteca, rutina, checklist con cronómetro, lector PDF, reproductor local.
-2. Anotaciones sobre PDF y cuaderno de notas con marcas `[MM:SS]`.
+2. **Anotaciones y notas** (hecha): respuestas y resaltados sobre el PDF, panel de notas con marcas `[MM:SS]`, Cuaderno y modo oscuro.
 3. Integración con Anki (AnkiConnect).
 4. Bucle A–B, velocidades y YouTube con `yt-dlp`.
 5. Mapa de constancia de 84 días, rachas y distribución de tiempo.

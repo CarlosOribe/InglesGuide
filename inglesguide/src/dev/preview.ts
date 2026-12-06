@@ -85,10 +85,10 @@ async function seed(db: Db) {
   const grammar = id("English Grammar in Use");
   const answer = (x: number, y: number, text: string) =>
     createAnnotation(db, { media_id: grammar, page: 1, kind: "text", rects: [[x, y, 0.2, 0.019]], text, color: "ink" });
-  await answer(0.145, 0.252, "has been raining");
-  await answer(0.137, 0.286, "have been studying");
-  await answer(0.272, 0.32, "has been working");
-  await createAnnotation(db, { media_id: grammar, page: 1, kind: "highlight", rects: [[0.1, 0.2, 0.47, 0.04]], text: null, color: "yellow" });
+  await answer(0.143, 0.257, "has been raining");
+  await answer(0.137, 0.291, "have been studying");
+  await answer(0.27, 0.325, "has been working");
+  await createAnnotation(db, { media_id: grammar, page: 1, kind: "highlight", rects: [[0.1, 0.228, 0.5, 0.022]], text: null, color: "yellow" });
   await saveNote(db, noteKeyFor(id("ep4")), "Tema: inventos que cambiaron el mundo\n[01:10] come up with = idear, ocurrírsele algo\n[03:14] it dawned on me = me di cuenta de pronto\nRepasar la pronunciación de «thorough».");
   await saveNote(db, noteKeyFor(grammar), "Unit 14 — present perfect continuous\n[p. 1] ejercicio 14.1: acción que empezó en el pasado y sigue.");
   await saveNote(db, "general", "Palabras para Anki: come up with, thorough, dawn on.");

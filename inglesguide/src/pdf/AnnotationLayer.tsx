@@ -216,21 +216,30 @@ function TextBox({ a, selected, canMove, pageW, onGrip, onText, onDone }: {
 }) {
   const [value, setValue] = useState(a.text ?? "");
   const ref = useRef<HTMLTextAreaElement>(null);
+  const mirror = useRef<HTMLSpanElement>(null);
   const maxW = (1 - a.rects[0][0]) * pageW;
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => {
+    document.fonts?.ready.then(() => setFontsReady(true));
+  }, []);
 
   // Crece con el texto hasta el borde de la página y luego hace salto de línea.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.style.width = "1px";
-    el.style.width = `${Math.min(maxW, el.scrollWidth + 4)}px`;
+    // El ancho natural se mide en un span espejo (el scrollWidth del textarea no es fiable sin ajuste de línea).
+    const natural = (mirror.current?.offsetWidth ?? 0) + el.offsetWidth - el.clientWidth + 2;
+    el.style.width = `${Math.min(maxW, natural)}px`;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
-  }, [value, maxW]);
+  }, [value, maxW, fontsReady]);
 
   return (
     <div className={`ann-text${selected ? " is-selected" : ""}`} style={{ left: pct(a.rects[0]).left, top: pct(a.rects[0]).top }}>
       {canMove && <span className="ann-grip" aria-hidden onPointerDown={onGrip} title="Arrastra para mover; Supr para borrar" />}
+      <span ref={mirror} className="ann-mirror" aria-hidden>
+        {value || " "}
+      </span>
       <textarea
         ref={ref}
         aria-label="Respuesta"

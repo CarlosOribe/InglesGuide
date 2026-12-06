@@ -120,7 +120,7 @@ body {
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
 ::selection { background: var(--selection); color: var(--ink); }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: var(--r-sm); }
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 a { color: var(--ink); text-underline-offset: 3px; }
 code { font-family: var(--mono); font-size: 0.92em; }
@@ -219,7 +219,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
 @media (max-width: 760px) {
   .topbar { gap: 0.75rem; padding: 0 0.75rem; }
   .brand span { display: none; }
-  .mainnav button { padding: 0 0.55rem; }
+  .mainnav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .mainnav button { padding: 0 0.45rem; }
   .mainnav button svg { display: none; }
   .timer .label { display: none; }
 }
