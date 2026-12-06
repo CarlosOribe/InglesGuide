@@ -1,6 +1,9 @@
 import "./pdf.css";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, TriangleAlert, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, NotebookPen, TriangleAlert, ZoomIn, ZoomOut } from "lucide-react";
+import { NotesPanel } from "../notes/NotesPanel";
+import { noteKeyFor } from "../notes/notesRepo";
+import { useNotesPanel } from "../notes/useNotesPanel";
 import { useNav } from "../nav/navStore";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { RenderTask } from "pdfjs-dist";
@@ -26,6 +29,7 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
   const [pageSize, setPageSize] = useState<{ w: number; h: number } | null>(null);
   // El componente se monta de nuevo por cada PDF (key=mediaId), así que la pila de deshacer es por documento.
   const tools = useAnnotationTools();
+  const notes = useNotesPanel();
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderTask = useRef<RenderTask | null>(null);
 
@@ -128,10 +132,14 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
             <ZoomIn aria-hidden />
           </button>
         </div>
+        <button className="btn ghost" aria-pressed={notes.open} title="Notas (Ctrl+.)" onClick={() => notes.setOpen(!notes.open)}>
+          <NotebookPen aria-hidden /> Notas
+        </button>
         <div className="reader-progress progress" aria-hidden>
           <i style={{ width: total ? `${(current / total) * 100}%` : 0 }} />
         </div>
       </div>
+      <div className="reader-body">
       {error ? (
         <div className="page narrow">
           <div className="notice error" role="alert">
@@ -159,6 +167,15 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
           </div>
         </div>
       )}
+      {notes.open && (
+        <NotesPanel
+          resourceKey={noteKeyFor(mediaId)}
+          resourceTitle={item.title}
+          source={{ now: () => ({ kind: "page", page: current }), jump: (s) => s.kind === "page" && go(s.page) }}
+          onClose={() => notes.setOpen(false)}
+        />
+      )}
+      </div>
     </section>
   );
 }

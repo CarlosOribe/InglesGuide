@@ -7,6 +7,7 @@ import type { Db } from "./db/db";
 import { restoreAssetScope } from "./library/libraryActions";
 import { refreshMissing } from "./library/libraryRepo";
 import { pathsExist } from "./lib/tauriCommands";
+import { flushAllNotes } from "./notes/pendingSaves";
 import { useTimer } from "./timer/timerStore";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
@@ -17,7 +18,9 @@ async function open(): Promise<Db> {
   const db = await openTauriDb();
   // Guarda la sesión en curso antes de cerrar la ventana.
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
-  getCurrentWindow().onCloseRequested(() => useTimer.getState().stop().catch(console.error));
+  getCurrentWindow().onCloseRequested(() =>
+    Promise.all([useTimer.getState().stop(), flushAllNotes()]).then(() => undefined).catch(console.error),
+  );
   return db;
 }
 

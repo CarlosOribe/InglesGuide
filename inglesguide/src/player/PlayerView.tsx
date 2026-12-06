@@ -1,6 +1,9 @@
 import "./player.css";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { ArrowLeft, Check, NotebookPen, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { NotesPanel } from "../notes/NotesPanel";
+import { noteKeyFor } from "../notes/notesRepo";
+import { useNotesPanel } from "../notes/useNotesPanel";
 import { useNav } from "../nav/navStore";
 import { TONES, toneOfMedia } from "../ui/activity";
 import { convertFileSrc } from "@tauri-apps/api/core";
@@ -45,6 +48,7 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
   const playOnLoad = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
+  const notes = useNotesPanel();
 
   async function loadQueue(mId?: number, cId?: number) {
     const q = await queueFor(mId, cId);
@@ -134,7 +138,8 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
   const list = collections.find((c) => c.id === selected);
 
   return (
-    <section className={`player page tone-${tone}`} aria-label="Reproductor">
+    <section className={`player page tone-${tone}${notes.open && current ? " with-notes" : ""}`} aria-label="Reproductor">
+      <div className="player-main">
       <div className="player-top">
         <button className="btn ghost" onClick={() => useNav.getState().back()}>
           <ArrowLeft aria-hidden /> Volver
@@ -150,6 +155,11 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
             ))}
           </select>
         </label>
+        {current && (
+          <button className="btn ghost" aria-pressed={notes.open} title="Notas (Ctrl+.)" onClick={() => notes.setOpen(!notes.open)}>
+            <NotebookPen aria-hidden /> Notas
+          </button>
+        )}
       </div>
 
       {!current ? (
@@ -212,6 +222,21 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
       )}
 
       <PlayerQueue />
+      </div>
+      {notes.open && current && (
+        // La nota sigue a la pista que suena: al cambiar de pista se guarda la saliente.
+        <NotesPanel
+          resourceKey={noteKeyFor(current.id)}
+          resourceTitle={current.title}
+          source={{
+            now: () => ({ kind: "time", seconds: media.current?.currentTime ?? usePlayer.getState().activeMediaTimeSec }),
+            jump: (s) => {
+              if (s.kind === "time" && media.current) media.current.currentTime = s.seconds;
+            },
+          }}
+          onClose={() => notes.setOpen(false)}
+        />
+      )}
     </section>
   );
 }
