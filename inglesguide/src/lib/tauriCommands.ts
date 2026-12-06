@@ -18,7 +18,7 @@ export const ankiDecks = () => invoke<string[]>("anki_decks");
 export const findSubtitles = (mediaPath: string) => invoke<string | null>("find_subtitles", { mediaPath });
 
 export interface YtEntry { id: string; title: string }
-export interface YtProbe { title: string; playlist: boolean; entries: YtEntry[]; approxBytes: number | null }
+export interface YtProbe { id: string; title: string; playlist: boolean; entries: YtEntry[]; approxBytes: number | null }
 export interface YtProgress { title: string; percent: number; index: number; count: number }
 export interface YtDone { folder: string; files: string[]; failed: string[] }
 /** Título, si es lista, sus videos y (para un video) el tamaño estimado. */

@@ -7,7 +7,7 @@ export function YoutubeFrame({ videoId, onReady, onState, onError, onBeforeDestr
   onReady: (p: YtPlayer) => void;
   onState: (state: number) => void;
   onError: (code: number) => void;
-  onBeforeDestroy: () => void;
+  onBeforeDestroy: (p: YtPlayer) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const cb = useRef({ onReady, onState, onError, onBeforeDestroy });
@@ -24,7 +24,8 @@ export function YoutubeFrame({ videoId, onReady, onState, onError, onBeforeDestr
         player = new window.YT.Player(mount, {
           videoId,
           host: "https://www.youtube.com",
-          playerVars: { playsinline: 1, rel: 0, origin: window.location.origin },
+          // Sin el teclado de YouTube: los atajos son los de la app.
+          playerVars: { playsinline: 1, rel: 0, disablekb: 1, origin: window.location.origin },
           events: {
             onReady: () => !dead && player && cb.current.onReady(player),
             onStateChange: (e: { data: number }) => !dead && cb.current.onState(e.data),
@@ -37,12 +38,23 @@ export function YoutubeFrame({ videoId, onReady, onState, onError, onBeforeDestr
       dead = true;
       if (!player) return;
       try {
-        cb.current.onBeforeDestroy();
+        cb.current.onBeforeDestroy(player);
       } finally {
         player.destroy();
       }
     };
   }, [videoId]);
 
-  return <div className="yt-frame" ref={host} />;
+  // Un clic en el video le da el foco al iframe y las teclas dejan de llegar a la app: se lo devolvemos.
+  useEffect(() => {
+    const onBlur = () =>
+      setTimeout(() => {
+        const a = document.activeElement;
+        if (a instanceof HTMLIFrameElement && host.current?.contains(a)) host.current.focus({ preventScroll: true });
+      });
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, []);
+
+  return <div className="yt-frame" ref={host} tabIndex={-1} />;
 }

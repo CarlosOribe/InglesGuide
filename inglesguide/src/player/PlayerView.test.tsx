@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setDb } from "../db";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
-import { importScan, listMedia, rebuildFolderCollections, setProgress, setSetting } from "../library/libraryRepo";
+import { getMedia, importScan, listMedia, rebuildFolderCollections, setProgress, setSetting } from "../library/libraryRepo";
 import { PlayerView } from "./PlayerView";
 import { findSubtitles } from "../lib/tauriCommands";
 import { within } from "@testing-library/react";
@@ -276,6 +276,24 @@ describe("enlace de YouTube", () => {
     fireEvent.keyDown(window, { key: "b" });
     fake.t = 10.3;
     await vi.waitFor(() => expect(fake.seekTo).toHaveBeenLastCalledWith(4, true), { timeout: 1000 });
+  });
+
+  test("pasar de un enlace de YouTube a un archivo deja los controles andando y guarda la posición", async () => {
+    await importScan(db, [{ path: "/v/clase.mp4", folder: "/v", name: "clase.mp4", kind: "video_local" }]);
+    const local = (await listMedia(db)).find((m) => m.kind === "video_local")!.id;
+    await db.execute("INSERT INTO collections (name, kind, description) VALUES ('Mixta', 'manual', 'youtube:Mixta')");
+    const [{ id: col }] = await db.select<{ id: number }>("SELECT id FROM collections");
+    await db.execute("INSERT INTO collection_items VALUES (?, ?, 0), (?, ?, 1)", [col, yid, col, local]);
+    const { container } = render(<PlayerView mediaId={yid} collectionId={col} />);
+    await vi.waitFor(() => expect(fake?.seekTo).toHaveBeenCalledWith(12, true));
+    fake.t = 50;
+    fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
+    const video = await vi.waitFor(() => container.querySelector("video")!);
+    loaded(video);
+    video.currentTime = 20;
+    fireEvent.click(screen.getByRole("button", { name: "−5 s" }));
+    expect(video.currentTime).toBe(15);
+    await vi.waitFor(async () => expect((await getMedia(db, yid))?.last_position).toBe(50));
   });
 
   test("las marcas de las notas usan el tiempo de YouTube", async () => {

@@ -153,8 +153,8 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
     if (current) getMedia(getDb(), current.id).then((m) => m?.is_missing && !m.removed && setMissing(m));
   }, [current?.id]);
 
-  const save = () => {
-    const eng = engine.current;
+  /** Guarda la posición; `eng` permite guardar la del reproductor saliente al cambiar de pista. */
+  const save = (eng = engine.current) => {
     if (eng && current && eng.time() > 0) setProgress(getDb(), current.id, eng.time(), eng.duration() || undefined);
   };
 
@@ -381,9 +381,11 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
                     }}
                     onState={ytState}
                     onError={ytError}
-                    onBeforeDestroy={() => {
-                      save();
-                      engine.current = null;
+                    onBeforeDestroy={(p) => {
+                      // Al pasar a un archivo, React ya asignó el motor nuevo: solo se suelta el propio.
+                      const own = engine.current?.owner === p;
+                      save(youtubeEngine(p));
+                      if (own) engine.current = null;
                     }}
                   />
                 </div>

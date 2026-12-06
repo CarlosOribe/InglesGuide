@@ -9,6 +9,8 @@ export interface MediaEngine {
   setRate(r: number): void;
   /** Velocidades que admite; undefined = todas. */
   rates(): number[] | undefined;
+  /** El reproductor detrás del motor (para saber si sigue siendo el actual). */
+  owner: unknown;
 }
 
 export function htmlEngine(el: HTMLMediaElement): MediaEngine {
@@ -26,5 +28,6 @@ export function htmlEngine(el: HTMLMediaElement): MediaEngine {
       el.playbackRate = r;
     },
     rates: () => undefined,
+    owner: el,
   };
 }

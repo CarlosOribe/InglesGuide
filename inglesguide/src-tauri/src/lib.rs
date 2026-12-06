@@ -22,6 +22,11 @@ pub fn run() {
             youtube::yt_fetch_subs,
             youtube::yt_download_root
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|_, event| {
+            if let tauri::RunEvent::Exit = event {
+                youtube::kill_running();
+            }
+        });
 }

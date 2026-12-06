@@ -34,6 +34,7 @@ export function youtubeEngine(p: YtPlayer): MediaEngine {
     seek: (t) => p.seekTo(Math.max(0, t), true),
     setRate: (r) => p.setPlaybackRate(r),
     rates: () => p.getAvailablePlaybackRates(),
+    owner: p,
   };
 }
 

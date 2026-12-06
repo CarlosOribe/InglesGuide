@@ -76,7 +76,7 @@ test("el indicador muestra el avance y cancela", async () => {
 });
 
 test("Agregar de YouTube: consulta, y Guardar enlace guarda y baja subtítulos", async () => {
-  vi.mocked(cmds.ytProbe).mockResolvedValue({ title: "Me at the zoo", playlist: false, entries: [{ id: "jNQXAC9IVRw", title: "Me at the zoo" }], approxBytes: 800_000 });
+  vi.mocked(cmds.ytProbe).mockResolvedValue({ id: "jNQXAC9IVRw", title: "Me at the zoo", playlist: false, entries: [{ id: "jNQXAC9IVRw", title: "Me at the zoo" }], approxBytes: 800_000 });
   const onClose = vi.fn();
   render(<YoutubeAdd onClose={onClose} onSaved={() => {}} />);
   fireEvent.change(screen.getByLabelText("Enlace de YouTube"), { target: { value: "https://youtu.be/jNQXAC9IVRw" } });
@@ -90,7 +90,7 @@ test("Agregar de YouTube: consulta, y Guardar enlace guarda y baja subtítulos",
 });
 
 test("Agregar de YouTube: Descargar arranca la descarga; con otra en curso no se puede", async () => {
-  vi.mocked(cmds.ytProbe).mockResolvedValue({ title: "Curso", playlist: true, entries: [{ id: "aaaaaaaaaaa", title: "Uno" }, { id: "bbbbbbbbbbb", title: "Dos" }], approxBytes: null });
+  vi.mocked(cmds.ytProbe).mockResolvedValue({ id: "PL1", title: "Curso", playlist: true, entries: [{ id: "aaaaaaaaaaa", title: "Uno" }, { id: "bbbbbbbbbbb", title: "Dos" }], approxBytes: null });
   const { unmount } = render(<YoutubeAdd onClose={() => {}} onSaved={() => {}} />);
   fireEvent.change(screen.getByLabelText("Enlace de YouTube"), { target: { value: "https://www.youtube.com/playlist?list=X" } });
   fireEvent.click(screen.getByRole("button", { name: "Buscar" }));

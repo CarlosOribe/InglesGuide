@@ -24,7 +24,7 @@ test("guardar enlaces de una lista crea los ítems y la lista, sin duplicar", as
     { id: "aaaaaaaaaaa", title: "Clase 1" },
     { id: "bbbbbbbbbbb", title: "Clase 2" },
   ];
-  const ids = await addLinks(db, entries, "Curso de inglés");
+  const ids = await addLinks(db, entries, { id: "PL1", title: "Curso de inglés" });
   expect(ids).toHaveLength(2);
   const media = await listMedia(db, { kind: "youtube" });
   expect(media.map((m) => [m.title, m.path])).toEqual([
@@ -34,9 +34,11 @@ test("guardar enlaces de una lista crea los ítems y la lista, sin duplicar", as
   const [list] = await listCollections(db);
   expect(list).toMatchObject({ name: "Curso de inglés", kind: "manual" });
   expect((await collectionItems(db, list.id)).map((m) => m.title)).toEqual(["Clase 1", "Clase 2"]);
-  expect(await addLinks(db, entries, "Curso de inglés")).toEqual(ids);
+  expect(await addLinks(db, entries, { id: "PL1", title: "Curso de inglés" })).toEqual(ids);
   expect(await listMedia(db, { kind: "youtube" })).toHaveLength(2);
   expect(await listCollections(db)).toHaveLength(1);
+  await addLinks(db, [{ id: "ccccccccccc", title: "Otra" }], { id: "PL2", title: "Curso de inglés" });
+  expect(await listCollections(db)).toHaveLength(2); // mismo título, otra lista
 });
 
 test("un enlace suelto no crea lista", async () => {

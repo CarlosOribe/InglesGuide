@@ -11,7 +11,9 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 
 const FORMAT: &str = "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]";
-const SUB_ARGS: [&str; 7] = ["--write-subs", "--write-auto-subs", "--sub-langs", "en,en-orig", "--sub-format", "vtt", "--no-warnings"];
+const SUB_ARGS: [&str; 7] = ["--write-subs", "--write-auto-subs", "--sub-langs", "en,en-orig,en-US,en-GB", "--sub-format", "vtt", "--no-warnings"];
+/// Para la consulta: preferir lo mismo que se bajaría, sin fallar si no existe (directos, videos raros).
+const PROBE_SORT: &str = "res:720,ext:mp4:m4a";
 const PROGRESS: &str = "download:IGP %(progress._percent_str)s|%(info.playlist_index)s|%(info.n_entries)s|%(info.title)s";
 const LOOSE: &str = "Videos sueltos";
 
@@ -27,6 +29,7 @@ pub struct Entry {
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Probe {
+    pub id: String,
     pub title: String,
     pub playlist: bool,
     pub entries: Vec<Entry>,
@@ -65,7 +68,7 @@ pub fn probe_from_json(v: &Value) -> Probe {
             .and_then(Value::as_array)
             .map(|es| es.iter().map(|e| Entry { id: str_of(e, "id"), title: str_of(e, "title") }).filter(|e| !e.id.is_empty()).collect())
             .unwrap_or_default();
-        return Probe { title: str_of(v, "title"), playlist: true, entries, approx_bytes: None };
+        return Probe { id: str_of(v, "id"), title: str_of(v, "title"), playlist: true, entries, approx_bytes: None };
     }
     let size = |f: &Value| f.get("filesize").or_else(|| f.get("filesize_approx")).and_then(Value::as_u64);
     let approx_bytes = v
@@ -74,7 +77,7 @@ pub fn probe_from_json(v: &Value) -> Probe {
         .map(|fs| fs.iter().filter_map(size).sum::<u64>())
         .filter(|n| *n > 0)
         .or_else(|| size(v));
-    Probe { title: str_of(v, "title"), playlist: false, entries: vec![Entry { id: str_of(v, "id"), title: str_of(v, "title") }], approx_bytes }
+    Probe { id: str_of(v, "id"), title: str_of(v, "title"), playlist: false, entries: vec![Entry { id: str_of(v, "id"), title: str_of(v, "title") }], approx_bytes }
 }
 
 /// Una línea de progreso de nuestra plantilla (`IGP <pct>|<i>|<n>|<título>`).
@@ -90,15 +93,30 @@ pub fn parse_progress(line: &str) -> Option<Progress> {
     Some(Progress { title: if title == "NA" { String::new() } else { title.to_string() }, percent, index, count })
 }
 
-/// Nombre de carpeta seguro para el título de una lista.
+/// Solo enlaces https de YouTube: nada que yt-dlp pueda leer como opción, archivo u otro sitio.
+pub fn valid_youtube_url(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if authority.contains('@') {
+        return false;
+    }
+    let host = authority.to_ascii_lowercase();
+    let host = ["www.", "m.", "music."].iter().find_map(|p| host.strip_prefix(p)).unwrap_or(&host);
+    matches!(host, "youtube.com" | "youtu.be" | "youtube-nocookie.com")
+}
+
+const NOT_YOUTUBE: &str = "Pega un enlace de YouTube (youtube.com o youtu.be).";
+
+/// Nombre de carpeta seguro para el título de una lista (yt-dlp además expande `$VAR` en `-P`).
 pub fn sanitize_folder(name: &str) -> String {
-    let clean: String = name.chars().map(|c| if c == '/' || c == '\0' { '-' } else { c }).collect();
+    let clean: String = name.chars().map(|c| if c == '/' || c == '\0' || c == '$' { '-' } else { c }).collect();
     let clean = clean.trim().trim_matches('.').trim();
     if clean.is_empty() { "Lista de YouTube".into() } else { clean.into() }
 }
 
-fn is_partial(name: &str) -> bool {
-    if name.ends_with(".part") || name.ends_with(".ytdl") || name.contains(".part-Frag") {
+/// Restos de una descarga a medias (también los ignora el escáner de la biblioteca).
+pub fn is_partial(name: &str) -> bool {
+    if name.ends_with(".part") || name.ends_with(".ytdl") || name.contains(".part-Frag") || name.contains(".temp.") {
         return true;
     }
     // Pistas intermedias antes de unir audio y video: `título.f137.mp4`, `título.f140.m4a`.
@@ -154,8 +172,11 @@ pub fn yt_download_root(app: AppHandle) -> Result<String, String> {
 
 #[tauri::command]
 pub async fn yt_probe(url: String) -> Result<Probe, String> {
+    if !valid_youtube_url(&url) {
+        return Err(NOT_YOUTUBE.into());
+    }
     tauri::async_runtime::spawn_blocking(move || {
-        let out = yt_dlp().args(["-J", "--flat-playlist", "--no-warnings", "-f", FORMAT, &url]).output().map_err(not_installed)?;
+        let out = yt_dlp().args(["-J", "--flat-playlist", "--no-warnings", "-S", PROBE_SORT, "--", &url]).output().map_err(not_installed)?;
         if !out.status.success() {
             return Err(classify_error(&String::from_utf8_lossy(&out.stderr)));
         }
@@ -169,6 +190,9 @@ pub async fn yt_probe(url: String) -> Result<Probe, String> {
 /// Descarga en un hilo; avisa con `yt-progress`, y al final `yt-done` o `yt-error`.
 #[tauri::command]
 pub fn yt_download(app: AppHandle, url: String, playlist_title: Option<String>) -> Result<(), String> {
+    if !valid_youtube_url(&url) {
+        return Err(NOT_YOUTUBE.into());
+    }
     let mut running = RUNNING.lock().map_err(|e| e.to_string())?;
     if running.is_some() {
         return Err("ocupado".into());
@@ -183,9 +207,13 @@ pub fn yt_download(app: AppHandle, url: String, playlist_title: Option<String>) 
         .arg(&folder)
         .args(["-o", name])
         .arg(if playlist_title.is_some() { "--ignore-errors" } else { "--no-playlist" })
+        .arg("--")
         .arg(&url)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // Grupo propio: al cancelar se corta también el ffmpeg que yt-dlp lanza para unir audio y video.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
     let mut child = cmd.spawn().map_err(not_installed)?;
     let stdout = child.stdout.take().ok_or("sin salida")?;
     let stderr = child.stderr.take().ok_or("sin salida")?;
@@ -195,7 +223,7 @@ pub fn yt_download(app: AppHandle, url: String, playlist_title: Option<String>) 
 
     let err_reader = std::thread::spawn(move || {
         let mut s = String::new();
-        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+        for line in lossy_lines(stderr) {
             s.push_str(&line);
             s.push('\n');
         }
@@ -203,7 +231,7 @@ pub fn yt_download(app: AppHandle, url: String, playlist_title: Option<String>) 
     });
     std::thread::spawn(move || {
         let mut files = Vec::new();
-        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+        for line in lossy_lines(stdout) {
             if let Some(p) = parse_progress(&line) {
                 let _ = app.emit("yt-progress", p);
             } else if line.starts_with('/') && Path::new(&line).is_file() {
@@ -225,14 +253,39 @@ pub fn yt_download(app: AppHandle, url: String, playlist_title: Option<String>) 
     Ok(())
 }
 
+/// Líneas de una tubería aunque traigan bytes que no son UTF-8: dejar de leer colgaría a yt-dlp.
+fn lossy_lines(r: impl std::io::Read) -> impl Iterator<Item = String> {
+    let mut reader = BufReader::new(r);
+    std::iter::from_fn(move || {
+        let mut buf = Vec::new();
+        match reader.read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => None,
+            Ok(_) => Some(String::from_utf8_lossy(&buf).trim_end_matches(['\n', '\r']).to_string()),
+        }
+    })
+}
+
+fn kill_group(child: &mut Child) {
+    #[cfg(unix)]
+    {
+        let _ = Command::new("kill").args(["-TERM", "--", &format!("-{}", child.id())]).status();
+    }
+    let _ = child.kill();
+}
+
 #[tauri::command]
 pub fn yt_cancel() {
     if let Ok(mut r) = RUNNING.lock() {
         if let Some(child) = r.as_mut() {
             CANCELLED.store(true, Ordering::SeqCst);
-            let _ = child.kill();
+            kill_group(child);
         }
     }
+}
+
+/// Al cerrar la app no queda una descarga corriendo sola.
+pub fn kill_running() {
+    yt_cancel();
 }
 
 /// Baja solo los subtítulos en inglés de un video a la caché (modo enlace). true si quedó alguno.
@@ -276,7 +329,7 @@ mod tests {
         let sibling = tmp.path().join("Otra");
         fs::create_dir_all(&dir).unwrap();
         fs::create_dir_all(&sibling).unwrap();
-        for n in ["a.mp4.part", "a.f137.mp4", "a.f140.m4a", "a.ytdl", "a.mp4.part-Frag3", "b.mp4", "b.en.vtt", "fútbol fácil.mp4"] {
+        for n in ["a.temp.mp4", "a.mp4.part", "a.f137.mp4", "a.f140.m4a", "a.ytdl", "a.mp4.part-Frag3", "b.mp4", "b.en.vtt", "fútbol fácil.mp4"] {
             fs::write(dir.join(n), b"x").unwrap();
         }
         fs::write(sibling.join("c.part"), b"x").unwrap();
@@ -301,7 +354,18 @@ mod tests {
     }
 
     #[test]
+    fn solo_enlaces_de_youtube() {
+        for ok in ["https://www.youtube.com/watch?v=jNQXAC9IVRw", "https://youtu.be/jNQXAC9IVRw", "https://m.youtube.com/playlist?list=PL1", "https://music.youtube.com/watch?v=x"] {
+            assert!(valid_youtube_url(ok), "{ok}");
+        }
+        for bad in ["-o/etc/x", "--exec=rm", "http://www.youtube.com/watch?v=x", "https://youtube.com.evil.com/x", "https://evil.com/?u=youtube.com", "file:///etc/passwd"] {
+            assert!(!valid_youtube_url(bad), "{bad}");
+        }
+    }
+
+    #[test]
     fn nombres_de_carpeta() {
+        assert_eq!(sanitize_folder("$PATH tips"), "-PATH tips");
         assert_eq!(sanitize_folder("Curso A/B "), "Curso A-B");
         assert_eq!(sanitize_folder("  "), "Lista de YouTube");
         assert_eq!(sanitize_folder(".."), "Lista de YouTube");
@@ -309,9 +373,10 @@ mod tests {
 
     #[test]
     fn interpreta_la_consulta() {
-        let list = json!({"_type":"playlist","title":"Curso","entries":[{"id":"aaaaaaaaaaa","title":"Uno"},{"id":"bbbbbbbbbbb","title":"Dos"}]});
+        let list = json!({"_type":"playlist","id":"PL1","title":"Curso","entries":[{"id":"aaaaaaaaaaa","title":"Uno"},{"id":"bbbbbbbbbbb","title":"Dos"}]});
         let p = probe_from_json(&list);
         assert!(p.playlist);
+        assert_eq!(p.id, "PL1");
         assert_eq!(p.entries.len(), 2);
         assert_eq!(p.approx_bytes, None);
         let one = json!({"id":"jNQXAC9IVRw","title":"Me at the zoo","requested_formats":[{"filesize":1000},{"filesize_approx":500}]});
@@ -324,7 +389,7 @@ mod tests {
     #[test]
     #[ignore = "usa la red y yt-dlp reales"]
     fn probe_real() {
-        let out = Command::new("yt-dlp").args(["-J", "--flat-playlist", "--no-warnings", "-f", FORMAT, "https://www.youtube.com/watch?v=jNQXAC9IVRw"]).output().unwrap();
+        let out = Command::new("yt-dlp").args(["-J", "--flat-playlist", "--no-warnings", "-S", PROBE_SORT, "--", "https://www.youtube.com/watch?v=jNQXAC9IVRw"]).output().unwrap();
         let p = probe_from_json(&serde_json::from_slice(&out.stdout).unwrap());
         assert_eq!(p.title, "Me at the zoo");
         assert!(p.approx_bytes.unwrap() > 100_000);

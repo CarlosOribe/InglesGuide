@@ -47,7 +47,7 @@ export function YoutubeAdd({ onClose, onSaved }: { onClose: () => void; onSaved:
 
   async function saveLink() {
     if (!probe) return;
-    await addLinks(getDb(), probe.entries, probe.playlist ? probe.title : null);
+    await addLinks(getDb(), probe.entries, probe.playlist ? { id: probe.id, title: probe.title } : null);
     onSaved();
     onClose();
     // Solo los subtítulos (pocos KB), de a uno y sin bloquear: la transcripción funciona igual que con un archivo.
