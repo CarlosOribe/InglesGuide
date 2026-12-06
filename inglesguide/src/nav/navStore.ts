@@ -4,7 +4,7 @@ import type { MediaKind } from "../library/libraryRepo";
 export type View =
   | { name: "today" }
   | { name: "routine" }
-  | { name: "library"; kind?: MediaKind | "av" }
+  | { name: "library"; kind?: MediaKind | "av"; folder?: string }
   | { name: "pdf"; mediaId: number; page: "last" | number }
   | { name: "player"; mediaId?: number; collectionId?: number; at?: number }
   | { name: "notebook"; key?: string }

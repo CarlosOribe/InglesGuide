@@ -39,12 +39,14 @@ Cada encabezado `##` indica los días de las tareas que siguen: un día (`## Lun
 |---|---|
 | `@pdf:<id>#last` / `@pdf:<id>#p29` | El PDF en la última página leída o en la página 29 |
 | `@video:<id>` / `@audio:<id>` | Ese archivo en el reproductor, con su carpeta como cola |
-| `@playlist:<id>` | Una lista por carpeta |
+| `@playlist:<id>` | Una lista por carpeta: audios y videos en el reproductor; en una carpeta de PDFs, el primer libro sin terminar |
 | `@seccion:pdfs` / `@seccion:videos` | Esa sección de la biblioteca |
 | `@anki:<mazo>` | (Fase 3) — por ahora muestra un aviso |
 | `@libre` | Tarea sin recurso |
 
 Escribe `@` en el editor para ver sugerencias con tus archivos reales. Los nombres con espacios van entre comillas.
+
+Como en Obsidian, Enter al final de una tarea empieza la siguiente con `- [ ] `; Enter en una línea que solo tiene `- [ ] ` sale de la lista. Ctrl+Z lo deshace.
 
 ## Anotaciones y notas
 

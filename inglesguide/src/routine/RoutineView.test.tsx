@@ -71,3 +71,15 @@ test("cambiar de perfil guarda antes el texto del perfil actual", async () => {
   await userEvent.selectOptions(screen.getByLabelText("Perfil"), "Rutina Principal");
   await waitFor(async () => expect((await listTemplates(db)).find((t) => t.name === "B")!.markdown).toBe("## Mar\n- [ ] De B"));
 });
+
+test("Enter en una tarea sigue la lista", async () => {
+  render(<RoutineView />);
+  const editor = (await screen.findByLabelText("Rutina (Markdown)")) as HTMLTextAreaElement;
+  fireEvent.change(editor, { target: { value: "## Lun\n- [ ] leer" } });
+  editor.setSelectionRange(17, 17);
+  fireEvent.keyDown(editor, { key: "Enter" });
+  expect(editor).toHaveValue("## Lun\n- [ ] leer\n- [ ] ");
+  expect(editor.selectionStart).toBe(24);
+  fireEvent.keyDown(editor, { key: "Enter" });
+  expect(editor).toHaveValue("## Lun\n- [ ] leer\n");
+});

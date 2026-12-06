@@ -12,7 +12,7 @@ import { MissingFile } from "../library/MissingFile";
 import { RemovedResource } from "../library/RemovedResource";
 import { markIfMissing } from "../library/libraryActions";
 import {
-  collectionItems, collectionOf, getMedia, getSetting, listCollections, setProgress, setSetting,
+  collectionItems, collectionOf, getMedia, getSetting, isPdfShelf, listCollections, setProgress, setSetting,
   type Collection, type MediaItem,
 } from "../library/libraryRepo";
 import { MediaClock } from "./MediaClock";
@@ -58,7 +58,7 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
 
   useEffect(() => {
     loadQueue(mediaId, collectionId);
-    listCollections(getDb()).then(setCollections);
+    listCollections(getDb()).then((cs) => setCollections(cs.filter((c) => !isPdfShelf(c))));
     getSetting(getDb(), AUTO_ADVANCE_KEY, true).then((v) => usePlayer.getState().setAutoAdvance(v));
   }, [mediaId, collectionId]);
 

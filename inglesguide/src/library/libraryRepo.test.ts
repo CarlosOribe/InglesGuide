@@ -4,7 +4,7 @@ import { openMemoryDb } from "../test/nodeDb";
 import type { ScannedFile } from "../lib/tauriCommands";
 import {
   collectionItems, collectionOf, getMedia, importScan, listCollections, listMedia, naturalCompare,
-  rebuildFolderCollections, refreshMissing, relocate, removeFolder, setProgress,
+  rebuildFolderCollections, refreshMissing, relocate, removeFolder, setProgress, isPdfShelf,
 } from "./libraryRepo";
 
 const file = (path: string, kind: ScannedFile["kind"] = "pdf"): ScannedFile => {
@@ -56,7 +56,7 @@ describe("libraryRepo", () => {
       file("/c/Libros/a.pdf"),
     ]);
     await rebuildFolderCollections(db);
-    const cols = await listCollections(db);
+    const cols = (await listCollections(db)).filter((c) => !isPdfShelf(c));
     expect(cols).toHaveLength(1);
     expect(cols[0]).toMatchObject({ kind: "folder", name: "Podcast", description: "/c/Podcast" });
     expect((await collectionItems(db, cols[0].id)).map((m) => m.title)).toEqual(["ep1", "ep2", "ep10"]);
@@ -110,7 +110,7 @@ describe("libraryRepo", () => {
     await importScan(db, [file("/c/P/ep1.mp3", "audio_local"), file("/c/a.pdf")]);
     await rebuildFolderCollections(db);
     const items = await listMedia(db);
-    const [col] = await listCollections(db);
+    const col = (await listCollections(db)).find((c) => !isPdfShelf(c))!;
     expect(await collectionOf(db, items.find((m) => m.title === "ep1")!.id)).toBe(col.id);
     expect(await collectionOf(db, items.find((m) => m.title === "a")!.id)).toBeNull();
   });
@@ -186,5 +186,34 @@ describe("libraryRepo", () => {
     await removeFolder(db, "/p");
     await rebuildFolderCollections(db);
     expect(await listCollections(db)).toEqual([]);
+  });
+
+  test("carpetas de PDFs: un estante por carpeta, en orden natural", async () => {
+    await importScan(db, [file("/l/Unit 10.pdf"), file("/l/Unit 2.pdf")]);
+    await rebuildFolderCollections(db);
+    const [c] = await listCollections(db);
+    expect(c).toMatchObject({ name: "l", kind: "folder", description: "pdf:/l" });
+    expect(isPdfShelf(c)).toBe(true);
+    expect((await collectionItems(db, c.id)).map((m) => m.title)).toEqual(["Unit 2", "Unit 10"]);
+  });
+
+  test("carpeta mixta: una lista de audio y un estante de PDFs, sin mezclar", async () => {
+    await importScan(db, [file("/c/libro.pdf"), file("/c/cd1.mp3", "audio_local")]);
+    await rebuildFolderCollections(db);
+    const cols = await listCollections(db);
+    expect(cols).toHaveLength(2);
+    const audio = cols.find((c) => !isPdfShelf(c))!;
+    expect((await collectionItems(db, audio.id)).map((m) => m.kind)).toEqual(["audio_local"]);
+  });
+
+  test("reconstruir es idempotente y quita estantes sin PDFs visibles", async () => {
+    await importScan(db, [file("/l/a.pdf"), file("/m/b.pdf")]);
+    await rebuildFolderCollections(db);
+    const before = (await listCollections(db)).map((c) => c.id);
+    await rebuildFolderCollections(db);
+    expect((await listCollections(db)).map((c) => c.id)).toEqual(before);
+    await removeFolder(db, "/m");
+    await rebuildFolderCollections(db);
+    expect((await listCollections(db)).map((c) => c.description)).toEqual(["pdf:/l"]);
   });
 });

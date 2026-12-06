@@ -2,12 +2,13 @@ import "./routine.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Save, TriangleAlert } from "lucide-react";
 import { getDb } from "../db";
-import { TONES, toneOfLink, videoListIds } from "../ui/activity";
+import { TONES, toneOfLink, listTones, type Tone } from "../ui/activity";
 import { listCollections, listMedia, type Collection, type MediaItem } from "../library/libraryRepo";
 import { DAY_LABELS, localDate } from "./dates";
 import { parseRoutine } from "./parseRoutine";
 import { activateTemplate, createTemplate, listTemplates, saveTemplate, type RoutineTemplate } from "./routineRepo";
 import { suggestLinks, type LinkSuggestion } from "./suggestLinks";
+import { continueList } from "./listContinuation";
 
 const PLACEHOLDER = `## Lun–Vie
 - [ ] 09:30 Gramática Unidad 14 @pdf:12#last
@@ -33,7 +34,7 @@ export function RoutineView() {
   const [catalog, setCatalog] = useState<{ media: MediaItem[]; collections: Collection[] }>({ media: [], collections: [] });
   const [suggestions, setSuggestions] = useState<LinkSuggestion[]>([]);
   const [highlight, setHighlight] = useState(0);
-  const [videoLists, setVideoLists] = useState<Set<string>>(new Set());
+  const [listToneMap, setListToneMap] = useState<Map<string, Tone>>(new Map());
   const editor = useRef<HTMLTextAreaElement>(null);
 
   const active = templates.find((t) => t.is_active);
@@ -59,7 +60,7 @@ export function RoutineView() {
   useEffect(() => {
     reload();
     Promise.all([listMedia(getDb()), listCollections(getDb())]).then(([media, collections]) => setCatalog({ media, collections }));
-    videoListIds(getDb()).then(setVideoLists);
+    listTones(getDb()).then(setListToneMap);
   }, []);
 
   async function save() {
@@ -128,13 +129,35 @@ export function RoutineView() {
     });
   }
 
+  /** Enter dentro de una lista: sigue con "- [ ] " (o sale si la línea quedó vacía), como en Obsidian. */
+  function continueOnEnter(ev: React.KeyboardEvent<HTMLTextAreaElement>) {
+    const el = ev.currentTarget;
+    const edit = continueList(el.value, el.selectionStart);
+    if (!edit) return;
+    ev.preventDefault();
+    el.setSelectionRange(edit.from, edit.to);
+    // insertText deja la edición en la pila de deshacer nativa (Ctrl+Z) y dispara onChange.
+    const native = edit.insert ? document.execCommand?.("insertText", false, edit.insert) : document.execCommand?.("delete");
+    if (!native) {
+      const next = el.value.slice(0, edit.from) + edit.insert + el.value.slice(edit.to);
+      el.value = next;
+      setText(next);
+      dirty.current = true;
+      setStatus("");
+    }
+    el.setSelectionRange(edit.caret, edit.caret);
+  }
+
   function onKeyDown(ev: React.KeyboardEvent<HTMLTextAreaElement>) {
     if ((ev.ctrlKey || ev.metaKey) && ev.key === "s") {
       ev.preventDefault();
       save();
       return;
     }
-    if (!suggestions.length) return;
+    if (!suggestions.length) {
+      if (ev.key === "Enter" && !ev.shiftKey && !ev.ctrlKey && !ev.altKey && !ev.metaKey) continueOnEnter(ev);
+      return;
+    }
     if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
       ev.preventDefault();
       const d = ev.key === "ArrowDown" ? 1 : -1;
@@ -255,7 +278,7 @@ export function RoutineView() {
               </h3>
               <ul className="stack">
                 {blocks.map((b) => {
-                  const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, videoLists);
+                  const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, listToneMap);
                   return (
                     <li key={b.blockKey} className={`book tone-${tone}`} title={`${b.time ? b.time + " · " : ""}${b.title} · ${TONES[tone].label}`}>
                       {b.time && <span className="book-time">{b.time}</span>}

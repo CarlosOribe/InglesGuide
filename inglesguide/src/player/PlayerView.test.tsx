@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setDb } from "../db";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
-import { importScan, listMedia, setProgress } from "../library/libraryRepo";
+import { importScan, listMedia, rebuildFolderCollections, setProgress } from "../library/libraryRepo";
 import { PlayerView } from "./PlayerView";
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}` }));
@@ -37,4 +37,12 @@ test("un recurso quitado muestra el aviso y no intenta reproducir", async () => 
   const { container } = render(<PlayerView mediaId={id} />);
   expect(await screen.findByText(/fue quitado de la biblioteca/)).toBeInTheDocument();
   expect(container.querySelector("audio")).toBeNull();
+});
+
+test("el selector de listas no ofrece estantes de PDFs", async () => {
+  await importScan(db, [{ path: "/l/a.pdf", folder: "/l", name: "a.pdf", kind: "pdf" }]);
+  await rebuildFolderCollections(db);
+  render(<PlayerView mediaId={id} />);
+  await screen.findByRole("option", { name: "p" });
+  expect(screen.queryByRole("option", { name: "l" })).toBeNull();
 });

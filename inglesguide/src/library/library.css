@@ -70,3 +70,5 @@
   .mini-cover { min-height: 0; }
   .mini-open { margin-bottom: 0.25rem; }
 }
+.folder-chip { margin-bottom: 1rem; border-radius: 999px; font-size: var(--fs-sm); }
+.folder-chip svg { width: 0.95rem; height: 0.95rem; }

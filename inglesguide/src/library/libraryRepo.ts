@@ -44,17 +44,39 @@ export async function importScan(db: Db, files: ScannedFile[]): Promise<void> {
   }
 }
 
+/**
+ * Prefijo de los estantes de PDFs en collections.description: una ruta absoluta nunca empieza así,
+ * así que una carpeta con audios y PDFs tiene dos listas sin chocar con UNIQUE(kind, description).
+ */
+export const PDF_SHELF = "pdf:";
+export const isPdfShelf = (c: Collection) => c.kind === "folder" && !!c.description?.startsWith(PDF_SHELF);
+
 export async function rebuildFolderCollections(db: Db): Promise<void> {
-  const items = await db.select<MediaItem>(`SELECT * FROM media_items WHERE kind IN ${AV} AND folder IS NOT NULL AND removed = 0`);
+  await rebuildShelves(db, `kind IN ${AV}`, "");
+  await rebuildShelves(db, "kind = 'pdf'", PDF_SHELF);
+  await db.execute(
+    `DELETE FROM collections WHERE kind = 'folder' AND description NOT LIKE '${PDF_SHELF}%' AND NOT EXISTS
+       (SELECT 1 FROM media_items m WHERE m.folder = collections.description AND m.kind IN ${AV} AND m.removed = 0)`,
+  );
+  await db.execute(
+    `DELETE FROM collections WHERE kind = 'folder' AND description LIKE '${PDF_SHELF}%' AND NOT EXISTS
+       (SELECT 1 FROM media_items m WHERE m.folder = substr(collections.description, ${PDF_SHELF.length + 1}) AND m.kind = 'pdf' AND m.removed = 0)`,
+  );
+}
+
+/** Una colección por carpeta con los ítems que cumplen `kindSql`, en orden natural. */
+async function rebuildShelves(db: Db, kindSql: string, prefix: string): Promise<void> {
+  const items = await db.select<MediaItem>(`SELECT * FROM media_items WHERE ${kindSql} AND folder IS NOT NULL AND removed = 0`);
   const byFolder = new Map<string, MediaItem[]>();
   for (const m of items) byFolder.set(m.folder!, [...(byFolder.get(m.folder!) ?? []), m]);
 
   for (const [folder, list] of byFolder) {
+    const key = prefix + folder;
     await db.execute("INSERT INTO collections (name, kind, description) VALUES (?, 'folder', ?) ON CONFLICT(kind, description) DO NOTHING", [
       basename(folder),
-      folder,
+      key,
     ]);
-    const [{ id }] = await db.select<{ id: number }>("SELECT id FROM collections WHERE kind = 'folder' AND description = ?", [folder]);
+    const [{ id }] = await db.select<{ id: number }>("SELECT id FROM collections WHERE kind = 'folder' AND description = ?", [key]);
     await db.execute("DELETE FROM collection_items WHERE collection_id = ?", [id]);
     const sorted = [...list].sort((a, b) => naturalCompare(basename(a.path), basename(b.path)));
     for (const [n, batch] of chunks(sorted).entries()) {
@@ -64,10 +86,6 @@ export async function rebuildFolderCollections(db: Db): Promise<void> {
       );
     }
   }
-  await db.execute(
-    `DELETE FROM collections WHERE kind = 'folder' AND NOT EXISTS
-       (SELECT 1 FROM media_items m WHERE m.folder = collections.description AND m.kind IN ${AV} AND m.removed = 0)`,
-  );
 }
 
 export async function listMedia(db: Db, f: { kind?: MediaKind | "av"; q?: string } = {}): Promise<MediaItem[]> {
@@ -99,9 +117,11 @@ export function collectionItems(db: Db, collectionId: number): Promise<MediaItem
   );
 }
 
+/** Lista de reproducción de un ítem (los estantes de PDFs no son listas de reproducción). */
 export async function collectionOf(db: Db, mediaId: number): Promise<number | null> {
   const [row] = await db.select<{ id: number }>(
-    "SELECT c.id FROM collection_items ci JOIN collections c ON c.id = ci.collection_id WHERE ci.media_id = ? ORDER BY c.kind = 'folder' DESC LIMIT 1",
+    `SELECT c.id FROM collection_items ci JOIN collections c ON c.id = ci.collection_id
+     WHERE ci.media_id = ? AND coalesce(c.description, '') NOT LIKE '${PDF_SHELF}%' ORDER BY c.kind = 'folder' DESC LIMIT 1`,
     [mediaId],
   );
   return row?.id ?? null;
