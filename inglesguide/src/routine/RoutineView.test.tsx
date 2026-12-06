@@ -52,3 +52,22 @@ test("autocompletado inserta el enlace", async () => {
   await userEvent.click(await screen.findByRole("option", { name: /Gramática/ }));
   expect(editor.value).toBe("Leer @pdf:1#last ");
 });
+
+test("al salir de la vista se guardan los cambios sin guardar", async () => {
+  const { unmount } = render(<RoutineView />);
+  const editor = await screen.findByLabelText("Rutina (Markdown)");
+  fireEvent.change(editor, { target: { value: "## Lun\n- [ ] Sin guardar" } });
+  unmount();
+  await waitFor(async () => expect((await listTemplates(db))[0].markdown).toBe("## Lun\n- [ ] Sin guardar"));
+});
+
+test("cambiar de perfil guarda antes el texto del perfil actual", async () => {
+  render(<RoutineView />);
+  await screen.findByRole("option", { name: "Rutina Principal" });
+  await userEvent.type(screen.getByLabelText("Nombre del nuevo perfil"), "B");
+  await userEvent.click(screen.getByRole("button", { name: "Crear perfil" }));
+  await waitFor(() => expect(screen.getByLabelText<HTMLSelectElement>("Perfil").selectedOptions[0].textContent).toBe("B"));
+  fireEvent.change(screen.getByLabelText("Rutina (Markdown)"), { target: { value: "## Mar\n- [ ] De B" } });
+  await userEvent.selectOptions(screen.getByLabelText("Perfil"), "Rutina Principal");
+  await waitFor(async () => expect((await listTemplates(db)).find((t) => t.name === "B")!.markdown).toBe("## Mar\n- [ ] De B"));
+});

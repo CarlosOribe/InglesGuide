@@ -70,6 +70,17 @@ describe("routineRepo", () => {
     expect(await entriesFor(db, LUNES)).toEqual([expect.objectContaining({ id: uno.id, seconds_spent: 300 })]);
   });
 
+  test("guardar con errores no borra tareas de hoy", async () => {
+    const id = await activeWith("A", "## Lun\n- [ ] Uno");
+    const [uno] = await entriesFor(db, LUNES);
+    await db.execute("UPDATE daily_entries SET seconds_spent = 300 WHERE id = ?", [uno.id]);
+    const res = await saveTemplate(db, id, "## Lnu\n- [ ] Uno\n## Lun\n- [ ] Dos", LUNES);
+    expect(res.errors).not.toEqual([]);
+    const entries = await entriesFor(db, LUNES);
+    expect(entries.find((e) => e.id === uno.id)).toMatchObject({ seconds_spent: 300 });
+    expect(entries.map((e) => e.title)).toContain("Dos");
+  });
+
   test("guardar una plantilla inactiva no toca el día", async () => {
     await activeWith("A", "## Lun\n- [ ] A1");
     const b = await createTemplate(db, "B");

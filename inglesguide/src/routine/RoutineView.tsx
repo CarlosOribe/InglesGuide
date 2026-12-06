@@ -34,6 +34,18 @@ export function RoutineView() {
   const editor = useRef<HTMLTextAreaElement>(null);
 
   const active = templates.find((t) => t.is_active);
+  // Último texto y perfil, para guardar cambios pendientes al salir de la vista.
+  const dirty = useRef(false);
+  const latest = useRef({ text, id: active?.id });
+  latest.current = { text, id: active?.id };
+
+  useEffect(
+    () => () => {
+      const { text, id } = latest.current;
+      if (dirty.current && id !== undefined) saveTemplate(getDb(), id, text, localDate()).catch(console.error);
+    },
+    [],
+  );
 
   async function reload() {
     const ts = await loadTemplates();
@@ -48,6 +60,7 @@ export function RoutineView() {
 
   async function save() {
     if (!active) return;
+    dirty.current = false;
     const result = await saveTemplate(getDb(), active.id, text, localDate());
     setErrors(result.errors);
     setStatus(`Guardado · ${result.blocks.length} tareas en la semana`);
@@ -55,6 +68,7 @@ export function RoutineView() {
   }
 
   async function choose(id: number) {
+    if (dirty.current) await save();
     await activateTemplate(getDb(), id, localDate());
     setErrors([]);
     setStatus("");
@@ -78,6 +92,7 @@ export function RoutineView() {
 
   function onChange(ev: React.ChangeEvent<HTMLTextAreaElement>) {
     setText(ev.target.value);
+    dirty.current = true;
     setStatus("");
     setSuggestions(suggestLinks(wordAtCaret(ev.target), catalog.media, catalog.collections));
     setHighlight(0);
@@ -89,6 +104,7 @@ export function RoutineView() {
     const caret = el.selectionStart;
     const next = el.value.slice(0, caret - word.length) + s.insert + " " + el.value.slice(caret);
     setText(next);
+    dirty.current = true;
     setSuggestions([]);
     requestAnimationFrame(() => {
       const pos = caret - word.length + s.insert.length + 1;

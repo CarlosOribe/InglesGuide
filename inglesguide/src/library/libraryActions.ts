@@ -1,6 +1,6 @@
 import type { Db } from "../db/db";
 import { allowAssetPath, pathsExist, scanFolder, type ScannedFile } from "../lib/tauriCommands";
-import { getSetting, importScan, listMedia, rebuildFolderCollections, refreshMissing, relocate, removeFolder, setSetting } from "./libraryRepo";
+import { getMedia, getSetting, importScan, listMedia, rebuildFolderCollections, refreshMissing, relocate, removeFolder, setSetting } from "./libraryRepo";
 
 const WATCHED = "watched_folders";
 
@@ -56,13 +56,25 @@ export async function rescanAll(db: Db): Promise<void> {
 
 /** Solo olvida las referencias en la base: nunca toca los archivos del disco. */
 export async function forgetFolder(db: Db, folder: string): Promise<void> {
-  await removeFolder(db, folder);
-  await setSetting(db, WATCHED, (await watched(db)).filter((f) => f !== folder));
+  const rest = (await watched(db)).filter((f) => f !== folder);
+  await removeFolder(db, folder, rest);
+  await setSetting(db, WATCHED, rest);
 }
 
 export async function relocateItem(db: Db, id: number, newPath: string): Promise<void> {
   await allowAssetPath(newPath, false);
   await relocate(db, id, newPath);
+  await rebuildFolderCollections(db);
+}
+
+/** Tras un error al abrir un archivo: si ya no existe en disco lo marca como faltante (sin borrar sus datos). */
+export async function markIfMissing(db: Db, id: number): Promise<boolean> {
+  const item = await getMedia(db, id);
+  if (!item) return false;
+  const [exists] = await pathsExist([item.path]);
+  if (exists) return false;
+  await db.execute("UPDATE media_items SET is_missing = 1 WHERE id = ?", [id]);
+  return true;
 }
 
 /** El alcance del protocolo de assets no persiste entre ejecuciones: se reabre al arrancar. */

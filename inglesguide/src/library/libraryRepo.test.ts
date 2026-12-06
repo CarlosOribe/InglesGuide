@@ -114,4 +114,27 @@ describe("libraryRepo", () => {
     expect(await collectionOf(db, items.find((m) => m.title === "ep1")!.id)).toBe(col.id);
     expect(await collectionOf(db, items.find((m) => m.title === "a")!.id)).toBeNull();
   });
+
+  test("relocate sobre una ruta ya indexada conserva el ítem original", async () => {
+    await importScan(db, [file("/v/a.pdf")]);
+    const [{ id }] = await listMedia(db);
+    await setProgress(db, id, 29, 100);
+    await importScan(db, [file("/n/a.pdf")]);
+    await relocate(db, id, "/n/a.pdf");
+    expect(await listMedia(db)).toEqual([expect.objectContaining({ id, path: "/n/a.pdf", last_position: 29 })]);
+  });
+
+  test("removeFolder distingue mayúsculas", async () => {
+    await importScan(db, [file("/h/Ingles/a.mp3", "audio_local"), file("/h/ingles/b.mp3", "audio_local")]);
+    await removeFolder(db, "/h/Ingles");
+    expect((await listMedia(db)).map((m) => m.path)).toEqual(["/h/ingles/b.mp3"]);
+  });
+
+  test("removeFolder respeta carpetas vigiladas anidadas", async () => {
+    await importScan(db, [file("/a/x.mp3", "audio_local"), file("/a/b/y.mp3", "audio_local")]);
+    await rebuildFolderCollections(db);
+    await removeFolder(db, "/a", ["/a/b"]);
+    expect((await listMedia(db)).map((m) => m.path)).toEqual(["/a/b/y.mp3"]);
+    expect((await listCollections(db)).map((c) => c.description)).toEqual(["/a/b"]);
+  });
 });

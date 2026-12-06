@@ -32,7 +32,6 @@ const placeholders = (n: number, cols: number) => Array.from({ length: n }, () =
 const dirname = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
 const basename = (p: string) => p.slice(p.lastIndexOf("/") + 1);
 const stripExt = (name: string) => (name.lastIndexOf(".") > 0 ? name.slice(0, name.lastIndexOf(".")) : name);
-const likePrefix = (folder: string) => folder.replace(/[\\%_]/g, (c) => "\\" + c) + "/%";
 
 export async function importScan(db: Db, files: ScannedFile[]): Promise<void> {
   for (const batch of chunks(files)) {
@@ -122,15 +121,21 @@ export async function refreshMissing(db: Db, exists: (paths: string[]) => Promis
 }
 
 export async function relocate(db: Db, id: number, newPath: string): Promise<void> {
+  // Si un re-escaneo ya indexó el archivo en su nuevo lugar, esa fila nueva no tiene historial: se descarta.
+  await db.execute("DELETE FROM media_items WHERE path = ? AND id != ?", [newPath, id]);
   await db.execute("UPDATE media_items SET path = ?, folder = ?, is_missing = 0 WHERE id = ?", [newPath, dirname(newPath), id]);
 }
 
-export async function removeFolder(db: Db, folder: string): Promise<void> {
-  await db.execute("DELETE FROM media_items WHERE path LIKE ? ESCAPE '\\'", [likePrefix(folder)]);
-  await db.execute("DELETE FROM collections WHERE kind = 'folder' AND (description = ? OR description LIKE ? ESCAPE '\\')", [
-    folder,
-    likePrefix(folder),
-  ]);
+// Comparación exacta de prefijo (sensible a mayúsculas, sin comodines de LIKE).
+const inside = (col: string) => `(${col} = ? OR substr(${col}, 1, length(?) + 1) = ? || '/')`;
+
+/** Olvida los ítems bajo `folder` salvo los de carpetas vigiladas anidadas en `keep`. Nunca toca el disco. */
+export async function removeFolder(db: Db, folder: string, keep: string[] = []): Promise<void> {
+  const nested = keep.filter((k) => k.startsWith(folder + "/"));
+  const exclude = (col: string) => nested.map(() => `AND NOT ${inside(col)}`).join(" ");
+  const params = [folder, folder, folder, ...nested.flatMap((k) => [k, k, k])];
+  await db.execute(`DELETE FROM media_items WHERE ${inside("path")} ${exclude("path")}`, params);
+  await db.execute(`DELETE FROM collections WHERE kind = 'folder' AND ${inside("description")} ${exclude("description")}`, params);
 }
 
 export async function setProgress(db: Db, id: number, lastPosition: number, totalUnits?: number): Promise<void> {

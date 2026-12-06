@@ -48,6 +48,24 @@ describe("parseRoutine", () => {
     expect(blocks.map((b) => b.dayOfWeek)).toEqual([2, 3, 4, 5]);
   });
 
+  test("lista de días separada por comas", () => {
+    const { blocks, errors } = parseRoutine("## Lun, Mié, Vie\n- [ ] X");
+    expect(errors).toEqual([]);
+    expect(blocks.map((b) => b.dayOfWeek)).toEqual([0, 2, 4]);
+  });
+
+  test("nombres completos de día", () => {
+    expect(parseRoutine("## Lunes–Miércoles\n- [ ] X").blocks.map((b) => b.dayOfWeek)).toEqual([0, 1, 2]);
+  });
+
+  test("encabezados ambiguos son error, no lunes", () => {
+    for (const h of ["## Lunch", "## Lunes y miércoles"]) {
+      const { blocks, errors } = parseRoutine(h + "\n- [ ] X");
+      expect(blocks).toEqual([]);
+      expect(errors[0].line).toBe(1);
+    }
+  });
+
   test("tarea antes de encabezado es error", () => {
     const { blocks, errors } = parseRoutine("- [ ] Suelta\n## Lun\n- [ ] Ok");
     expect(blocks).toHaveLength(1);

@@ -3,6 +3,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import type { RenderTask } from "pdfjs-dist";
 import { getDb } from "../db";
 import { MissingFile } from "../library/MissingFile";
+import { markIfMissing } from "../library/libraryActions";
 import { getMedia, setProgress, type MediaItem } from "../library/libraryRepo";
 import { startPage } from "./startPage";
 import { usePdfDocument } from "./usePdfDocument";
@@ -23,6 +24,13 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
   useEffect(() => {
     load();
   }, [mediaId]);
+
+  // Si el PDF no abre porque se movió, mostrar la opción de relocalizar en lugar del error crudo.
+  useEffect(() => {
+    if (error) markIfMissing(getDb(), mediaId).then((gone) => {
+        if (gone) load();
+      });
+  }, [error]);
 
   // Página inicial una vez que se conoce el total.
   useEffect(() => {

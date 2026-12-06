@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { getDb } from "../db";
 import { MissingFile } from "../library/MissingFile";
+import { markIfMissing } from "../library/libraryActions";
 import {
   collectionItems, collectionOf, getMedia, getSetting, listCollections, setProgress, setSetting,
   type Collection, type MediaItem,
@@ -106,7 +107,11 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
     onEnded,
     onTimeUpdate: (e: React.SyntheticEvent<HTMLMediaElement>) => usePlayer.getState().setTime(e.currentTarget.currentTime),
     // Nunca se intenta un respaldo (YouTube u otro): solo se informa.
-    onError: () => setError(`No se pudo reproducir este archivo (formato o códec no soportado por el sistema): ${current?.path}`),
+    onError: async () => {
+      if (!current) return;
+      if (await markIfMissing(getDb(), current.id)) setMissing(await getMedia(getDb(), current.id));
+      else setError(`No se pudo reproducir este archivo (formato o códec no soportado por el sistema): ${current.path}`);
+    },
   };
 
   return (

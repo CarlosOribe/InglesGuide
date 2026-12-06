@@ -21,7 +21,15 @@ export interface ParseResult {
 }
 
 const KINDS: LinkKind[] = ["anki", "pdf", "video", "audio", "playlist", "seccion", "libre"];
-const DAY_KEYS = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"];
+const DAY_NAMES = [
+  ["lun", "lunes"],
+  ["mar", "martes"],
+  ["mie", "miercoles"],
+  ["jue", "jueves"],
+  ["vie", "viernes"],
+  ["sab", "sabado"],
+  ["dom", "domingo"],
+];
 
 const LINK_RE = /^@(\w+)(?::(?:"([^"]+)"|([^\s#"]+)))?(?:#(\S+))?$/;
 // El enlace es el último token de la línea; admite target entre comillas con espacios.
@@ -39,14 +47,22 @@ export function parseLink(token: string): StudyLink | null {
   return { kind, target, anchor: m[4] ?? null };
 }
 
-const dayIndex = (label: string) => DAY_KEYS.indexOf(label.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().slice(0, 3));
+const dayIndex = (label: string) => {
+  const key = label.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  return DAY_NAMES.findIndex((names) => names.includes(key));
+};
 
+/** "Lun", "Lun–Vie", "Lun, Mié, Vie" o combinaciones; cualquier otra cosa es null (nunca adivina un día). */
 function parseDays(header: string): number[] | null {
-  const parts = header.split(/\s*[–—-]\s*/);
-  if (parts.length > 2) return null;
-  const [from, to] = [dayIndex(parts[0]), dayIndex(parts[parts.length - 1])];
-  if (from < 0 || to < 0 || to < from) return null;
-  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const days = new Set<number>();
+  for (const item of header.split(",")) {
+    const parts = item.split(/\s*[–—-]\s*/);
+    if (parts.length > 2) return null;
+    const [from, to] = [dayIndex(parts[0]), dayIndex(parts[parts.length - 1])];
+    if (from < 0 || to < 0 || to < from) return null;
+    for (let d = from; d <= to; d++) days.add(d);
+  }
+  return [...days].sort();
 }
 
 export function parseRoutine(markdown: string): ParseResult {

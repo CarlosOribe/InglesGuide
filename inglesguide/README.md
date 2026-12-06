@@ -23,7 +23,7 @@ La base de datos vive en `~/.config/com.inglesguide.app/inglesguide-v2.db`.
 
 ## Formato de la rutina
 
-Cada encabezado `##` indica los días de las tareas que siguen: un día (`## Lun`), un rango (`## Lun–Vie`) o toda la semana (`## Lun–Dom`). Cada tarea es `- [ ]`, una hora opcional, el título y un `@enlace` opcional al final.
+Cada encabezado `##` indica los días de las tareas que siguen: un día (`## Lun` o `## Lunes`), un rango (`## Lun–Vie`), una lista (`## Lun, Mié, Vie`) o toda la semana (`## Lun–Dom`). Un encabezado que no se entiende da error; nunca se adivina el día. Cada tarea es `- [ ]`, una hora opcional, el título y un `@enlace` opcional al final.
 
 ```markdown
 ## Lun–Vie

@@ -3,7 +3,7 @@ import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import * as cmd from "../lib/tauriCommands";
 import { getSetting, importScan, listCollections, listMedia } from "./libraryRepo";
-import { addFiles, addFolder, forgetFolder, kindFromPath, relocateItem, rescanAll, restoreAssetScope } from "./libraryActions";
+import { addFiles, addFolder, forgetFolder, kindFromPath, markIfMissing, relocateItem, rescanAll, restoreAssetScope } from "./libraryActions";
 
 vi.mock("../lib/tauriCommands", () => ({
   scanFolder: vi.fn(),
@@ -81,4 +81,26 @@ test("relocateItem abre el alcance del archivo nuevo", async () => {
   await relocateItem(db, id, "/n/a.pdf");
   expect(allowAssetPath).toHaveBeenCalledWith("/n/a.pdf", false);
   expect((await listMedia(db))[0].path).toBe("/n/a.pdf");
+});
+
+test("markIfMissing marca el ítem si el archivo ya no existe", async () => {
+  await importScan(db, [{ path: "/v/a.pdf", folder: "/v", name: "a.pdf", kind: "pdf" }]);
+  const [{ id }] = await listMedia(db);
+  pathsExist.mockResolvedValue([false]);
+  expect(await markIfMissing(db, id)).toBe(true);
+  expect((await listMedia(db))[0].is_missing).toBe(1);
+  pathsExist.mockResolvedValue([true]);
+  await db.execute("UPDATE media_items SET is_missing = 0");
+  expect(await markIfMissing(db, id)).toBe(false);
+  expect((await listMedia(db))[0].is_missing).toBe(0);
+});
+
+test("forgetFolder conserva carpetas vigiladas anidadas", async () => {
+  scanFolder.mockResolvedValueOnce([{ path: "/a/x.mp3", folder: "/a", name: "x.mp3", kind: "audio_local" }]);
+  await addFolder(db, "/a");
+  scanFolder.mockResolvedValueOnce([{ path: "/a/b/y.mp3", folder: "/a/b", name: "y.mp3", kind: "audio_local" }]);
+  await addFolder(db, "/a/b");
+  await forgetFolder(db, "/a");
+  expect((await listMedia(db)).map((m) => m.path)).toEqual(["/a/b/y.mp3"]);
+  expect(await getSetting(db, "watched_folders", [])).toEqual(["/a/b"]);
 });

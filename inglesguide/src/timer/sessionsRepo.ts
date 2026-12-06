@@ -24,7 +24,8 @@ export async function recordSession(
   s: { entryId: number | null; activity: Activity; startedAt: string; seconds: number },
 ): Promise<void> {
   if (s.seconds < MIN_SECONDS) return;
-  await db.execute("INSERT INTO study_sessions (entry_id, activity, started_at, seconds) VALUES (?, ?, ?, ?)", [
+  // Si la entrada se borró (cambio de perfil o edición) la sesión se guarda igual, sin entrada.
+  await db.execute("INSERT INTO study_sessions (entry_id, activity, started_at, seconds) VALUES ((SELECT id FROM daily_entries WHERE id = ?), ?, ?, ?)", [
     s.entryId,
     s.activity,
     s.startedAt,

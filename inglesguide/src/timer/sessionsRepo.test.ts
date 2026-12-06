@@ -31,3 +31,10 @@ test("activityFor", () => {
   expect(activityFor("seccion")).toBe("custom");
   expect(activityFor(null)).toBe("custom");
 });
+
+test("recordSession no pierde la sesión si la entrada fue borrada", async () => {
+  const id = await addQuickTask(db, "2026-12-07", "X");
+  await db.execute("DELETE FROM daily_entries WHERE id = ?", [id]);
+  await recordSession(db, { entryId: id, activity: "pdf", startedAt: "2026-12-07T10:00:00", seconds: 60 });
+  expect(await db.select("SELECT entry_id, seconds FROM study_sessions")).toEqual([{ entry_id: null, seconds: 60 }]);
+});

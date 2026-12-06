@@ -86,7 +86,11 @@ export async function saveTemplate(db: Db, id: number, markdown: string, today: 
   const result = parseRoutine(markdown);
   await db.execute("UPDATE routine_templates SET markdown = ? WHERE id = ?", [markdown, id]);
   await storeBlocks(db, id, result.blocks);
-  if ((await activeTemplateId(db)) === id) await replacePending(db, today);
+  if ((await activeTemplateId(db)) === id) {
+    // Con errores (p. ej. un encabezado a medio escribir) solo se agregan tareas: no se borra nada de hoy.
+    if (result.errors.length) await materializeDay(db, today);
+    else await replacePending(db, today);
+  }
   return result;
 }
 
