@@ -36,7 +36,9 @@ export function RoutineView() {
   const [suggestions, setSuggestions] = useState<LinkSuggestion[]>([]);
   const [highlight, setHighlight] = useState(0);
   const [listToneMap, setListToneMap] = useState<Map<string, Tone>>(new Map());
-  const [decks, setDecks] = useState<string[]>([]);
+  const [ankiHint, setAnkiHint] = useState(false);
+  const decksRef = useRef<string[]>([]);
+  const fetchingDecks = useRef(false);
   const editor = useRef<HTMLTextAreaElement>(null);
 
   const active = templates.find((t) => t.is_active);
@@ -63,11 +65,27 @@ export function RoutineView() {
     reload();
     Promise.all([listMedia(getDb()), listCollections(getDb())]).then(([media, collections]) => setCatalog({ media, collections }));
     listTones(getDb()).then(setListToneMap);
-    // Mazos para el autocompletado; sin Anki abierto (o sin AnkiConnect) simplemente no hay.
-    ankiDecks()
-      .then((d) => setDecks(Array.isArray(d) ? d : []))
-      .catch(() => setDecks([]));
   }, []);
+
+  const isAnkiWord = (w: string) => /^@(a|an|ank|anki)(:.*)?$/i.test(w);
+
+  /** Pide los mazos a Anki cada vez que se empieza un enlace: Anki puede abrirse después de entrar aquí. */
+  function refreshDecks() {
+    if (fetchingDecks.current) return;
+    fetchingDecks.current = true;
+    ankiDecks()
+      .then((d) => (Array.isArray(d) ? d : []))
+      .catch(() => [] as string[])
+      .then((d) => {
+        fetchingDecks.current = false;
+        decksRef.current = d;
+        const el = editor.current;
+        if (!el) return;
+        const w = wordAtCaret(el);
+        setAnkiHint(isAnkiWord(w) && d.length === 0);
+        if (w.startsWith("@")) setSuggestions(suggestLinks(w, catalog.media, catalog.collections, d));
+      });
+  }
 
   async function save() {
     if (!active) return;
@@ -116,7 +134,10 @@ export function RoutineView() {
     setText(ev.target.value);
     dirty.current = true;
     setStatus("");
-    setSuggestions(suggestLinks(wordAtCaret(ev.target), catalog.media, catalog.collections, decks));
+    const word = wordAtCaret(ev.target);
+    setSuggestions(suggestLinks(word, catalog.media, catalog.collections, decksRef.current));
+    setAnkiHint(isAnkiWord(word) && decksRef.current.length === 0);
+    if (word.startsWith("@")) refreshDecks();
     setHighlight(0);
   }
 
@@ -128,6 +149,7 @@ export function RoutineView() {
     setText(next);
     dirty.current = true;
     setSuggestions([]);
+    setAnkiHint(false);
     requestAnimationFrame(() => {
       const pos = caret - word.length + s.insert.length + 1;
       el.focus();
@@ -219,6 +241,7 @@ export function RoutineView() {
             aria-autocomplete="list"
             aria-describedby="routine-errors"
           />
+          {ankiHint && <p className="suggest-hint muted">Abre Anki para ver tus mazos aquí.</p>}
           {suggestions.length > 0 && (
             <ul id="link-suggestions" role="listbox" className="suggestions" aria-label="Enlaces sugeridos">
               {suggestions.map((s, i) => (
@@ -268,7 +291,7 @@ export function RoutineView() {
             <dt><code>@audio:5</code> · <code>@video:4</code> · <code>@playlist:3</code></dt>
             <dd>Un archivo o una lista por carpeta.</dd>
             <dt><code>@anki:"Mazo"</code> · <code>@seccion:pdfs</code> · <code>@libre</code></dt>
-            <dd>Un mazo de Anki, una sección de la biblioteca o una tarea sin recurso. Escribe <code>@</code> para ver sugerencias.</dd>
+            <dd>Un mazo de Anki, una sección de la biblioteca o una tarea sin recurso. Escribe <code>@</code> para ver sugerencias; con Anki abierto aparecen tus mazos.</dd>
           </dl>
         </details>
       </section>

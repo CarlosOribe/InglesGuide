@@ -60,3 +60,4 @@ kbd { font: 600 var(--fs-xs)/1 var(--mono); padding: 0.3rem 0.4rem; border: 1px 
   .routine-week { order: -1; }
   .week-stacks { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); }
 }
+.suggest-hint { margin: 0.4rem 0 0; font-size: var(--fs-sm); }

@@ -38,6 +38,21 @@ const TASK_RE = /^\s*-\s*\[[ xX]\]\s+(.*)$/;
 const TIME_RE = /^(\d{1,2}):(\d{2})\s+(.*)$/;
 const HEADER_RE = /^\s*##\s+(.*?)\s*$/;
 
+const MISSING_TARGET: Partial<Record<LinkKind, string>> = {
+  anki: 'Falta el mazo: @anki:"Nombre del mazo"',
+  pdf: "Falta el recurso: @pdf:<número>",
+  video: "Falta el recurso: @video:<número>",
+  audio: "Falta el recurso: @audio:<número>",
+  playlist: "Falta la lista: @playlist:<número>",
+  seccion: "Falta la sección: @seccion:pdfs o @seccion:videos",
+};
+
+/** Mensaje para un enlace inválido: si solo le falta el destino, dice cuál. */
+function linkError(token: string): string {
+  const bare = /^@(\w+)$/.exec(token);
+  return (bare && MISSING_TARGET[bare[1] as LinkKind]) || `Enlace no reconocido: ${token}`;
+}
+
 export function parseLink(token: string): StudyLink | null {
   const m = LINK_RE.exec(token.trim());
   if (!m || !KINDS.includes(m[1] as LinkKind)) return null;
@@ -99,7 +114,7 @@ export function parseRoutine(markdown: string): ParseResult {
     if (l) {
       link = parseLink(l[1]);
       if (link) rest = rest.slice(0, l.index).trim();
-      else errors.push({ line, message: `Enlace no reconocido: ${l[1]}` });
+      else errors.push({ line, message: linkError(l[1]) });
     }
     if (!rest) {
       errors.push({ line, message: "La tarea no tiene título" });

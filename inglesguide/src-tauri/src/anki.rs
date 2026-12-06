@@ -68,13 +68,18 @@ pub fn open_anki(deck: Option<String>) -> Result<(), String> {
     Ok(())
 }
 
-/// Nombres de los mazos, o vacío si Anki está cerrado o no tiene AnkiConnect.
-#[tauri::command]
-pub fn anki_decks() -> Vec<String> {
+fn deck_names() -> Vec<String> {
     call(addr(), "deckNames", json!({}), READ_TIMEOUT)
         .ok()
         .and_then(|v| serde_json::from_value(v).ok())
         .unwrap_or_default()
+}
+
+/// Nombres de los mazos, o vacío si Anki está cerrado o no tiene AnkiConnect.
+/// Asíncrono para no frenar la ventana mientras se espera a Anki.
+#[tauri::command]
+pub async fn anki_decks() -> Vec<String> {
+    tauri::async_runtime::spawn_blocking(deck_names).await.unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -128,7 +133,7 @@ mod tests {
     #[test]
     #[ignore]
     fn con_anki_real() {
-        let decks = anki_decks();
+        let decks = deck_names();
         println!("{decks:?}");
         assert!(!decks.is_empty());
     }

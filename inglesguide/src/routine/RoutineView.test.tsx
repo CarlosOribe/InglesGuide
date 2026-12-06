@@ -7,6 +7,9 @@ import { openMemoryDb } from "../test/nodeDb";
 import { importScan } from "../library/libraryRepo";
 import { listTemplates } from "./routineRepo";
 import { RoutineView } from "./RoutineView";
+import { ankiDecks } from "../lib/tauriCommands";
+
+vi.mock("../lib/tauriCommands", async (orig) => ({ ...(await orig<object>()), ankiDecks: vi.fn(async () => [] as string[]) }));
 
 let db: Db;
 beforeEach(async () => {
@@ -82,4 +85,16 @@ test("Enter en una tarea sigue la lista", async () => {
   expect(editor.selectionStart).toBe(24);
   fireEvent.keyDown(editor, { key: "Enter" });
   expect(editor).toHaveValue("## Lun\n- [ ] leer\n");
+});
+
+test("los mazos se piden al escribir @: si Anki se abre después, aparecen", async () => {
+  vi.mocked(ankiDecks).mockResolvedValue([]);
+  render(<RoutineView />);
+  const editor = await screen.findByLabelText<HTMLTextAreaElement>("Rutina (Markdown)");
+  await userEvent.type(editor, "Repaso @ank");
+  expect(await screen.findByText("Abre Anki para ver tus mazos aquí.")).toBeInTheDocument();
+  vi.mocked(ankiDecks).mockResolvedValue(["4000 Essential English Words v2::Book 1"]);
+  await userEvent.type(editor, "i");
+  await userEvent.click(await screen.findByRole("option", { name: /Book 1/ }));
+  expect(editor.value).toBe('Repaso @anki:"4000 Essential English Words v2::Book 1" ');
 });

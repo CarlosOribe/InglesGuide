@@ -99,3 +99,8 @@ describe("parseRoutine", () => {
     expect(a.find((x) => x.title === "A")!.blockKey).toBe(b.find((x) => x.title === "A")!.blockKey);
   });
 });
+
+test("a un enlace sin destino le explica qué falta", () => {
+  const r = parseRoutine("## Lun\n- [ ] Repaso @anki\n- [ ] Leer @pdf");
+  expect(r.errors.map((e) => e.message)).toEqual(['Falta el mazo: @anki:"Nombre del mazo"', "Falta el recurso: @pdf:<número>"]);
+});
