@@ -1,5 +1,5 @@
 import "./styles/app.css";
-import { CalendarCheck, Library, NotebookPen } from "lucide-react";
+import { CalendarCheck, Library, NotebookPen, NotebookText } from "lucide-react";
 import { useNav, type View } from "./nav/navStore";
 import { TimerDisplay } from "./timer/TimerDisplay";
 import { TodayView } from "./today/TodayView";
@@ -7,6 +7,7 @@ import { RoutineView } from "./routine/RoutineView";
 import { LibraryView } from "./library/LibraryView";
 import { PdfReader } from "./pdf/PdfReader";
 import { PlayerView } from "./player/PlayerView";
+import { NotebookView } from "./notes/NotebookView";
 import { Logo } from "./ui/Logo";
 import { Unavailable } from "./ui/Unavailable";
 
@@ -14,6 +15,7 @@ const TABS = [
   { label: "Hoy", view: { name: "today" }, Icon: CalendarCheck },
   { label: "Rutina", view: { name: "routine" }, Icon: NotebookPen },
   { label: "Biblioteca", view: { name: "library" }, Icon: Library },
+  { label: "Cuaderno", view: { name: "notebook" }, Icon: NotebookText },
 ] satisfies { label: string; view: View; Icon: typeof Library }[];
 
 function CurrentView() {
@@ -29,6 +31,8 @@ function CurrentView() {
       return <PdfReader key={view.mediaId} mediaId={view.mediaId} page={view.page} />;
     case "player":
       return <PlayerView mediaId={view.mediaId} collectionId={view.collectionId} at={view.at} />;
+    case "notebook":
+      return <NotebookView initialKey={view.key} />;
     case "unavailable":
       return <Unavailable reason={view.reason} />;
   }

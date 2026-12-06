@@ -16,3 +16,33 @@
 .note-text:focus { background: var(--paper); }
 .note-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .note-hint { font-size: var(--fs-xs); }
+
+/* ---------- Vista Cuaderno ---------- */
+.notebook { display: grid; grid-template-columns: 20rem minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.nb-list { display: grid; gap: 1rem; position: sticky; top: 5.5rem; }
+.nb-list h1 { font-size: var(--fs-3xl); font-weight: 900; line-height: 1.1; }
+.nb-list .search .input { width: 100%; }
+.nb-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; max-height: calc(100vh - 16rem); overflow: auto; }
+.nb-list li button {
+  width: 100%; display: grid; grid-template-columns: 0.6rem 1fr auto; column-gap: 0.6rem; row-gap: 0.15rem; align-items: baseline;
+  padding: 0.6rem 0.7rem; text-align: start; font: inherit; color: var(--ink); background: none;
+  border: 1px solid transparent; border-radius: var(--r-md); cursor: pointer;
+}
+.nb-list li button:hover { background: var(--shelf); }
+.nb-list li button[aria-current="true"] { background: var(--shelf); border-color: var(--line-strong); }
+.tone-general { --tone: var(--ink); }
+.nb-swatch { width: 0.6rem; height: 1.1rem; border-radius: 2px; background: var(--tone); align-self: center; }
+.nb-title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-meta { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; }
+.nb-excerpt { grid-column: 2 / -1; font-size: var(--fs-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-empty { font-size: var(--fs-sm); }
+.nb-editor { display: flex; flex-direction: column; gap: 1rem; min-height: calc(100vh - 9rem); }
+.nb-editor-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.nb-editor-head h2 { font-size: var(--fs-2xl); font-weight: 900; line-height: 1.15; }
+.nb-editor .note-text { min-height: 24rem; font-size: var(--fs-lg); }
+@media (max-width: 760px) {
+  .notebook { grid-template-columns: 1fr; gap: 1.5rem; }
+  .nb-list { position: static; }
+  .nb-list ul { max-height: 16rem; }
+  .nb-editor { min-height: 0; }
+}

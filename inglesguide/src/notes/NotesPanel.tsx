@@ -1,5 +1,5 @@
 import "./notes.css";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bookmark, X } from "lucide-react";
 import { GENERAL } from "./notesRepo";
 import { formatStamp, insertStamp, stampAt, type Stamp } from "./stamps";
@@ -41,8 +41,22 @@ export function NotesPanel({ resourceKey, resourceTitle, source, onClose }: {
 }
 
 /** Editor de una nota. Sin `source` (cuaderno General) no hay marcas ni saltos. */
-export function NoteEditor({ noteKey, source, onJump }: { noteKey: string; source: StampSource | null; onJump?: (s: Stamp) => void }) {
+export function NoteEditor({ noteKey, source, onJump, noStampReason = NO_STAMPS, onSaved }: {
+  noteKey: string;
+  source: StampSource | null;
+  onJump?: (s: Stamp) => void;
+  noStampReason?: string;
+  onSaved?: () => void;
+}) {
   const { body, setBody, status } = useNoteEditor(noteKey);
+  const wasSaving = useRef(false);
+  useEffect(() => {
+    if (status === "saving") wasSaving.current = true;
+    else if (wasSaving.current) {
+      wasSaving.current = false;
+      onSaved?.();
+    }
+  }, [status, onSaved]);
   const jump = onJump ?? source?.jump;
 
   function insert(el: HTMLTextAreaElement) {
@@ -79,7 +93,7 @@ export function NoteEditor({ noteKey, source, onJump }: { noteKey: string; sourc
         <button
           className="btn"
           disabled={!source}
-          title={source ? "Insertar marca (Ctrl+M)" : NO_STAMPS}
+          title={source ? "Insertar marca (Ctrl+M)" : noStampReason}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => insert(document.getElementById(`note-${noteKey}`) as HTMLTextAreaElement)}
         >
