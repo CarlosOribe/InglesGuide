@@ -22,6 +22,7 @@ async function open(): Promise<Db> {
   const db = await openTauriDb();
   // Guarda la sesión en curso antes de cerrar la ventana.
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  (await import("./youtube/downloadsStore")).initDownloads().catch((e) => console.error("Sin eventos de descarga", e));
   getCurrentWindow().onCloseRequested(() =>
     Promise.all([useTimer.getState().stop(), flushAllNotes()]).then(() => undefined).catch(console.error),
   );

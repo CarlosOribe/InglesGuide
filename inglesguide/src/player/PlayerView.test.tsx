@@ -218,3 +218,71 @@ Third one`;
     expect(screen.queryByRole("region", { name: "Transcripción" })).toBeNull();
   });
 });
+
+describe("enlace de YouTube", () => {
+  type Opts = { videoId: string; events: { onReady: (e: unknown) => void; onStateChange: (e: { data: number }) => void } };
+  let fake: { t: number; opts: Opts; seekTo: ReturnType<typeof vi.fn>; setPlaybackRate: ReturnType<typeof vi.fn>; playVideo: ReturnType<typeof vi.fn> };
+  let yid: number;
+  beforeEach(async () => {
+    await db.execute("INSERT INTO media_items (kind, title, path) VALUES ('youtube', 'Clase YT', 'https://www.youtube.com/watch?v=jNQXAC9IVRw')");
+    yid = (await listMedia(db, { kind: "youtube" }))[0].id;
+    await setProgress(db, yid, 12, 300);
+    class FakePlayer {
+      t = 0;
+      state = 2;
+      opts: Opts;
+      seekTo = vi.fn((t: number) => (this.t = t));
+      setPlaybackRate = vi.fn();
+      playVideo = vi.fn(() => (this.state = 1));
+      pauseVideo = vi.fn(() => (this.state = 2));
+      constructor(_el: unknown, opts: Opts) {
+        this.opts = opts;
+        fake = this as never;
+        setTimeout(() => opts.events.onReady({ target: this }));
+      }
+      getCurrentTime = () => this.t;
+      getDuration = () => 300;
+      getPlayerState = () => this.state;
+      getAvailablePlaybackRates = () => [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
+      destroy = vi.fn();
+    }
+    (window as unknown as { YT: unknown }).YT = { Player: FakePlayer };
+  });
+  afterEach(() => delete (window as unknown as { YT?: unknown }).YT);
+
+  async function openYt() {
+    const r = render(<PlayerView mediaId={yid} />);
+    await screen.findByRole("heading", { name: "Clase YT" });
+    await vi.waitFor(() => expect(fake?.opts.videoId).toBe("jNQXAC9IVRw"));
+    await vi.waitFor(() => expect(fake.seekTo).toHaveBeenCalledWith(12, true)); // sigue donde iba
+    return r;
+  }
+
+  test("usa el reproductor de YouTube con los mismos controles", async () => {
+    await openYt();
+    fake.t = 20;
+    fireEvent.click(screen.getByRole("button", { name: "−5 s" }));
+    expect(fake.seekTo).toHaveBeenLastCalledWith(15, true);
+    fireEvent.keyDown(window, { key: "," });
+    expect(fake.setPlaybackRate).toHaveBeenLastCalledWith(0.75);
+    expect(screen.queryByRole("option", { name: "0.9×" })).toBeNull(); // YouTube no tiene 0.9
+  });
+
+  test("el bucle funciona sondeando el tiempo", async () => {
+    await openYt();
+    fake.t = 4;
+    fireEvent.keyDown(window, { key: "a" });
+    fake.t = 10;
+    fireEvent.keyDown(window, { key: "b" });
+    fake.t = 10.3;
+    await vi.waitFor(() => expect(fake.seekTo).toHaveBeenLastCalledWith(4, true), { timeout: 1000 });
+  });
+
+  test("las marcas de las notas usan el tiempo de YouTube", async () => {
+    await setSetting(db, "notes_panel_open", true);
+    await openYt();
+    fake.t = 65;
+    fireEvent.click(await screen.findByRole("button", { name: /Insertar marca/ }));
+    expect(screen.getByRole("textbox", { name: "Nota" })).toHaveValue("[01:05] ");
+  });
+});

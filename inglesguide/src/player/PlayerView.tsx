@@ -26,6 +26,11 @@ import { playerAction } from "./shortcuts";
 import { stepSpeed } from "./speed";
 import { cueAt, parseSubtitles, type Cue } from "./subtitles";
 import { SubLine, Transcript, type CueActions } from "./Transcript";
+import { YoutubeFrame } from "./YoutubeFrame";
+import { YT_ENDED, YT_PAUSED, YT_PLAYING, youtubeEngine } from "./youtubeEngine";
+import { videoIdOf } from "../youtube/youtubeRepo";
+
+const YT_POLL_MS = 200;
 
 const SUBS_VISIBLE_KEY = "subs_visible";
 
@@ -68,6 +73,7 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
     setLoopState(l);
   };
   const [rate, setRateState] = useState(1);
+  const [rates, setRates] = useState<number[] | undefined>(undefined);
   const rateRef = useRef(1);
   const videoWrap = useRef<HTMLDivElement>(null);
   const [cues, setCues] = useState<Cue[]>([]);
@@ -143,18 +149,52 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
     setError("");
     setMissing(null);
     setLoop(NO_LOOP); // el bucle es del momento: no pasa a otra pista
+    setRates(undefined);
     if (current) getMedia(getDb(), current.id).then((m) => m?.is_missing && !m.removed && setMissing(m));
   }, [current?.id]);
 
   const save = () => {
-    const el = media.current;
-    if (el && current && el.currentTime > 0) setProgress(getDb(), current.id, el.currentTime, Number.isFinite(el.duration) ? el.duration : undefined);
+    const eng = engine.current;
+    if (eng && current && eng.time() > 0) setProgress(getDb(), current.id, eng.time(), eng.duration() || undefined);
   };
 
   useEffect(() => {
-    const id = setInterval(() => media.current && !media.current.paused && save(), SAVE_EVERY_MS);
+    const id = setInterval(() => engine.current && !engine.current.paused() && save(), SAVE_EVERY_MS);
     return () => clearInterval(id);
   }, [current?.id]);
+
+  // YouTube no avisa del tiempo: se sondea para el reloj, el bucle y los subtítulos.
+  const isYoutube = current?.kind === "youtube";
+  useEffect(() => {
+    if (!isYoutube) return;
+    const id = setInterval(() => {
+      const eng = engine.current;
+      if (!eng) return;
+      const back = loopTarget(loopRef.current, eng.time());
+      if (back !== null) eng.seek(back);
+      usePlayer.getState().setTime(eng.time());
+    }, YT_POLL_MS);
+    return () => clearInterval(id);
+  }, [current?.id, isYoutube]);
+
+  function ytState(state: number) {
+    if (state === YT_PLAYING) setPlaying(true);
+    else if (state === YT_PAUSED) {
+      setPlaying(false);
+      save();
+    } else if (state === YT_ENDED) {
+      setPlaying(false);
+      onEnded();
+    }
+  }
+
+  function ytError(code: number) {
+    setError(
+      code === -1
+        ? "No se pudo cargar YouTube. Este video es un enlace: necesita conexión a internet."
+        : `YouTube no deja reproducir este video aquí (código ${code}). Puedes descargarlo desde la Biblioteca.`,
+    );
+  }
 
   function applyRate(r: number) {
     rateRef.current = r;
@@ -210,27 +250,30 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
     return () => window.removeEventListener("keydown", onKey);
   }, [current?.id]);
 
+  /** Con el medio listo (archivo o YouTube): duración, velocidad guardada y punto de partida. */
   async function onLoaded() {
-    const el = media.current;
-    if (!el || !current) return;
-    setDuration(Number.isFinite(el.duration) ? el.duration : 0);
+    const eng = engine.current;
+    if (!eng || !current) return;
+    const d = eng.duration();
+    setDuration(d);
+    setRates(eng.rates());
     applyRate(await getSetting(getDb(), `speed:${current.id}`, 1));
     const fresh = await getMedia(getDb(), current.id);
     const req = startAt.current;
     if (req.t !== undefined && req.id === current.id) {
-      el.currentTime = req.t;
+      eng.seek(req.t);
       startAt.current = {};
-    } else if (fresh && fresh.status !== "done" && fresh.last_position < el.duration - 1) el.currentTime = fresh.last_position;
+    } else if (fresh && fresh.status !== "done" && fresh.last_position > 0 && fresh.last_position < d - 1) eng.seek(fresh.last_position);
     if (playOnLoad.current) {
       playOnLoad.current = false;
-      el.play().catch(() => {});
+      eng.play();
     }
   }
 
   async function onEnded() {
-    const el = media.current;
-    if (!el || !current) return;
-    await setProgress(getDb(), current.id, el.duration, el.duration);
+    const eng = engine.current;
+    if (!eng || !current) return;
+    await setProgress(getDb(), current.id, eng.duration(), eng.duration());
     if (usePlayer.getState().autoAdvance && hasNext) {
       playOnLoad.current = true;
       usePlayer.getState().next();
@@ -327,7 +370,24 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
             <MissingFile item={missing} onRelocated={() => loadQueue(missing.id, selected ?? undefined)} />
           ) : (
             <>
-              {current.kind === "video_local" ? (
+              {current.kind === "youtube" ? (
+                <div className="video-wrap yt-wrap" ref={videoWrap}>
+                  <YoutubeFrame
+                    key={current.id}
+                    videoId={videoIdOf(current.path) ?? ""}
+                    onReady={(p) => {
+                      engine.current = youtubeEngine(p);
+                      onLoaded();
+                    }}
+                    onState={ytState}
+                    onError={ytError}
+                    onBeforeDestroy={() => {
+                      save();
+                      engine.current = null;
+                    }}
+                  />
+                </div>
+              ) : current.kind === "video_local" ? (
                 <div className="video-wrap" ref={videoWrap}>
                   <video key={current.id} {...common} className="video" onClick={() => (media.current?.paused ? engine.current?.play() : engine.current?.pause())} />
                 </div>
@@ -341,10 +401,10 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
                 playing={playing}
                 loop={loop}
                 rate={rate}
-                rates={engine.current?.rates()}
+                rates={rates}
                 onRate={changeRate}
                 onClearLoop={() => setLoop(NO_LOOP)}
-                onFullscreen={current.kind === "video_local" ? () => videoWrap.current?.requestFullscreen?.().catch(() => {}) : undefined}
+                onFullscreen={current.kind !== "audio_local" ? () => videoWrap.current?.requestFullscreen?.().catch(() => {}) : undefined}
                 extra={
                   cues.length > 0 && (
                     <button className="btn ghost" aria-pressed={!subsVisible} onClick={toggleSubs} title="Mostrar u ocultar subtítulos (S)">

@@ -91,7 +91,7 @@ async function rebuildShelves(db: Db, kindSql: string, prefix: string): Promise<
 export async function listMedia(db: Db, f: { kind?: MediaKind | "av"; q?: string } = {}): Promise<MediaItem[]> {
   const where: string[] = ["removed = 0"];
   const params: unknown[] = [];
-  if (f.kind === "av") where.push(`kind IN ${AV}`);
+  if (f.kind === "av") where.push("kind IN ('video_local','audio_local','youtube')"); // los enlaces también son videos
   else if (f.kind) {
     where.push("kind = ?");
     params.push(f.kind);

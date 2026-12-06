@@ -39,3 +39,7 @@ test("sugiere los mazos de Anki, siempre entre comillas", () => {
   ]);
   expect(suggestLinks("@anki", media, cols, decks).map((s) => s.insert)).toContain('@anki:"Predeterminado"');
 });
+
+test("un enlace de YouTube se sugiere como video", () => {
+  expect(suggestLinks("@zoo", [m(9, "youtube", "Me at the zoo")], [])).toEqual([{ label: "Video · Me at the zoo", insert: "@video:9" }]);
+});
