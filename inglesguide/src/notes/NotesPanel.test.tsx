@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setDb } from "../db";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
-import { getNote } from "./notesRepo";
+import { getNote, saveNote } from "./notesRepo";
 import { NotesPanel, type StampSource } from "./NotesPanel";
 import { flushAllNotes } from "./pendingSaves";
 
@@ -76,6 +76,7 @@ test("pestaña General: guarda aparte y no admite marcas", async () => {
   const btn = screen.getByRole("button", { name: /Insertar marca/ });
   expect(btn).toBeDisabled();
   expect(btn).toHaveAttribute("title", "Las marcas se guardan en la nota de un recurso");
+  await waitFor(() => expect(editor()).not.toHaveAttribute("readonly"));
   fireEvent.change(editor(), { target: { value: "vocabulario" } });
   await flushAllNotes();
   expect(await getNote(db, "general")).toBe("vocabulario");
@@ -88,4 +89,15 @@ test("flushAllNotes guarda lo pendiente", async () => {
   fireEvent.change(editor(), { target: { value: "pendiente" } });
   await flushAllNotes();
   expect(await getNote(db, "media:1")).toBe("pendiente");
+});
+
+test("escribir antes de que cargue la nota no pisa lo guardado", async () => {
+  await saveNote(db, "media:5", "notas del ep5");
+  const { rerender } = render(panel("media:4", "ep4"));
+  await screen.findByText("Notas · ep4");
+  rerender(panel("media:5", "ep5"));
+  fireEvent.change(editor(), { target: { value: "x" } });
+  await waitFor(() => expect(editor()).toHaveValue("notas del ep5"));
+  await flushAllNotes();
+  expect(await getNote(db, "media:5")).toBe("notas del ep5");
 });

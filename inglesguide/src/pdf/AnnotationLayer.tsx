@@ -7,6 +7,7 @@ import {
 } from "./annotationsRepo";
 import { pct, rectFromDrag, TEXT_SIZE, toNorm } from "./geometry";
 import { isTyping, type Tool, type UndoStack } from "./useAnnotationTools";
+import { registerFlusher } from "../notes/pendingSaves";
 
 interface Props {
   mediaId: number;
@@ -73,15 +74,24 @@ export function AnnotationLayer({ mediaId, page, size, tool, color, hideAnswers,
     [undo],
   );
 
+  /** Guarda los cuadros con texto sin confirmar (cambio de página, desmontaje, cierre de la ventana). */
+  const commitPending = useCallback(async () => {
+    const pending = itemsRef.current.filter((a) => a.kind === "text" && texts.current.has(a.id));
+    for (const a of pending) {
+      const saved = await commitText(a);
+      setItems((xs) => (saved ? xs.map((x) => (x.id === a.id ? saved : x)) : xs.filter((x) => x.id !== a.id)));
+    }
+  }, [commitText]);
+
+  useEffect(() => registerFlusher(commitPending), [commitPending]);
+
   useEffect(() => {
     setSelected(null);
     setItems([]);
     reload();
-    return () => {
-      // Lo que se estaba escribiendo se guarda en la página donde se escribió.
-      for (const a of itemsRef.current) if (a.kind === "text" && texts.current.has(a.id)) commitText(a).catch(console.error);
-    };
-  }, [reload, commitText]);
+    // Lo que se estaba escribiendo se guarda en la página donde se escribió.
+    return () => void commitPending().catch(console.error);
+  }, [reload, commitPending]);
 
   const point = (e: React.PointerEvent) => {
     const r = layer.current!.getBoundingClientRect();

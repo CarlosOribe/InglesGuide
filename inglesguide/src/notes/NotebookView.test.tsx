@@ -91,3 +91,15 @@ test("estado vacío", async () => {
   render(<NotebookView />);
   expect(await screen.findByText("Todavía no tomaste notas. Abre un PDF o un episodio y pulsa Notas.")).toBeInTheDocument();
 });
+
+test("el editor no desaparece si la nota deja de coincidir con la búsqueda", async () => {
+  await saveNote(db, noteKeyFor(pdf), "phrasal verbs");
+  render(<NotebookView />);
+  fireEvent.change(await screen.findByRole("searchbox", { name: "Buscar en las notas" }), { target: { value: "phrasal" } });
+  fireEvent.click(await screen.findByRole("button", { name: /Grammar/ }));
+  await waitFor(() => expect(editor()).toHaveValue("phrasal verbs"));
+  fireEvent.change(editor(), { target: { value: "otra cosa" } });
+  await flushAllNotes();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.getByRole("textbox", { name: "Nota" })).toHaveValue("otra cosa");
+});

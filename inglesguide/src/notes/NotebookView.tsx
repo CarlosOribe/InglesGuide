@@ -1,5 +1,5 @@
 import "./notes.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, Search } from "lucide-react";
 import { getDb } from "../db";
 import { getMedia } from "../library/libraryRepo";
@@ -50,7 +50,11 @@ export function NotebookView({ initialKey }: { initialKey?: string }) {
   // "General" siempre está, aunque todavía no tenga texto.
   const general: NoteSummary = { key: GENERAL, title: "General", kind: null, removed: false, updated_at: "", excerpt: "" };
   const list = q.trim() ? notes : notes.some((n) => n.key === GENERAL) ? notes : [general, ...notes];
-  const current = list.find((n) => n.key === selected) ?? notes.find((n) => n.key === selected) ?? (selected === GENERAL ? general : null);
+  // La nota abierta sigue abierta aunque, al editarla, deje de coincidir con la búsqueda o quede vacía.
+  const lastSeen = useRef<NoteSummary | null>(null);
+  const found = list.find((n) => n.key === selected) ?? (selected === GENERAL ? general : null);
+  if (found) lastSeen.current = found;
+  const current = found ?? (lastSeen.current?.key === selected ? lastSeen.current : null);
   const canOpen = !!current && current.key !== GENERAL && !!current.kind && !current.removed;
 
   return (

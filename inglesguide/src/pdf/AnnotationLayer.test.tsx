@@ -8,6 +8,7 @@ import { openMemoryDb } from "../test/nodeDb";
 import { AnnotationLayer } from "./AnnotationLayer";
 import { AnnotationToolbar, useAnnotationTools } from "./useAnnotationTools";
 import { createAnnotation, listAnnotations } from "./annotationsRepo";
+import { flushAllNotes } from "../notes/pendingSaves";
 
 let db: Db;
 beforeEach(async () => {
@@ -116,4 +117,14 @@ test("atajos ignorados mientras se escribe; activos fuera", async () => {
     fireEvent.keyDown(box, { key: "h" });
   });
   expect(screen.getByRole("button", { name: "Texto" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("cerrar la ventana guarda el cuadro en edición", async () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole("button", { name: "Texto" }));
+  click(layer(), 60, 80);
+  const box = await screen.findByRole("textbox", { name: "Respuesta" });
+  fireEvent.change(box, { target: { value: "has been raining" } });
+  await flushAllNotes();
+  expect(await listAnnotations(db, 1, 1)).toEqual([expect.objectContaining({ text: "has been raining" })]);
 });

@@ -9,6 +9,8 @@ export const AUTOSAVE_MS = 800;
 export function useNoteEditor(key: string) {
   const [body, setBodyState] = useState("");
   const [status, setStatus] = useState<"saved" | "saving">("saved");
+  // Hasta que carga, no se acepta texto: lo escrito antes reemplazaría la nota guardada.
+  const [loaded, setLoaded] = useState(false);
   const pending = useRef<{ key: string; body: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -26,9 +28,11 @@ export function useNoteEditor(key: string) {
   useEffect(() => {
     let alive = true;
     setBodyState("");
+    setLoaded(false);
     getNote(getDb(), key).then((b) => {
-      // Si ya se empezó a escribir en esta nota antes de que cargue, no se pisa.
-      if (alive && pending.current?.key !== key) setBodyState(b);
+      if (!alive) return;
+      setBodyState(b);
+      setLoaded(true);
     });
     return () => {
       alive = false;
@@ -38,14 +42,15 @@ export function useNoteEditor(key: string) {
 
   const setBody = useCallback(
     (v: string) => {
+      if (!loaded) return;
       setBodyState(v);
       pending.current = { key, body: v };
       setStatus("saving");
       clearTimeout(timer.current);
       timer.current = setTimeout(() => flush().catch(console.error), AUTOSAVE_MS);
     },
-    [key, flush],
+    [key, flush, loaded],
   );
 
-  return { body, setBody, status, flush };
+  return { body, setBody, status, flush, loaded };
 }

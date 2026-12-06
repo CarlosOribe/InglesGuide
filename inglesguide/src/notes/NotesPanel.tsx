@@ -35,7 +35,8 @@ export function NotesPanel({ resourceKey, resourceTitle, source, onClose }: {
           General
         </button>
       </div>
-      <NoteEditor noteKey={general ? GENERAL : resourceKey} source={general ? null : source} />
+      {/* Un editor por nota: al cambiar de pista no se mezcla el texto de una con la otra. */}
+      <NoteEditor key={general ? GENERAL : resourceKey} noteKey={general ? GENERAL : resourceKey} source={general ? null : source} />
     </aside>
   );
 }
@@ -48,7 +49,7 @@ export function NoteEditor({ noteKey, source, onJump, noStampReason = NO_STAMPS,
   noStampReason?: string;
   onSaved?: () => void;
 }) {
-  const { body, setBody, status } = useNoteEditor(noteKey);
+  const { body, setBody, status, loaded } = useNoteEditor(noteKey);
   const wasSaving = useRef(false);
   useEffect(() => {
     if (status === "saving") wasSaving.current = true;
@@ -60,7 +61,7 @@ export function NoteEditor({ noteKey, source, onJump, noStampReason = NO_STAMPS,
   const jump = onJump ?? source?.jump;
 
   function insert(el: HTMLTextAreaElement) {
-    if (!source) return;
+    if (!source || !loaded) return;
     const { text, caret } = insertStamp(el.value, el.selectionStart, formatStamp(source.now()));
     setBody(text);
     el.value = text; // para dejar el cursor en su lugar antes del próximo render
@@ -73,6 +74,7 @@ export function NoteEditor({ noteKey, source, onJump, noStampReason = NO_STAMPS,
       <textarea
         id={`note-${noteKey}`}
         aria-label="Nota"
+        readOnly={!loaded}
         className="textarea note-text"
         placeholder={source ? "Apuntes de este recurso. Ctrl+M inserta una marca." : "Apuntes que no son de un recurso en particular."}
         value={body}
