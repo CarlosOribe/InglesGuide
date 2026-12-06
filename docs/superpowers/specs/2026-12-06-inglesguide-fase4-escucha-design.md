@@ -133,3 +133,16 @@ Una ayuda "Atajos" en el reproductor los lista.
    - El estado vive en un store global. En la barra superior hay un indicador chico (porcentaje + cancelar) visible desde cualquier vista.
 5. **Restos de descargas:** al cancelar o ante un error se borran los restos (`.part`, `.fNNN.*`, `.ytdl`) **solo dentro de la carpeta de la app**.
 6. **Atajo R con un bucle activo:** cambia el bucle a la frase actual.
+
+## Elegir entre descargar o guardar el enlace (pedido del usuario, 2026-12-06)
+- **Al pegar un enlace,** la app pregunta qué hacer, mostrando el título y el tamaño estimado:
+  - **Descargar:** lo descrito en la sección 5.
+  - **Guardar enlace:** crea un `media_items` con `kind='youtube'` y `path` = la URL canónica (`https://www.youtube.com/watch?v=<id>`; las listas, un ítem por video). Se reproduce desde YouTube y necesita internet.
+- **Subtítulos en modo enlace:** `yt-dlp --skip-download` baja solo los subtítulos en inglés (VTT) a la caché de la app. Así la transcripción, "Repetir" y "A notas" funcionan igual que con un archivo local.
+- **Los mismos controles en los dos casos:** velocidad, −5 s, bucle A–B (en modo enlace con precisión de ±0,2 s, por sondeo del tiempo), atajos y notas con `[MM:SS]`.
+- **En la Biblioteca,** un ítem de enlace lleva un ícono de nube y la acción "Descargar", para pasarlo a local más tarde conservando el mismo id, el progreso y las notas.
+- **Prueba previa:** antes de construir, una prueba descartable verifica en la ventana real (WebKitGTK) que se puede reproducir YouTube en modo enlace. Se prueban dos vías:
+  - **A:** el reproductor de YouTube embebido (IFrame API).
+  - **B:** la URL directa del stream obtenida con `yt-dlp -g`, reproducida en el `<video>` propio.
+
+  La que funcione define cómo se reproduce el modo enlace.
