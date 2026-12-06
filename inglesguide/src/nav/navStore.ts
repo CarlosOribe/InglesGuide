@@ -6,7 +6,7 @@ export type View =
   | { name: "routine" }
   | { name: "library"; kind?: MediaKind | "av" }
   | { name: "pdf"; mediaId: number; page: "last" | number }
-  | { name: "player"; mediaId?: number; collectionId?: number }
+  | { name: "player"; mediaId?: number; collectionId?: number; at?: number }
   | { name: "unavailable"; reason: string };
 
 export const useNav = create<{ view: View; prev: View | null; go(v: View): void; back(): void }>()((set) => ({

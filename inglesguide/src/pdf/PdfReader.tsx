@@ -6,6 +6,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import type { RenderTask } from "pdfjs-dist";
 import { getDb } from "../db";
 import { MissingFile } from "../library/MissingFile";
+import { RemovedResource } from "../library/RemovedResource";
 import { markIfMissing } from "../library/libraryActions";
 import { getMedia, setProgress, type MediaItem } from "../library/libraryRepo";
 import { startPage } from "./startPage";
@@ -19,7 +20,7 @@ const ZOOM_STEP = 0.1;
 
 export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | number }) {
   const [item, setItem] = useState<MediaItem | null | undefined>(undefined);
-  const { doc, error } = usePdfDocument(item && !item.is_missing ? convertFileSrc(item.path) : null);
+  const { doc, error } = usePdfDocument(item && !item.is_missing && !item.removed ? convertFileSrc(item.path) : null);
   const [current, setCurrent] = useState(1);
   const [zoom, setZoom] = useState(1);
   const [pageSize, setPageSize] = useState<{ w: number; h: number } | null>(null);
@@ -94,6 +95,7 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
 
   if (item === undefined) return <Loading />;
   if (item === null) return <Gone mediaId={mediaId} />;
+  if (item.removed) return <section className="page narrow"><RemovedResource item={item} /></section>;
   if (item.is_missing) return <section className="page narrow"><MissingFile item={item} onRelocated={load} /></section>;
 
   return (

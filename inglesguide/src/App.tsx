@@ -28,7 +28,7 @@ function CurrentView() {
     case "pdf":
       return <PdfReader key={view.mediaId} mediaId={view.mediaId} page={view.page} />;
     case "player":
-      return <PlayerView mediaId={view.mediaId} collectionId={view.collectionId} />;
+      return <PlayerView mediaId={view.mediaId} collectionId={view.collectionId} at={view.at} />;
     case "unavailable":
       return <Unavailable reason={view.reason} />;
   }
