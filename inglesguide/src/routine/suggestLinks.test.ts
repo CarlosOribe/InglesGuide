@@ -31,3 +31,11 @@ test("un estante de PDFs se sugiere como lista de PDFs", () => {
   const shelf = { id: 8, name: "Libros", kind: "folder" as const, description: "pdf:/l" };
   expect(suggestLinks("@libros", media, [shelf])).toContainEqual({ label: "Lista · Libros (PDFs)", insert: "@playlist:8" });
 });
+
+test("sugiere los mazos de Anki, siempre entre comillas", () => {
+  const decks = ["4000 Essential English Words v2::Book 1", "Predeterminado"];
+  expect(suggestLinks("@book 1", media, cols, decks)).toEqual([
+    { label: "Anki · 4000 Essential English Words v2::Book 1", insert: '@anki:"4000 Essential English Words v2::Book 1"' },
+  ]);
+  expect(suggestLinks("@anki", media, cols, decks).map((s) => s.insert)).toContain('@anki:"Predeterminado"');
+});

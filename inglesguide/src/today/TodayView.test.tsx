@@ -4,10 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { setDb } from "../db";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
-import { createTemplate, entriesFor } from "../routine/routineRepo";
+import { activateTemplate, createTemplate, entriesFor } from "../routine/routineRepo";
 import { useNav } from "../nav/navStore";
 import { useTimer } from "../timer/timerStore";
 import { TodayView } from "./TodayView";
+import { openAnki } from "../lib/tauriCommands";
+
+vi.mock("../lib/tauriCommands", async (orig) => ({ ...(await orig<object>()), openAnki: vi.fn(async () => {}) }));
 
 const LUNES = "2026-12-07";
 let db: Db;
@@ -62,4 +65,23 @@ test("empezar una tarea con pdf arranca el cronómetro y abre el lector", async 
   await userEvent.click(li.querySelector("button")!);
   await waitFor(() => expect(useNav.getState().view).toEqual({ name: "pdf", mediaId: 12, page: 29 }));
   expect(useTimer.getState()).toMatchObject({ activity: "pdf" });
+});
+
+test("una tarea de Anki arranca el cronómetro y abre Anki en el mazo, sin salir de Hoy", async () => {
+  await activateTemplate(db, await createTemplate(db, "Anki", '## Lun\n- [ ] Vocabulario @anki:"4000 Essential English Words v2::Book 1"'), LUNES);
+  render(<TodayView />);
+  const li = (await screen.findByRole("checkbox", { name: /Vocabulario/ })).closest("li")!;
+  await userEvent.click(li.querySelector("button")!);
+  await waitFor(() => expect(openAnki).toHaveBeenCalledWith("4000 Essential English Words v2::Book 1"));
+  expect(useTimer.getState()).toMatchObject({ activity: "anki" });
+  expect(useNav.getState().view).toEqual({ name: "today" });
+});
+
+test("si Anki no está instalado lo avisa", async () => {
+  vi.mocked(openAnki).mockRejectedValueOnce("anki-no-instalado");
+  await activateTemplate(db, await createTemplate(db, "Anki", "## Lun\n- [ ] Vocabulario @anki:Predeterminado"), LUNES);
+  render(<TodayView />);
+  const li = (await screen.findByRole("checkbox", { name: /Vocabulario/ })).closest("li")!;
+  await userEvent.click(li.querySelector("button")!);
+  expect(await screen.findByText("No encuentro Anki en este equipo.")).toBeInTheDocument();
 });

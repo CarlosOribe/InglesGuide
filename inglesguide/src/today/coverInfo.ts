@@ -33,7 +33,7 @@ function mediaProgress(m: MediaItem): CoverInfo["progress"] {
 /** Lo que muestra la "tapa" de una tarea: qué recurso abre, por dónde va y cómo se llama la acción. */
 export async function coverInfo(db: Db, link: StudyLink | null): Promise<CoverInfo> {
   if (!link || link.kind === "libre") return base;
-  if (link.kind === "anki") return { ...base, resource: link.target, verb: "Abrir", note: "La integración con Anki llega en la fase 3." };
+  if (link.kind === "anki") return { ...base, resource: link.target, verb: "Abrir en Anki" };
   if (link.kind === "seccion") {
     return { ...base, resource: `Biblioteca · ${link.target === "pdfs" ? "PDFs" : "Videos y audios"}`, verb: "Abrir la sección" };
   }

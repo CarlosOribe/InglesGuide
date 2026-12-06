@@ -15,8 +15,8 @@ const MEDIA_LINK: Record<MediaItem["kind"], ((m: MediaItem) => LinkSuggestion) |
   youtube: null, // shortcut: YouTube llega en la fase 4
 };
 
-// shortcut: los mazos de Anki no se sugieren hasta la fase 3
-export function suggestLinks(query: string, media: MediaItem[], collections: Collection[]): LinkSuggestion[] {
+/** `decks`: mazos de Anki (vía AnkiConnect); van siempre entre comillas porque suelen tener espacios. */
+export function suggestLinks(query: string, media: MediaItem[], collections: Collection[], decks: string[] = []): LinkSuggestion[] {
   if (!query.startsWith("@")) return [];
   const q = norm(query.slice(1));
   const all: LinkSuggestion[] = [
@@ -25,6 +25,7 @@ export function suggestLinks(query: string, media: MediaItem[], collections: Col
     { label: "Sección · Videos y audios", insert: "@seccion:videos" },
     ...collections.map((c) => ({ label: `Lista · ${c.name}${isPdfShelf(c) ? " (PDFs)" : ""}`, insert: `@playlist:${c.id}` })),
     ...media.flatMap((m) => MEDIA_LINK[m.kind]?.(m) ?? []),
+    ...decks.filter((d) => !d.includes('"')).map((d) => ({ label: `Anki · ${d}`, insert: `@anki:"${d}"` })),
   ];
   return all.filter((s) => norm(s.label).includes(q) || s.insert.slice(1).startsWith(q)).slice(0, MAX);
 }

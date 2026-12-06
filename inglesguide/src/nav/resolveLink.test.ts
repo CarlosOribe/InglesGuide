@@ -18,8 +18,8 @@ test("secciones", () => {
   expect(resolveLink({ kind: "seccion", target: "videos", anchor: null })).toEqual({ name: "library", kind: "av" });
 });
 
-test("anki todavía no disponible, libre sin destino", () => {
-  expect(resolveLink({ kind: "anki", target: "X", anchor: null })).toMatchObject({ name: "unavailable" });
+test("anki no cambia de vista (se abre la app Anki), libre sin destino", () => {
+  expect(resolveLink({ kind: "anki", target: "X", anchor: null })).toBeNull();
   expect(resolveLink({ kind: "libre", target: null, anchor: null })).toBeNull();
 });
 

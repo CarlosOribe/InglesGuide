@@ -9,6 +9,7 @@ import { parseRoutine } from "./parseRoutine";
 import { activateTemplate, createTemplate, listTemplates, saveTemplate, type RoutineTemplate } from "./routineRepo";
 import { suggestLinks, type LinkSuggestion } from "./suggestLinks";
 import { continueList } from "./listContinuation";
+import { ankiDecks } from "../lib/tauriCommands";
 
 const PLACEHOLDER = `## Lun–Vie
 - [ ] 09:30 Gramática Unidad 14 @pdf:12#last
@@ -35,6 +36,7 @@ export function RoutineView() {
   const [suggestions, setSuggestions] = useState<LinkSuggestion[]>([]);
   const [highlight, setHighlight] = useState(0);
   const [listToneMap, setListToneMap] = useState<Map<string, Tone>>(new Map());
+  const [decks, setDecks] = useState<string[]>([]);
   const editor = useRef<HTMLTextAreaElement>(null);
 
   const active = templates.find((t) => t.is_active);
@@ -61,6 +63,10 @@ export function RoutineView() {
     reload();
     Promise.all([listMedia(getDb()), listCollections(getDb())]).then(([media, collections]) => setCatalog({ media, collections }));
     listTones(getDb()).then(setListToneMap);
+    // Mazos para el autocompletado; sin Anki abierto (o sin AnkiConnect) simplemente no hay.
+    ankiDecks()
+      .then((d) => setDecks(Array.isArray(d) ? d : []))
+      .catch(() => setDecks([]));
   }, []);
 
   async function save() {
@@ -110,7 +116,7 @@ export function RoutineView() {
     setText(ev.target.value);
     dirty.current = true;
     setStatus("");
-    setSuggestions(suggestLinks(wordAtCaret(ev.target), catalog.media, catalog.collections));
+    setSuggestions(suggestLinks(wordAtCaret(ev.target), catalog.media, catalog.collections, decks));
     setHighlight(0);
   }
 
