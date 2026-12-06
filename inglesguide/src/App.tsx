@@ -1,0 +1,60 @@
+import "./styles/app.css";
+import { CalendarCheck, Library, NotebookPen } from "lucide-react";
+import { useNav, type View } from "./nav/navStore";
+import { TimerDisplay } from "./timer/TimerDisplay";
+import { TodayView } from "./today/TodayView";
+import { RoutineView } from "./routine/RoutineView";
+import { LibraryView } from "./library/LibraryView";
+import { PdfReader } from "./pdf/PdfReader";
+import { PlayerView } from "./player/PlayerView";
+import { Logo } from "./ui/Logo";
+import { Unavailable } from "./ui/Unavailable";
+
+const TABS = [
+  { label: "Hoy", view: { name: "today" }, Icon: CalendarCheck },
+  { label: "Rutina", view: { name: "routine" }, Icon: NotebookPen },
+  { label: "Biblioteca", view: { name: "library" }, Icon: Library },
+] satisfies { label: string; view: View; Icon: typeof Library }[];
+
+function CurrentView() {
+  const view = useNav((s) => s.view);
+  switch (view.name) {
+    case "today":
+      return <TodayView />;
+    case "routine":
+      return <RoutineView />;
+    case "library":
+      return <LibraryView key={view.kind ?? "all"} kind={view.kind} />;
+    case "pdf":
+      return <PdfReader key={view.mediaId} mediaId={view.mediaId} page={view.page} />;
+    case "player":
+      return <PlayerView mediaId={view.mediaId} collectionId={view.collectionId} />;
+    case "unavailable":
+      return <Unavailable reason={view.reason} />;
+  }
+}
+
+export default function App() {
+  const current = useNav((s) => s.view.name);
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <Logo />
+          <span>InglesGuide</span>
+        </div>
+        <nav className="mainnav" aria-label="Secciones">
+          {TABS.map(({ label, view, Icon }) => (
+            <button key={label} aria-current={current === view.name ? "page" : undefined} onClick={() => useNav.getState().go(view)}>
+              <Icon aria-hidden /> {label}
+            </button>
+          ))}
+        </nav>
+        <TimerDisplay />
+      </header>
+      <main className="view">
+        <CurrentView />
+      </main>
+    </div>
+  );
+}

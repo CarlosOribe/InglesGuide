@@ -1,0 +1,165 @@
+import "./pdf.css";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, TriangleAlert, ZoomIn, ZoomOut } from "lucide-react";
+import { useNav } from "../nav/navStore";
+import { convertFileSrc } from "@tauri-apps/api/core";
+import type { RenderTask } from "pdfjs-dist";
+import { getDb } from "../db";
+import { MissingFile } from "../library/MissingFile";
+import { markIfMissing } from "../library/libraryActions";
+import { getMedia, setProgress, type MediaItem } from "../library/libraryRepo";
+import { startPage } from "./startPage";
+import { usePdfDocument } from "./usePdfDocument";
+
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 3;
+const ZOOM_STEP = 0.1;
+
+export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | number }) {
+  const [item, setItem] = useState<MediaItem | null | undefined>(undefined);
+  const { doc, error } = usePdfDocument(item && !item.is_missing ? convertFileSrc(item.path) : null);
+  const [current, setCurrent] = useState(1);
+  const [zoom, setZoom] = useState(1);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const renderTask = useRef<RenderTask | null>(null);
+
+  const load = () => getMedia(getDb(), mediaId).then(setItem);
+  useEffect(() => {
+    load();
+  }, [mediaId]);
+
+  // Si el PDF no abre porque se movió, mostrar la opción de relocalizar en lugar del error crudo.
+  useEffect(() => {
+    if (error) markIfMissing(getDb(), mediaId).then((gone) => {
+        if (gone) load();
+      });
+  }, [error]);
+
+  // Página inicial una vez que se conoce el total.
+  useEffect(() => {
+    if (doc && item) setCurrent(startPage(page, item.last_position, doc.numPages));
+  }, [doc]);
+
+  useEffect(() => {
+    if (!doc || !canvas.current) return;
+    let alive = true;
+    (async () => {
+      const p = await doc.getPage(current);
+      if (!alive) return;
+      const ratio = window.devicePixelRatio || 1;
+      const viewport = p.getViewport({ scale: zoom * ratio });
+      const el = canvas.current!;
+      el.width = viewport.width;
+      el.height = viewport.height;
+      el.style.width = `${viewport.width / ratio}px`;
+      el.style.height = `${viewport.height / ratio}px`;
+      renderTask.current?.cancel();
+      const task = p.render({ canvas: el, viewport });
+      renderTask.current = task;
+      await task.promise.catch((e: Error) => {
+        if (e.name !== "RenderingCancelledException") throw e;
+      });
+    })();
+    return () => {
+      alive = false;
+      renderTask.current?.cancel();
+    };
+  }, [doc, current, zoom]);
+
+  // Guarda la última página leída (con debounce) para abrir con #last.
+  useEffect(() => {
+    if (!doc) return;
+    const id = setTimeout(() => setProgress(getDb(), mediaId, current, doc.numPages), 500);
+    return () => clearTimeout(id);
+  }, [doc, current]);
+
+  const total = doc?.numPages ?? 0;
+  const go = (n: number) => setCurrent(Math.min(Math.max(1, n), total || 1));
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest("input, textarea")) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") setCurrent((c) => Math.min(c + 1, total || 1));
+      if (e.key === "ArrowLeft" || e.key === "PageUp") setCurrent((c) => Math.max(c - 1, 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [total]);
+
+  if (item === undefined) return <Loading />;
+  if (item === null) return <Gone mediaId={mediaId} />;
+  if (item.is_missing) return <section className="page narrow"><MissingFile item={item} onRelocated={load} /></section>;
+
+  return (
+    <section className="reader tone-pdf" aria-label={`Lector: ${item.title}`}>
+      <div className="reader-bar">
+        <button className="btn ghost" onClick={() => useNav.getState().back()}>
+          <ArrowLeft aria-hidden /> Volver
+        </button>
+        <h1 className="reader-title">{item.title}</h1>
+        <div className="reader-pages">
+          <button className="btn icon" onClick={() => go(current - 1)} disabled={current <= 1} aria-label="Anterior">
+            <ChevronLeft aria-hidden />
+          </button>
+          <label className="page-field">
+            <span className="sr-only">Página</span>
+            <input className="input" type="number" min={1} max={total} value={current} onChange={(e) => go(Number(e.target.value))} />
+            <span className="muted">/ {total || "…"}</span>
+          </label>
+          <button className="btn icon" onClick={() => go(current + 1)} disabled={current >= total} aria-label="Siguiente">
+            <ChevronRight aria-hidden />
+          </button>
+        </div>
+        <div className="reader-zoom">
+          <button className="btn icon ghost" onClick={() => setZoom((z) => Math.max(ZOOM_MIN, +(z - ZOOM_STEP).toFixed(1)))} disabled={zoom <= ZOOM_MIN} aria-label="Alejar">
+            <ZoomOut aria-hidden />
+          </button>
+          <span>{Math.round(zoom * 100)} %</span>
+          <button className="btn icon ghost" onClick={() => setZoom((z) => Math.min(ZOOM_MAX, +(z + ZOOM_STEP).toFixed(1)))} disabled={zoom >= ZOOM_MAX} aria-label="Acercar">
+            <ZoomIn aria-hidden />
+          </button>
+        </div>
+        <div className="reader-progress progress" aria-hidden>
+          <i style={{ width: total ? `${(current / total) * 100}%` : 0 }} />
+        </div>
+      </div>
+      {error ? (
+        <div className="page narrow">
+          <div className="notice error" role="alert">
+            <TriangleAlert aria-hidden />
+            <h2>No se pudo abrir el PDF</h2>
+            <p>{error}</p>
+          </div>
+        </div>
+      ) : (
+        <div className="pdf-page">
+          {!doc && <LoaderCircle className="spin pdf-loading" aria-label="Cargando PDF" />}
+          <canvas ref={canvas} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Loading() {
+  return (
+    <p className="page muted loading" role="status">
+      <LoaderCircle className="spin" aria-hidden /> Cargando…
+    </p>
+  );
+}
+
+function Gone({ mediaId }: { mediaId: number }) {
+  return (
+    <section className="page narrow">
+      <div className="notice" role="alert">
+        <TriangleAlert aria-hidden />
+        <h2>Este PDF ya no está en la biblioteca</h2>
+        <p>El enlace apunta al recurso #{mediaId}, que fue quitado. Corrige el enlace en tu rutina o vuelve a agregar el archivo.</p>
+        <div className="actions">
+          <button className="btn primary" onClick={() => useNav.getState().go({ name: "library", kind: "pdf" })}>Ir a la Biblioteca</button>
+        </div>
+      </div>
+    </section>
+  );
+}

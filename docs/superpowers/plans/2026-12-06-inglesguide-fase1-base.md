@@ -25,7 +25,7 @@ Cada fase deja la app funcionando. Las tablas de cada fase se crean en su propia
 ## Global Constraints
 
 - **No destructivo:** la app nunca copia, mueve, renombra ni escribe archivos del usuario. Solo guarda rutas y metadatos en SQLite. Ningún comando Rust abre archivos del usuario en modo escritura.
-- **$0 y local:** sin APIs pagas ni servidores externos; la base es un único archivo `inglesguide.db` en el directorio de datos de la app.
+- **$0 y local:** sin APIs pagas ni servidores externos; la base es un único archivo `inglesguide-v2.db` en el directorio de datos de la app.
 - **Linux primero:** `WEBKIT_DISABLE_DMABUF_RENDERER=1` se fija al inicio de `main.rs` en Linux, antes de construir Tauri.
 - Proyecto en `/home/carlos/Proyectos/InglesGuideClaude/inglesguide/`; identificador Tauri `com.inglesguide.app`; nombre visible `InglesGuide`.
 - Gestor de paquetes: `pnpm`. Node ≥ 22 (se usa `node:sqlite` en tests).
@@ -126,7 +126,7 @@ Cada fase deja la app funcionando. Las tablas de cada fase se crean en su propia
     - `app_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)` (valor en JSON)
   - `openTauriDb` y `openMemoryDb` ejecutan `PRAGMA foreign_keys = ON` además de los dos PRAGMAs globales (WAL no aplica a `:memory:`, se ignora).
 - [ ] **Step 4:** `pnpm test src/db` → PASS.
-- [ ] **Step 5:** En `main.tsx`: `await openTauriDb()` → `setDb(db)` antes de montar `<App/>`. `pnpm tauri dev` arranca y crea `inglesguide.db`.
+- [ ] **Step 5:** En `main.tsx`: `await openTauriDb()` → `setDb(db)` antes de montar `<App/>`. `pnpm tauri dev` arranca y crea `inglesguide-v2.db`.
 - [ ] **Step 6:** Commit `feat(db): interfaz Db compartida app/tests y esquema fase 1`.
 
 ---

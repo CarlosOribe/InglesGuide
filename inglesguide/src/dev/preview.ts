@@ -1,0 +1,140 @@
+// Vista previa en navegador (solo `pnpm dev`, fuera de Tauri): SQLite en memoria con datos de
+// ejemplo SINTÉTICOS y comandos de Tauri simulados. Nunca entra al build de producción.
+import initSqlJs from "sql.js";
+import wasmUrl from "sql.js/dist/sql-wasm.wasm?url";
+import { mockIPC } from "@tauri-apps/api/mocks";
+import { PRAGMAS, type Db } from "../db/db";
+import { migrate } from "../db/migrate";
+import { MIGRATIONS } from "../db/schema";
+import { importScan, listCollections, listMedia, rebuildFolderCollections, setProgress, setSetting } from "../library/libraryRepo";
+import type { ScannedFile } from "../lib/tauriCommands";
+import { localDate } from "../routine/dates";
+import { createTemplate, entriesFor, materializeDay, setCompleted } from "../routine/routineRepo";
+import { recordSession } from "../timer/sessionsRepo";
+import { useNav, type View } from "../nav/navStore";
+import pdfUrl from "./demo/sample.pdf?url";
+import mp3Url from "./demo/sample.mp3?url";
+import webmUrl from "./demo/sample.webm?url";
+
+const ROOT = "/home/usuario/Inglés";
+
+const f = (path: string, kind: ScannedFile["kind"]): ScannedFile => {
+  const i = path.lastIndexOf("/");
+  return { path, folder: path.slice(0, i), name: path.slice(i + 1), kind };
+};
+
+const FILES: ScannedFile[] = [
+  f(`${ROOT}/Libros/English Grammar in Use.pdf`, "pdf"),
+  f(`${ROOT}/Libros/Oxford Word Skills Intermediate.pdf`, "pdf"),
+  f(`${ROOT}/Libros/Phrasal Verbs in Use.pdf`, "pdf"),
+  f(`${ROOT}/Lecturas graduadas/The Canterville Ghost.pdf`, "pdf"),
+  ...Array.from({ length: 12 }, (_, i) => f(`${ROOT}/Podcasts/6 Minute English/ep${i + 1}.mp3`, "audio_local")),
+  ...Array.from({ length: 6 }, (_, i) => f(`${ROOT}/Series/Friends T1/Friends S01E0${i + 1}.mkv`, "video_local")),
+  ...Array.from({ length: 5 }, (_, i) => f(`${ROOT}/Audiolibros/Canterville/Capítulo ${i + 1}.mp3`, "audio_local")),
+];
+
+function sqlJsDb(raw: import("sql.js").Database): Db {
+  const bind = (params: unknown[] = []) => params.map((p) => (p === undefined ? null : p)) as import("sql.js").BindParams;
+  return {
+    async select<T>(sql: string, params?: unknown[]) {
+      const stmt = raw.prepare(sql);
+      stmt.bind(bind(params));
+      const rows: T[] = [];
+      while (stmt.step()) rows.push(stmt.getAsObject() as T);
+      stmt.free();
+      return rows;
+    },
+    async execute(sql: string, params?: unknown[]) {
+      raw.run(sql, bind(params));
+      const rowsAffected = raw.getRowsModified();
+      const lastInsertId = Number(raw.exec("SELECT last_insert_rowid()")[0]?.values[0][0] ?? 0);
+      return { rowsAffected, lastInsertId };
+    },
+  };
+}
+
+function mockTauri(missing: Set<string>) {
+  mockIPC((cmd, args) => {
+    const a = args as Record<string, unknown>;
+    if (cmd === "scan_folder") return [];
+    if (cmd === "paths_exist") return (a.paths as string[]).map((p) => !missing.has(p));
+    if (cmd === "allow_asset_path") return null;
+    if (cmd === "plugin:dialog|open") return null;
+    return null;
+  });
+  const internals = (window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (p: string) => string } }).__TAURI_INTERNALS__;
+  internals.convertFileSrc = (p: string) => (p.endsWith(".pdf") ? pdfUrl : p.endsWith(".mp3") ? mp3Url : webmUrl);
+}
+
+async function seed(db: Db) {
+  await importScan(db, FILES);
+  await rebuildFolderCollections(db);
+  await setSetting(db, "watched_folders", [`${ROOT}/Libros`, `${ROOT}/Lecturas graduadas`, `${ROOT}/Podcasts`, `${ROOT}/Series`, `${ROOT}/Audiolibros`]);
+
+  const media = await listMedia(db);
+  const id = (title: string) => media.find((m) => m.title === title)!.id;
+  const cols = await listCollections(db);
+  const col = (name: string) => cols.find((c) => c.name === name)!.id;
+
+  await setProgress(db, id("English Grammar in Use"), 29, 120);
+  await setProgress(db, id("Oxford Word Skills Intermediate"), 64, 200);
+  for (const n of [1, 2, 3]) await setProgress(db, id(`ep${n}`), 360, 360);
+  await setProgress(db, id("ep4"), 194, 362);
+  for (const n of [1, 2]) await setProgress(db, id(`Friends S01E0${n}`), 1320, 1320);
+  await db.execute("UPDATE media_items SET is_missing = 1 WHERE title = 'The Canterville Ghost'");
+
+  await createTemplate(
+    db,
+    "Rutina principal",
+    `## Lun–Dom
+- [ ] 08:00 Gramática · Unidad 14 @pdf:${id("English Grammar in Use")}#last
+- [ ] 09:30 6 Minute English @playlist:${col("6 Minute English")}
+- [ ] 10:00 Repaso de phrasal verbs @anki:"Inglés::Phrasal verbs"
+- [ ] Leer 10 min @libre
+## Lun–Vie
+- [ ] 18:00 Friends sin subtítulos @playlist:${col("Friends T1")}
+## Sáb–Dom
+- [ ] 11:00 The Canterville Ghost @pdf:${id("The Canterville Ghost")}#last
+`,
+  );
+  await createTemplate(db, "Semana corta", `## Lun–Vie\n- [ ] 08:30 Vocabulario @pdf:${id("Oxford Word Skills Intermediate")}#last\n- [ ] 6 Minute English @playlist:${col("6 Minute English")}\n`);
+
+  const today = localDate();
+  await materializeDay(db, today);
+  const leer = (await entriesFor(db, today)).find((e) => e.title === "Leer 10 min")!;
+  await setCompleted(db, leer.id, true);
+  await recordSession(db, { entryId: leer.id, activity: "custom", startedAt: `${today}T07:30:00`, seconds: 660 });
+  const gram = (await entriesFor(db, today)).find((e) => e.title.startsWith("Gramática"))!;
+  await recordSession(db, { entryId: gram.id, activity: "pdf", startedAt: `${today}T08:02:00`, seconds: 1500 });
+
+  // Días anteriores de la semana, para la vista semanal.
+  for (let back = 1; back <= 6; back++) {
+    const d = new Date();
+    d.setDate(d.getDate() - back);
+    const date = localDate(d);
+    const done = [4, 5, 2, 5, 3, 0][back - 1];
+    for (let i = 0; i < 5; i++) {
+      await db.execute("INSERT INTO daily_entries (date, source, title, completed) VALUES (?, 'quick', ?, ?)", [date, `Tarea ${i + 1}`, i < done ? 1 : 0]);
+    }
+  }
+}
+
+/** Vista inicial desde la URL, p. ej. #{"name":"routine"}: permite capturar cada pantalla. */
+function initialView() {
+  try {
+    if (location.hash.length > 1) useNav.setState({ view: JSON.parse(decodeURIComponent(location.hash.slice(1))) as View });
+  } catch {
+    /* hash no válido: se queda en Hoy */
+  }
+}
+
+export async function startPreview(): Promise<Db> {
+  initialView();
+  const SQL = await initSqlJs({ locateFile: () => wasmUrl });
+  const db = sqlJsDb(new SQL.Database());
+  for (const p of PRAGMAS) await db.execute(p);
+  await migrate(db, MIGRATIONS);
+  mockTauri(new Set(FILES.filter((x) => x.name === "The Canterville Ghost.pdf").map((x) => x.path)));
+  await seed(db);
+  return db;
+}

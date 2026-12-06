@@ -1,0 +1,64 @@
+import { beforeEach, expect, test } from "vitest";
+import type { Db } from "../db/db";
+import { openMemoryDb } from "../test/nodeDb";
+import { importScan, listCollections, listMedia, rebuildFolderCollections, setProgress } from "../library/libraryRepo";
+import { coverInfo } from "./coverInfo";
+
+let db: Db;
+const file = (path: string, kind: "pdf" | "audio_local" | "video_local") => {
+  const i = path.lastIndexOf("/");
+  return { path, folder: path.slice(0, i), name: path.slice(i + 1), kind };
+};
+
+beforeEach(async () => {
+  db = await openMemoryDb();
+  await importScan(db, [file("/l/Grammar.pdf", "pdf"), file("/p/ep1.mp3", "audio_local"), file("/p/ep2.mp3", "audio_local"), file("/v/clip.mkv", "video_local")]);
+  await rebuildFolderCollections(db);
+});
+
+const idOf = async (title: string) => (await listMedia(db)).find((m) => m.title === title)!.id;
+
+test("pdf con progreso", async () => {
+  const id = await idOf("Grammar");
+  await setProgress(db, id, 29, 120);
+  expect(await coverInfo(db, { kind: "pdf", target: String(id), anchor: "last" })).toEqual({
+    resource: "Grammar", progress: { value: "p. 29", of: "120", ratio: 29 / 120 }, verb: "Continuar leyendo", missing: false, note: null,
+  });
+});
+
+test("pdf sin empezar y página fija", async () => {
+  const id = await idOf("Grammar");
+  expect(await coverInfo(db, { kind: "pdf", target: String(id), anchor: "last" })).toMatchObject({ progress: null, verb: "Empezar a leer" });
+  expect(await coverInfo(db, { kind: "pdf", target: String(id), anchor: "p12" })).toMatchObject({ verb: "Abrir en la página 12" });
+});
+
+test("lista: episodio siguiente", async () => {
+  await setProgress(db, await idOf("ep1"), 300, 300);
+  const [col] = await listCollections(db);
+  expect(await coverInfo(db, { kind: "playlist", target: String(col.id), anchor: null })).toMatchObject({
+    resource: "p", progress: { value: "ep2", of: "2 de 2", ratio: 0.5 }, verb: "Seguir escuchando",
+  });
+});
+
+test("video con posición", async () => {
+  const id = await idOf("clip");
+  await setProgress(db, id, 194, 1320);
+  expect(await coverInfo(db, { kind: "video", target: String(id), anchor: null })).toMatchObject({
+    progress: { value: "3:14", of: "22:00" }, verb: "Seguir viendo",
+  });
+});
+
+test("recurso faltante o inexistente", async () => {
+  const id = await idOf("Grammar");
+  await db.execute("UPDATE media_items SET is_missing = 1 WHERE id = ?", [id]);
+  expect(await coverInfo(db, { kind: "pdf", target: String(id), anchor: null })).toMatchObject({ missing: true, verb: "Relocalizar" });
+  expect(await coverInfo(db, { kind: "pdf", target: "999", anchor: null })).toMatchObject({ resource: null, note: "Este recurso ya no está en la biblioteca." });
+});
+
+test("anki, sección y libre", async () => {
+  expect(await coverInfo(db, { kind: "anki", target: "Inglés::Phrasal verbs", anchor: null })).toMatchObject({
+    resource: "Inglés::Phrasal verbs", note: "La integración con Anki llega en la fase 3.",
+  });
+  expect(await coverInfo(db, { kind: "seccion", target: "pdfs", anchor: null })).toMatchObject({ resource: "Biblioteca · PDFs", verb: "Abrir la sección" });
+  expect(await coverInfo(db, null)).toMatchObject({ resource: null, progress: null, verb: "Empezar" });
+});

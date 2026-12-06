@@ -1,0 +1,129 @@
+.today { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 3rem; align-items: start; }
+.today-head { margin-bottom: 2rem; }
+.today-head h1 { font-size: var(--fs-3xl); font-weight: 900; line-height: 1.1; }
+.today-head p { margin-top: 0.4rem; font-size: var(--fs-lg); }
+
+/* ---------- Estante ---------- */
+.shelf {
+  list-style: none; margin: 0 0 1.5rem; padding: 0 0.75rem;
+  display: flex; align-items: flex-end; gap: 0.6rem;
+  min-height: 27rem; overflow-x: auto; overflow-y: hidden;
+  /* La tabla del estante: el borde inferior marino sobre el que apoyan los libros. */
+  border-bottom: 10px solid var(--ink);
+}
+.spine {
+  position: relative; flex: 1 0 5.5rem; max-width: 7.5rem; align-self: stretch;
+  display: flex; flex-direction: column;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: var(--tone); color: var(--on-tone);
+  box-shadow: inset -6px 0 0 rgb(0 0 0 / 0.07), inset 1px 0 0 rgb(255 255 255 / 0.18);
+  transition: transform 220ms var(--ease-out), filter 220ms;
+}
+.spine:hover { transform: translateY(-6px); }
+.spine-face {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.9rem;
+  width: 100%; padding: 1rem 0.5rem 3.2rem; min-height: 0;
+  font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: start;
+}
+.is-preview .spine-face { cursor: default; padding-bottom: 1rem; }
+.is-preview .spine:hover { transform: none; }
+.spine-num { font-size: 2.25rem; font-weight: 900; line-height: 1; }
+.spine-title {
+  flex: 1; min-height: 0; overflow: hidden;
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  font-size: var(--fs-lg); font-weight: 700; line-height: 1.15;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.spine-meta { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.04em; opacity: 0.92; }
+.spine-check {
+  position: absolute; left: 50%; bottom: 0.75rem; translate: -50% 0;
+  width: 1.75rem; height: 1.75rem; display: grid; place-items: center; cursor: pointer;
+  border: 2px solid currentColor; border-radius: 50%; opacity: 0.85;
+}
+.spine-check input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+.spine-check svg { width: 1rem; height: 1rem; opacity: 0; }
+.spine-check:hover { opacity: 1; }
+.spine-check:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.spine-check:has(input:checked) { background: var(--on-tone); color: var(--tone); border-color: var(--on-tone); opacity: 1; }
+.spine-check:has(input:checked) svg { opacity: 1; }
+/* Una tarea hecha vuelve al estante atenuada. */
+.spine.is-done { filter: saturate(0.25) brightness(1.04); }
+
+/* ---------- Tapa (la tarea sacada del estante) ---------- */
+.shelf-slot { flex: 0 0 auto; align-self: stretch; display: flex; padding-bottom: 0.4rem; }
+.cover {
+  width: 23rem; display: flex; flex-direction: column;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md) var(--r-md) var(--r-sm) var(--r-sm);
+  box-shadow: var(--shadow-2); overflow: hidden;
+  animation: pull-out 260ms var(--ease-out);
+}
+@keyframes pull-out {
+  from { transform: translateY(14px) rotate(-1.2deg); opacity: 0.4; }
+}
+.cover-band { height: 1.1rem; background: var(--tone); }
+.cover-body { flex: 1; display: flex; flex-direction: column; gap: 0.9rem; padding: 1.4rem 1.5rem 1.5rem; }
+.cover h2 { font-size: var(--fs-2xl); font-weight: 900; line-height: 1.12; }
+.cover-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.cover-meta svg { width: 1rem; height: 1rem; color: var(--tone); }
+.tone-anki .cover-meta svg { color: #8a6800; }
+.cover-progress { margin-top: auto; display: grid; gap: 0.6rem; }
+.cover-progress p { color: var(--muted); font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
+.cover-progress b { color: var(--ink); font-size: 3.5rem; font-weight: 900; line-height: 1; letter-spacing: -0.03em; }
+.cover-note { margin-top: auto; display: flex; gap: 0.45rem; align-items: flex-start; color: var(--muted); font-size: var(--fs-md); }
+.cover-note.is-warn { color: var(--danger); font-weight: 600; }
+.cover-note svg { width: 1.1rem; height: 1.1rem; flex: none; margin-top: 0.15rem; }
+.cover-progress + .cover-note { margin-top: 0; }
+.cover-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.cover-body > :nth-child(3):is(.cover-actions) { margin-top: auto; }
+.cover.is-done .cover-band { filter: saturate(0.25) brightness(1.04); }
+.cover-time { font-size: var(--fs-sm); }
+.check { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; cursor: pointer; }
+.check input { width: 1.15rem; height: 1.15rem; margin: 0; }
+
+.shelf-empty { display: grid; gap: 0.75rem; justify-items: start; padding: 3rem 0 2rem; max-width: 34rem; }
+.shelf-empty h2 { font-size: var(--fs-xl); }
+
+/* ---------- Columna lateral ---------- */
+.today-side { display: grid; gap: 2.25rem; padding-top: 0.5rem; }
+.week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.4rem; }
+.week-day {
+  width: 100%; display: grid; gap: 0.4rem; justify-items: center; padding: 0.3rem 0 0.35rem;
+  font: 700 var(--fs-sm)/1 var(--font); color: var(--muted);
+  background: none; border: 1px solid transparent; border-radius: var(--r-md); cursor: pointer;
+}
+.week-day:hover { background: var(--shelf); color: var(--ink); }
+.week-day[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
+.week-day.is-today { color: var(--ink); font-weight: 900; }
+.week-bar { position: relative; width: 1.6rem; height: 4.5rem; border-radius: var(--r-sm); background: var(--shelf-2); overflow: hidden; }
+.week-bar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink); transition: height 300ms var(--ease-out); }
+
+.quick { display: grid; gap: 0.4rem; }
+.quick-row { display: flex; gap: 0.5rem; }
+.quick-row .input { flex: 1; min-width: 0; }
+
+.time-list { list-style: none; margin: 0; padding: 0; }
+.time-list li { display: grid; grid-template-columns: 0.75rem 1fr auto; gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+.time-list .swatch { width: 0.75rem; height: 0.75rem; border-radius: 2px; background: var(--tone); }
+.time-list b { font-weight: 700; }
+.time-total { border-bottom: 0 !important; font-weight: 800; }
+
+/* ---------- Ventana chica: los libros se acuestan y se apilan ---------- */
+@media (max-width: 1100px) {
+  .today { grid-template-columns: 1fr; gap: 2rem; }
+  .today-side { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); align-items: start; }
+}
+@media (max-width: 760px) {
+  .today-head h1 { font-size: var(--fs-2xl); }
+  .shelf { flex-direction: column; align-items: stretch; min-height: 0; padding: 0; gap: 0.35rem; border-bottom-width: 6px; overflow: visible; }
+  .spine { flex: none; margin-top: 0 !important; border-radius: var(--r-sm); }
+  .spine:nth-child(3n + 2) { margin-left: 0.6rem; }
+  .spine:nth-child(3n) { margin-left: 0.25rem; }
+  .spine:hover { transform: translateX(4px); }
+  .spine-face { flex-direction: row; gap: 0.8rem; padding: 0.7rem 3.2rem 0.7rem 0.9rem; }
+  .spine-num { font-size: var(--fs-xl); width: 1.6rem; }
+  .spine-title { writing-mode: horizontal-tb; transform: none; font-size: var(--fs-md); -webkit-line-clamp: 1; }
+  .spine-check { left: auto; right: 0.75rem; bottom: 50%; translate: 0 50%; }
+  .shelf-slot { padding: 0.25rem 0; }
+  .cover { width: 100%; }
+  .cover-progress b { font-size: 2.75rem; }
+}
