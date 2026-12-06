@@ -62,6 +62,30 @@ export async function rebuildFolderCollections(db: Db): Promise<void> {
     `DELETE FROM collections WHERE kind = 'folder' AND description LIKE '${PDF_SHELF}%' AND NOT EXISTS
        (SELECT 1 FROM media_items m WHERE m.folder = substr(collections.description, ${PDF_SHELF.length + 1}) AND m.kind = 'pdf' AND m.removed = 0)`,
   );
+  await syncYoutubeLinks(db);
+}
+
+/** Lista automática con los enlaces de YouTube que no son de una lista de YouTube. */
+export const YT_LOOSE = "youtube:sueltos";
+
+export async function syncYoutubeLinks(db: Db): Promise<void> {
+  const loose = await db.select<{ id: number; title: string }>(
+    `SELECT id, title FROM media_items m WHERE kind = 'youtube' AND removed = 0 AND NOT EXISTS (
+       SELECT 1 FROM collection_items ci JOIN collections c ON c.id = ci.collection_id
+       WHERE ci.media_id = m.id AND c.kind = 'manual' AND c.description LIKE 'youtube:%' AND c.description != ?)`,
+    [YT_LOOSE],
+  );
+  if (!loose.length) {
+    await db.execute("DELETE FROM collections WHERE kind = 'manual' AND description = ?", [YT_LOOSE]);
+    return;
+  }
+  await db.execute("INSERT INTO collections (name, kind, description) VALUES ('Videos de YouTube', 'manual', ?) ON CONFLICT(kind, description) DO NOTHING", [YT_LOOSE]);
+  const [{ id }] = await db.select<{ id: number }>("SELECT id FROM collections WHERE kind = 'manual' AND description = ?", [YT_LOOSE]);
+  await db.execute("DELETE FROM collection_items WHERE collection_id = ?", [id]);
+  const sorted = loose.sort((a, b) => naturalCompare(a.title, b.title));
+  for (const batch of chunks(sorted.map((m, i) => [id, m.id, i]))) {
+    await db.execute(`INSERT INTO collection_items (collection_id, media_id, position) VALUES ${placeholders(batch.length, 3)}`, batch.flat());
+  }
 }
 
 /** Una colección por carpeta con los ítems que cumplen `kindSql`, en orden natural. */

@@ -15,7 +15,7 @@ type Filter = "all" | "lists" | "pdf" | "av" | "youtube";
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "Todos" },
-  { id: "lists", label: "Listas por carpeta" },
+  { id: "lists", label: "Listas" },
   { id: "pdf", label: "PDFs" },
   { id: "av", label: "Videos y audios" },
   { id: "youtube", label: "YouTube" },
@@ -192,7 +192,7 @@ export function LibraryView({ kind, folder: initialFolder }: { kind?: MediaKind 
                   </li>
                 );
               })}
-              {shownCollections.length === 0 && <li className="muted">No hay listas. Agrega una carpeta: cada carpeta se convierte en una lista.</li>}
+              {shownCollections.length === 0 && <li className="muted">No hay listas. Agrega una carpeta (cada carpeta se convierte en una lista) o guarda videos de YouTube.</li>}
             </ul>
           ) : (
             <>
