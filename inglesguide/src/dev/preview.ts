@@ -141,6 +141,19 @@ async function seed(db: Db) {
   const gram = (await entriesFor(db, today)).find((e) => e.title.startsWith("Gramática"))!;
   await recordSession(db, { entryId: gram.id, activity: "pdf", startedAt: `${today}T08:02:00`, seconds: 1500 });
 
+  // Siete semanas de historia, para el mapa de Progreso (patrón fijo, sin azar).
+  for (let back = 7; back <= 50; back++) {
+    const d = new Date();
+    d.setDate(d.getDate() - back);
+    const date = localDate(d);
+    const done = [5, 4, 5, 2, 5, 0, 3, 5, 4, 1][back % 10];
+    if (back % 13 === 0) continue; // un día sin abrir
+    for (let i = 0; i < 5; i++) {
+      await db.execute("INSERT INTO daily_entries (date, source, title, completed) VALUES (?, 'quick', ?, ?)", [date, `Tarea ${i + 1}`, i < done ? 1 : 0]);
+    }
+    if (done) await recordSession(db, { entryId: null, activity: (["pdf", "audio", "video", "anki"] as const)[back % 4], startedAt: `${date}T10:00:00`, seconds: done * 420 });
+  }
+
   // Días anteriores de la semana, para la vista semanal.
   for (let back = 1; back <= 6; back++) {
     const d = new Date();

@@ -96,10 +96,14 @@ Si una descarga falla con "yt-dlp quedó viejo", YouTube cambió: actualiza con 
 | Ctrl+M | Insertar marca de tiempo o página |
 | Ctrl+clic | Saltar a la marca |
 
+## Progreso
+
+La sección **Progreso** muestra tu constancia en las últimas 12 semanas: un cuadro por día, más verde cuanto más completaste. Arriba están la racha actual y el récord. Eliges qué cuenta como "día cumplido": al menos el 50, el 70 (por defecto) o el 100 % de las tareas. Los días en que tu rutina no tiene tareas son de descanso y no cortan la racha; un día con tareas en que no abriste la app sí la corta, y hoy no la corta mientras todavía estés a tiempo. Abajo está el tiempo por actividad de cada semana, con flechas para ver las anteriores. En **Hoy**, debajo de la semana, se ve la racha.
+
 ## Fases
 
 1. **Base usable** (hecha): biblioteca, rutina, checklist con cronómetro, lector PDF, reproductor local.
 2. **Anotaciones y notas** (hecha): respuestas y resaltados sobre el PDF, panel de notas con marcas `[MM:SS]`, Cuaderno y modo oscuro.
 3. **Anki** (hecha): abrir Anki en el mazo de la tarea y autocompletar mazos.
 4. **Escucha** (hecha): bucle A–B, velocidades, atajos, subtítulos clicables y YouTube (descargado o como enlace).
-5. Mapa de constancia de 84 días, rachas y distribución de tiempo.
+5. **Constancia** (hecha): sección Progreso con mapa de 12 semanas, racha y récord con umbral (50 / 70 / 100 %), y tiempo por actividad de cada semana.

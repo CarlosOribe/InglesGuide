@@ -1,0 +1,62 @@
+.progress-page {
+  display: grid; gap: 2.25rem; max-width: 72rem;
+  --heat-1: color-mix(in srgb, var(--c-libre) 30%, var(--paper));
+  --heat-2: color-mix(in srgb, var(--c-libre) 65%, var(--paper));
+  --heat-3: var(--c-libre);
+}
+:root[data-theme="dark"] .progress-page {
+  --heat-1: color-mix(in srgb, var(--c-libre) 40%, var(--paper));
+  --heat-2: color-mix(in srgb, var(--c-libre) 85%, var(--paper));
+  --heat-3: color-mix(in srgb, var(--c-libre) 70%, white);
+}
+.progress-body { display: grid; grid-template-columns: auto minmax(18rem, 26rem); gap: 2rem 4rem; align-items: start; }
+.progress-head h1 { font-size: var(--fs-3xl); font-weight: 900; line-height: 1.1; }
+.progress-head p { margin-top: 0.35rem; }
+
+/* ---------- Racha ---------- */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(8rem, auto)) 1fr; gap: 1.25rem 2.5rem; align-items: start; }
+.stat { display: grid; gap: 0.25rem; }
+.stat-label { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.stat-value { font-size: var(--fs-2xl); font-weight: 900; font-variant-numeric: tabular-nums; }
+.threshold { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5rem; justify-self: end; }
+.threshold legend { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); padding: 0; margin-bottom: 0.5rem; }
+.threshold .tab { border-color: var(--line); }
+.threshold .tab[data-checked] { color: var(--on-ink); background: var(--ink); border-color: var(--ink); }
+.threshold .tab:has(input:focus-visible) { outline: 2px solid var(--c-audio); outline-offset: 2px; }
+.threshold p { font-size: var(--fs-sm); max-width: 22rem; }
+
+/* ---------- Mapa ---------- */
+.heat-frame { --cell: 1.75rem; --gap: 0.3rem; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 0.4rem 0.6rem; width: max-content; }
+.heat-months { grid-column: 2; display: grid; grid-template-columns: repeat(12, var(--cell)); gap: var(--gap); font-size: var(--fs-xs); color: var(--muted); text-transform: capitalize; white-space: nowrap; }
+.heat-days { grid-row: 2; display: grid; grid-template-rows: repeat(7, var(--cell)); gap: var(--gap); font-size: var(--fs-xs); color: var(--muted); align-items: center; }
+.heat { grid-row: 2; grid-column: 2; list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell)); grid-auto-columns: var(--cell); gap: var(--gap); }
+
+.cell { display: block; width: var(--cell, 0.9rem); height: var(--cell, 0.9rem); border-radius: var(--r-sm); background: var(--shelf); }
+.cell.k-missed { background: var(--shelf-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.cell.k-below { background: var(--heat-1); }
+.cell.k-met { background: var(--heat-2); }
+.cell.k-full { background: var(--heat-3); }
+.cell.k-rest { background: repeating-linear-gradient(135deg, var(--shelf-2) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px var(--line); }
+.cell.k-before, .cell.k-future { background: transparent; box-shadow: inset 0 0 0 1px var(--line); opacity: 0.55; }
+.cell.is-today { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+.heat-legend { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: var(--fs-sm); color: var(--muted); }
+.heat-legend li { display: flex; align-items: center; gap: 0.45rem; }
+
+/* ---------- Tiempo ---------- */
+.week-time { min-width: 0; }
+.week-time-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
+.week-time-head .section-title { margin: 0; }
+.week-nav { display: flex; align-items: center; gap: 0.5rem; font-size: var(--fs-sm); font-weight: 700; }
+.week-nav svg { width: 1rem; height: 1rem; }
+
+@media (max-width: 1000px) {
+  .progress-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .stats { grid-template-columns: repeat(3, auto); }
+  .threshold { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 560px) {
+  .heat-frame { --cell: 1.1rem; --gap: 0.2rem; }
+}

@@ -101,11 +101,6 @@
 .quick-row { display: flex; gap: 0.5rem; }
 .quick-row .input { flex: 1; min-width: 0; }
 
-.time-list { list-style: none; margin: 0; padding: 0; }
-.time-list li { display: grid; grid-template-columns: 0.75rem 1fr auto; gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
-.time-list .swatch { width: 0.75rem; height: 0.75rem; border-radius: 2px; background: var(--tone); }
-.time-list b { font-weight: 700; }
-.time-total { border-bottom: 0 !important; font-weight: 800; }
 
 /* ---------- Ventana chica: los libros se acuestan y se apilan ---------- */
 @media (max-width: 1100px) {
@@ -127,3 +122,10 @@
   .cover { width: 100%; }
   .cover-progress b { font-size: 2.75rem; }
 }
+
+.streak-link {
+  display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.75rem; padding: 0.3rem 0;
+  font: 700 var(--fs-sm)/1.2 var(--font); color: var(--ink-2); background: none; border: 0; cursor: pointer;
+}
+.streak-link svg { width: 1rem; height: 1rem; color: var(--c-pdf); }
+.streak-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
