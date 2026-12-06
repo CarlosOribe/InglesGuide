@@ -1,6 +1,6 @@
 import "./player.css";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, NotebookPen, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { ArrowLeft, Check, NotebookPen, SkipBack, SkipForward } from "lucide-react";
 import { NotesPanel } from "../notes/NotesPanel";
 import { noteKeyFor } from "../notes/notesRepo";
 import { useNotesPanel } from "../notes/useNotesPanel";
@@ -17,6 +17,11 @@ import {
 } from "../library/libraryRepo";
 import { MediaClock } from "./MediaClock";
 import { firstUnfinished, usePlayer } from "./playerStore";
+import { htmlEngine, type MediaEngine } from "./engine";
+import { loopTarget, mark, NO_LOOP, type Loop } from "./loop";
+import { PlayerBar, SEEK_STEP } from "./PlayerBar";
+import { playerAction } from "./shortcuts";
+import { stepSpeed } from "./speed";
 
 const SAVE_EVERY_MS = 15_000;
 const AUTO_ADVANCE_KEY = "player_auto_advance";
@@ -49,6 +54,16 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
   const notes = useNotesPanel();
+  const engine = useRef<MediaEngine | null>(null);
+  const [loop, setLoopState] = useState<Loop>(NO_LOOP);
+  const loopRef = useRef<Loop>(NO_LOOP);
+  const setLoop = (l: Loop) => {
+    loopRef.current = l;
+    setLoopState(l);
+  };
+  const [rate, setRateState] = useState(1);
+  const rateRef = useRef(1);
+  const videoWrap = useRef<HTMLDivElement>(null);
 
   async function loadQueue(mId?: number, cId?: number) {
     const q = await queueFor(mId, cId);
@@ -66,6 +81,7 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
   useEffect(() => {
     setError("");
     setMissing(null);
+    setLoop(NO_LOOP); // el bucle es del momento: no pasa a otra pista
     if (current) getMedia(getDb(), current.id).then((m) => m?.is_missing && !m.removed && setMissing(m));
   }, [current?.id]);
 
@@ -79,10 +95,57 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
     return () => clearInterval(id);
   }, [current?.id]);
 
+  function applyRate(r: number) {
+    rateRef.current = r;
+    setRateState(r);
+    engine.current?.setRate(r);
+  }
+
+  function changeRate(r: number) {
+    applyRate(r);
+    if (current) setSetting(getDb(), `speed:${current.id}`, r).catch(console.error);
+  }
+
+  // Atajos del reproductor; nunca mientras se escribe (lo filtra playerAction).
+  useEffect(() => {
+    if (!current) return;
+    const onKey = (e: KeyboardEvent) => {
+      const eng = engine.current;
+      const action = playerAction(e);
+      if (!eng || !action) return;
+      switch (action) {
+        case "toggle":
+          eng.paused() ? eng.play() : eng.pause();
+          break;
+        case "back":
+        case "fwd":
+          eng.seek(eng.time() + (action === "back" ? -SEEK_STEP : SEEK_STEP));
+          break;
+        case "markA":
+        case "markB":
+          setLoop(mark(loopRef.current, action === "markA" ? "a" : "b", eng.time()));
+          break;
+        case "clearLoop":
+          setLoop(NO_LOOP);
+          break;
+        case "slower":
+        case "faster":
+          changeRate(stepSpeed(rateRef.current, action === "slower" ? -1 : 1, eng.rates()));
+          break;
+        default:
+          return; // repeatLine y toggleSubs: los maneja la parte de subtítulos
+      }
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [current?.id]);
+
   async function onLoaded() {
     const el = media.current;
     if (!el || !current) return;
     setDuration(Number.isFinite(el.duration) ? el.duration : 0);
+    applyRate(await getSetting(getDb(), `speed:${current.id}`, 1));
     const fresh = await getMedia(getDb(), current.id);
     const req = startAt.current;
     if (req.t !== undefined && req.id === current.id) {
@@ -116,6 +179,7 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
     ref: (el: HTMLMediaElement | null) => {
       if (!el) save();
       media.current = el;
+      engine.current = el ? htmlEngine(el) : null;
     },
     src,
     onLoadedMetadata: onLoaded,
@@ -125,7 +189,12 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
       save();
     },
     onEnded,
-    onTimeUpdate: (e: React.SyntheticEvent<HTMLMediaElement>) => usePlayer.getState().setTime(e.currentTarget.currentTime),
+    onTimeUpdate: (e: React.SyntheticEvent<HTMLMediaElement>) => {
+      const el = e.currentTarget;
+      const back = loopTarget(loopRef.current, el.currentTime);
+      if (back !== null) el.currentTime = back;
+      usePlayer.getState().setTime(el.currentTime);
+    },
     // Nunca se intenta un respaldo (YouTube u otro): solo se informa.
     onError: async () => {
       if (!current) return;
@@ -185,21 +254,26 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
             <RemovedResource item={current} />
           ) : missing ? (
             <MissingFile item={missing} onRelocated={() => loadQueue(missing.id, selected ?? undefined)} />
-          ) : current.kind === "video_local" ? (
-            <video key={current.id} {...common} controls className="video" />
           ) : (
             <>
-              <audio key={current.id} {...common} />
-              <div className="audio-bar">
-                <button
-                  className="btn primary icon lg play"
-                  onClick={() => (media.current?.paused ? media.current.play().catch(() => {}) : media.current?.pause())}
-                  aria-label={playing ? "Pausar" : "Reproducir"}
-                >
-                  {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
-                </button>
-                <Scrubber duration={duration} onSeek={(t) => media.current && (media.current.currentTime = t)} />
-              </div>
+              {current.kind === "video_local" ? (
+                <div className="video-wrap" ref={videoWrap}>
+                  <video key={current.id} {...common} className="video" onClick={() => (media.current?.paused ? engine.current?.play() : engine.current?.pause())} />
+                </div>
+              ) : (
+                <audio key={current.id} {...common} />
+              )}
+              <PlayerBar
+                engineRef={engine}
+                duration={duration}
+                playing={playing}
+                loop={loop}
+                rate={rate}
+                rates={engine.current?.rates()}
+                onRate={changeRate}
+                onClearLoop={() => setLoop(NO_LOOP)}
+                onFullscreen={current.kind === "video_local" ? () => videoWrap.current?.requestFullscreen?.().catch(() => {}) : undefined}
+              />
             </>
           )}
           {error && (
@@ -238,26 +312,6 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
         />
       )}
     </section>
-  );
-}
-
-/** Barra de avance propia; el único componente (junto al reloj) que se re-renderiza con el tiempo. */
-function Scrubber({ duration, onSeek }: { duration: number; onSeek: (t: number) => void }) {
-  const t = usePlayer((s) => s.activeMediaTimeSec);
-  const pct = duration ? (t / duration) * 100 : 0;
-  return (
-    <input
-      type="range"
-      className="scrubber"
-      aria-label="Posición"
-      min={0}
-      max={duration || 0}
-      step={1}
-      value={Math.min(t, duration)}
-      disabled={!duration}
-      onChange={(e) => onSeek(Number(e.target.value))}
-      style={{ "--pct": `${pct}%` } as React.CSSProperties}
-    />
   );
 }
 
