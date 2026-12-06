@@ -1,0 +1,5 @@
+node_modules/
+dist/
+inglesguide/src-tauri/target/
+inglesguide/src-tauri/gen/
+.superpowers/
