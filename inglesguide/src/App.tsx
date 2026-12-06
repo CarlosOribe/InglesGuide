@@ -1,51 +1,53 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
+import { useNav, type View } from "./nav/navStore";
+import { TimerDisplay } from "./timer/TimerDisplay";
+import { TodayView } from "./today/TodayView";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+const TABS: { label: string; view: View }[] = [
+  { label: "Hoy", view: { name: "today" } },
+  { label: "Rutina", view: { name: "routine" } },
+  { label: "Biblioteca", view: { name: "library" } },
+];
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
-
+function Unavailable({ reason }: { reason: string }) {
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
-
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
+    <section>
+      <p role="alert">{reason}</p>
+      <button onClick={() => useNav.getState().go({ name: "today" })}>Volver a Hoy</button>
+    </section>
   );
 }
 
-export default App;
+function CurrentView() {
+  const view = useNav((s) => s.view);
+  switch (view.name) {
+    case "today":
+      return <TodayView />;
+    case "unavailable":
+      return <Unavailable reason={view.reason} />;
+    default:
+      return <Unavailable reason="Esta sección todavía no está lista." />;
+  }
+}
+
+export default function App() {
+  const current = useNav((s) => s.view.name);
+  return (
+    <div className="app">
+      <header>
+        <strong>InglesGuide</strong>
+        <nav>
+          {TABS.map((t) => (
+            <button key={t.label} aria-current={current === t.view.name ? "page" : undefined} onClick={() => useNav.getState().go(t.view)}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <TimerDisplay />
+      </header>
+      <main>
+        <CurrentView />
+      </main>
+    </div>
+  );
+}
