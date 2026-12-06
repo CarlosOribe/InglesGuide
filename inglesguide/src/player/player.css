@@ -52,11 +52,13 @@
 .scrubber::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--tone); }
 .scrubber:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 .player.with-notes { max-width: 96rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem; align-items: start; }
-.player.with-notes .notes-panel { position: sticky; top: 4.75rem; height: calc(100vh - 6rem); border: 1px solid var(--line); border-radius: var(--r-md); }
+.player.with-notes .player-side { position: sticky; top: 4.75rem; height: calc(100vh - 6rem); width: 24rem; display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.player-side .notes-panel { flex: 1; width: auto; border: 0; }
+.side-tabs { padding: 0.5rem 1rem 0; }
 .player-top .btn[aria-pressed="true"], .reader-bar .btn[aria-pressed="true"]:not(.ann-mode):not(.icon) { background: var(--shelf-2); }
 @media (max-width: 1100px) {
   .player.with-notes { grid-template-columns: 1fr; }
-  .player.with-notes .notes-panel { position: static; width: auto; height: 28rem; }
+  .player.with-notes .player-side { position: static; width: auto; height: 28rem; }
 }
 
 /* Fase 4: barra común, bucle y atajos */
@@ -84,3 +86,17 @@
   .player-bar, .video-wrap { margin-inline: 1rem; }
   .shortcuts { margin-left: 0; }
 }
+
+/* Subtítulos */
+.sub-box { margin: 0 1.5rem 0.75rem; display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.6rem 1rem; border-radius: var(--r-md); background: var(--shelf-1, var(--tone-tint)); }
+.sub-line { flex: 1; margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.35; color: var(--ink); text-wrap: balance; }
+.cue-actions { display: inline-flex; gap: 0.1rem; flex: none; }
+.transcript .cues { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; min-height: 0; }
+.transcript .cues li { display: flex; align-items: flex-start; gap: 0.25rem; padding: 0.15rem 0; border-radius: var(--r-sm); }
+.transcript .cues li .cue-actions { opacity: 0; transition: opacity 120ms; }
+.transcript .cues li:hover .cue-actions, .transcript .cues li:focus-within .cue-actions, .transcript .cues li.is-active .cue-actions { opacity: 1; }
+.cue-text { flex: 1; display: grid; grid-template-columns: 2.75rem 1fr; column-gap: 0.25rem; text-align: left; font: inherit; color: var(--ink-2); background: none; border: 0; padding: 0.35rem 0.5rem; border-radius: var(--r-sm); cursor: pointer; line-height: 1.4; }
+.cue-text:hover { background: var(--shelf-2); }
+.cue-text time { padding-top: 0.1rem; font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.cues li.is-active .cue-text { background: var(--tone-tint); color: var(--ink); font-weight: 600; }
+@media (max-width: 720px) { .sub-box { margin-inline: 1rem; } .sub-line { font-size: 1.1rem; } }

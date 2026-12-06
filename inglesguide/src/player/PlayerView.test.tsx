@@ -5,8 +5,11 @@ import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import { importScan, listMedia, rebuildFolderCollections, setProgress, setSetting } from "../library/libraryRepo";
 import { PlayerView } from "./PlayerView";
+import { findSubtitles } from "../lib/tauriCommands";
+import { within } from "@testing-library/react";
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}` }));
+vi.mock("../lib/tauriCommands", async (orig) => ({ ...(await orig<object>()), findSubtitles: vi.fn(async () => null) }));
 
 let db: Db;
 let id: number;
@@ -122,5 +125,96 @@ describe("controles de escucha", () => {
     expect(container.querySelector(".loop-band")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
     await vi.waitFor(() => expect(container.querySelector(".loop-band")).toBeNull());
+  });
+});
+
+describe("subtítulos", () => {
+  const VTT = `WEBVTT
+
+00:00:01.000 --> 00:00:02.000
+First line
+
+00:01:05.000 --> 00:01:07.000
+Come up with an idea
+
+00:01:10.000 --> 00:01:12.000
+Third one`;
+  beforeEach(() => {
+    vi.mocked(findSubtitles).mockResolvedValue(VTT);
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async () => {});
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.mocked(findSubtitles).mockResolvedValue(null);
+    vi.restoreAllMocks();
+  });
+
+  async function openAudio() {
+    const r = render(<PlayerView mediaId={id} />);
+    await screen.findByRole("heading", { name: "ep4" });
+    const audio = r.container.querySelector("audio")!;
+    loaded(audio);
+    await screen.findByRole("region", { name: "Transcripción" });
+    return { ...r, audio };
+  }
+  const at = (audio: HTMLMediaElement, t: number) => {
+    audio.currentTime = t;
+    fireEvent(audio, new Event("timeupdate"));
+  };
+
+  test("muestra la frase que suena", async () => {
+    const { audio, container } = await openAudio();
+    at(audio, 1.5);
+    expect(container.querySelector(".sub-line")).toHaveTextContent("First line");
+  });
+
+  test("se pueden ocultar (botón y tecla S) y se recuerda", async () => {
+    const { audio, container, unmount } = await openAudio();
+    at(audio, 1.5);
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar subtítulos" }));
+    expect(container.querySelector(".sub-line")).toBeNull();
+    fireEvent.keyDown(window, { key: "s" });
+    expect(container.querySelector(".sub-line")).not.toBeNull();
+    fireEvent.keyDown(window, { key: "s" });
+    await vi.waitFor(async () => expect((await db.select<{ value: string }>("SELECT value FROM app_settings WHERE key = 'subs_visible'"))[0]?.value).toBe("false"));
+    unmount();
+    await openAudio();
+    expect(await screen.findByRole("button", { name: "Mostrar subtítulos" })).toBeInTheDocument();
+  });
+
+  test("clic en una frase de la transcripción salta a su inicio", async () => {
+    const { audio } = await openAudio();
+    const list = screen.getByRole("region", { name: "Transcripción" });
+    fireEvent.click(within(list).getByRole("button", { name: /Third one/ }));
+    expect(audio.currentTime).toBe(70);
+  });
+
+  test("Repetir (botón y tecla R) pone el bucle en la frase", async () => {
+    const { audio, container } = await openAudio();
+    const list = screen.getByRole("region", { name: "Transcripción" });
+    fireEvent.click(within(list).getAllByRole("button", { name: "Repetir" })[1]);
+    expect(container.querySelector(".loop-chip")).toHaveTextContent("Bucle 1:05 – 1:07");
+    expect(audio.currentTime).toBe(65);
+    fireEvent.keyDown(window, { key: "Escape" });
+    at(audio, 1.2);
+    fireEvent.keyDown(window, { key: "r" });
+    expect(container.querySelector(".loop-chip")).toHaveTextContent("Bucle 0:01 – 0:02");
+  });
+
+  test("A notas abre las notas y copia la frase con su marca", async () => {
+    await openAudio();
+    const list = screen.getByRole("region", { name: "Transcripción" });
+    fireEvent.click(within(list).getAllByRole("button", { name: "A notas" })[1]);
+    const note = await screen.findByRole("textbox", { name: "Nota" });
+    await vi.waitFor(() => expect((note as HTMLTextAreaElement).value).toMatch(/\[01:05\] Come up with an idea $/));
+  });
+
+  test("sin subtítulos no aparece nada", async () => {
+    vi.mocked(findSubtitles).mockResolvedValue(null);
+    const { container } = render(<PlayerView mediaId={id} />);
+    await screen.findByRole("heading", { name: "ep4" });
+    await vi.waitFor(() => expect(findSubtitles).toHaveBeenCalled());
+    expect(container.querySelector(".sub-line")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Transcripción" })).toBeNull();
   });
 });

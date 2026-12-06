@@ -55,6 +55,23 @@ function sqlJsDb(raw: import("sql.js").Database): Db {
   };
 }
 
+const DEMO_SUBS = `WEBVTT
+
+00:00:00.500 --> 00:00:02.400
+There's nothing to tell! He's just some guy I work with!
+
+00:00:02.400 --> 00:00:04.600
+C'mon, you're going out with the guy!
+
+00:00:04.600 --> 00:00:06.800
+There's gotta be something wrong with him!
+
+00:00:06.800 --> 00:00:09.000
+So does he have a hump? A hump and a hairpiece?
+
+00:00:09.000 --> 00:00:11.500
+Wait, does he eat chalk?`;
+
 function mockTauri(missing: Set<string>) {
   mockIPC((cmd, args) => {
     const a = args as Record<string, unknown>;
@@ -62,6 +79,7 @@ function mockTauri(missing: Set<string>) {
     if (cmd === "paths_exist") return (a.paths as string[]).map((p) => !missing.has(p));
     if (cmd === "allow_asset_path") return null;
     if (cmd === "plugin:dialog|open") return null;
+    if (cmd === "find_subtitles") return String(a.mediaPath).includes("Friends") ? DEMO_SUBS : null;
     return null;
   });
   const internals = (window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (p: string) => string } }).__TAURI_INTERNALS__;

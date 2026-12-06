@@ -13,8 +13,12 @@ export interface StampSource {
 
 const NO_STAMPS = "Las marcas se guardan en la nota de un recurso";
 
-export function NotesPanel({ resourceKey, resourceTitle, source, onClose }: {
+/** Texto a insertar desde fuera (p. ej. «A notas» del reproductor); `nonce` distingue pedidos iguales. */
+export type InsertRequest = { text: string; nonce: number };
+
+export function NotesPanel({ resourceKey, resourceTitle, source, onClose, insertRequest, onInserted }: {
   resourceKey: string; resourceTitle: string; source: StampSource; onClose: () => void;
+  insertRequest?: InsertRequest | null; onInserted?: () => void;
 }) {
   const [tab, setTab] = useState<"resource" | "general">("resource");
   const general = tab === "general";
@@ -36,18 +40,26 @@ export function NotesPanel({ resourceKey, resourceTitle, source, onClose }: {
         </button>
       </div>
       {/* Un editor por nota: al cambiar de pista no se mezcla el texto de una con la otra. */}
-      <NoteEditor key={general ? GENERAL : resourceKey} noteKey={general ? GENERAL : resourceKey} source={general ? null : source} />
+      <NoteEditor
+        key={general ? GENERAL : resourceKey}
+        noteKey={general ? GENERAL : resourceKey}
+        source={general ? null : source}
+        insertRequest={general ? null : insertRequest}
+        onInserted={onInserted}
+      />
     </aside>
   );
 }
 
 /** Editor de una nota. Sin `source` (cuaderno General) no hay marcas ni saltos. */
-export function NoteEditor({ noteKey, source, onJump, noStampReason = NO_STAMPS, onSaved }: {
+export function NoteEditor({ noteKey, source, onJump, noStampReason = NO_STAMPS, onSaved, insertRequest, onInserted }: {
   noteKey: string;
   source: StampSource | null;
   onJump?: (s: Stamp) => void;
   noStampReason?: string;
   onSaved?: () => void;
+  insertRequest?: InsertRequest | null;
+  onInserted?: () => void;
 }) {
   const { body, setBody, status, loaded } = useNoteEditor(noteKey);
   const wasSaving = useRef(false);
@@ -59,6 +71,23 @@ export function NoteEditor({ noteKey, source, onJump, noStampReason = NO_STAMPS,
     }
   }, [status, onSaved]);
   const jump = onJump ?? source?.jump;
+  const touched = useRef(false); // si nunca tuvo el foco, lo pedido va al final
+  const handled = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!insertRequest || !loaded || handled.current === insertRequest.nonce) return;
+    handled.current = insertRequest.nonce;
+    const el = document.getElementById(`note-${noteKey}`) as HTMLTextAreaElement | null;
+    const value = el?.value ?? body;
+    const at = touched.current && el ? el.selectionStart : value.length;
+    const { text, caret } = insertStamp(value, at, insertRequest.text);
+    setBody(text);
+    if (el) {
+      el.value = text;
+      el.setSelectionRange(caret, caret);
+    }
+    onInserted?.();
+  }, [insertRequest?.nonce, loaded]);
 
   function insert(el: HTMLTextAreaElement) {
     if (!source || !loaded) return;
@@ -79,6 +108,7 @@ export function NoteEditor({ noteKey, source, onJump, noStampReason = NO_STAMPS,
         placeholder={source ? "Apuntes de este recurso. Ctrl+M inserta una marca." : "Apuntes que no son de un recurso en particular."}
         value={body}
         onChange={(e) => setBody(e.target.value)}
+        onFocus={() => (touched.current = true)}
         onKeyDown={(e) => {
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "m") {
             e.preventDefault();
