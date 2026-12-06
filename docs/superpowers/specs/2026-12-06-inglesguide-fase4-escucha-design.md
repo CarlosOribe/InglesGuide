@@ -146,3 +146,16 @@ Una ayuda "Atajos" en el reproductor los lista.
   - **B:** la URL directa del stream obtenida con `yt-dlp -g`, reproducida en el `<video>` propio.
 
   La que funcione define cómo se reproduce el modo enlace.
+
+## Resultado de la prueba (2026-12-06, en la ventana real del usuario)
+- **A funciona:** se ve, se oye, y funcionan Play, −5 s, velocidad y el bucle A–B. **El modo enlace usa la IFrame API de YouTube** (`www.youtube.com`, `playerVars: { playsinline: 1, rel: 0, origin }`), con el tiempo sondeado cada 200 ms para el bucle, los subtítulos y `[MM:SS]`.
+- **B no funciona:** el `<video>` de WebKitGTK rechaza la URL directa de googlevideo. Se descarta.
+- **Consecuencias para el modo enlace:**
+  - Los controles de la barra propia llaman a la API (`playVideo`, `seekTo`, `setPlaybackRate`); las velocidades se limitan a las de `getAvailablePlaybackRates()`.
+  - Con el foco dentro del iframe, las teclas las recibe YouTube, y los atajos de la app no actúan hasta volver a hacer clic fuera. Se acepta.
+- **yt-dlp:**
+  - Hace falta un `yt-dlp-ejs` al día. El 0.8.0 falló con el reproductor actual de YouTube y el 0.9.0 funciona.
+  - Si una descarga falla con "Requested format is not available", la app sugiere actualizar `yt-dlp` y `yt-dlp-ejs`.
+  - Para los subtítulos se usa `--sub-langs en,en-orig`, no `en.*`: este último pide además las traducciones automáticas (`en-de`, …) y YouTube responde 429.
+  - Comprobado: `-f "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]" --merge-output-format mp4` deja `Título.mp4` y `Título.en.vtt`.
+
