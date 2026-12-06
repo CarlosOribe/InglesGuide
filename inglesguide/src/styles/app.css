@@ -154,7 +154,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   transition: border-color 150ms, box-shadow 150ms;
 }
 .input::placeholder, .textarea::placeholder { color: var(--placeholder); }
-.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgb(22 36 59 / 0.12); }
+.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 18%, transparent); /* sigue a la tinta: visible en ambos temas */ }
 .field { display: grid; gap: 0.35rem; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
 
 .tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; }

@@ -8,20 +8,23 @@ const ICON = { system: Monitor, light: Sun, dark: Moon };
 
 /** Alterna Sistema → Claro → Oscuro; en "Sistema" sigue al escritorio en vivo. */
 export function ThemeToggle() {
-  const [pref, setPref] = useState<ThemePref>("system");
+  // null hasta leer la preferencia: main ya aplicó el tema guardado y no hay que pisarlo con el del sistema.
+  const [loadedPref, setPref] = useState<ThemePref | null>(null);
+  const pref = loadedPref ?? "system";
 
   useEffect(() => {
     loadThemePref().then(setPref).catch(console.error);
   }, []);
 
   useEffect(() => {
+    if (loadedPref === null) return;
     applyTheme(resolveTheme(pref, systemDark()));
     if (pref !== "system" || typeof matchMedia !== "function") return;
     const mq = matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => applyTheme(resolveTheme("system", mq.matches));
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [pref]);
+  }, [pref, loadedPref]);
 
   const Icon = ICON[pref];
   return (

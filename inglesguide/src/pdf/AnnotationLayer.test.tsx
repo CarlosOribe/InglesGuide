@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 afterEach(cleanup);
 import { setDb } from "../db";
@@ -16,12 +16,12 @@ beforeEach(async () => {
   setDb(db);
 });
 
-function Harness({ page = 1, size = { w: 600, h: 800 } }: { page?: number; size?: { w: number; h: number } }) {
+function Harness({ page = 1, size = { w: 600, h: 800 }, onGoPage }: { page?: number; size?: { w: number; h: number }; onGoPage?: (p: number) => void }) {
   const tools = useAnnotationTools();
   return (
     <>
       <AnnotationToolbar tools={tools} />
-      <AnnotationLayer mediaId={1} page={page} size={size} tool={tools.tool} color={tools.color} hideAnswers={tools.hideAnswers} undo={tools.undo} />
+      <AnnotationLayer mediaId={1} page={page} size={size} tool={tools.tool} color={tools.color} hideAnswers={tools.hideAnswers} undo={tools.undo} onGoPage={onGoPage} />
     </>
   );
 }
@@ -127,4 +127,50 @@ test("cerrar la ventana guarda el cuadro en edición", async () => {
   fireEvent.change(box, { target: { value: "has been raining" } });
   await flushAllNotes();
   expect(await listAnnotations(db, 1, 1)).toEqual([expect.objectContaining({ text: "has been raining" })]);
+});
+
+test("deshacer algo de otra página lleva a esa página", async () => {
+  const onGoPage = vi.fn();
+  const { rerender } = render(<Harness onGoPage={onGoPage} />);
+  fireEvent.click(screen.getByRole("button", { name: "Resaltar" }));
+  fireEvent.pointerDown(layer(), { clientX: 60, clientY: 80, button: 0 });
+  fireEvent.pointerUp(layer(), { clientX: 300, clientY: 120, button: 0 });
+  await waitFor(async () => expect(await listAnnotations(db, 1, 1)).toHaveLength(1));
+  rerender(<Harness page={2} onGoPage={onGoPage} />);
+  fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+  await waitFor(async () => expect(await listAnnotations(db, 1, 1)).toEqual([]));
+  expect(onGoPage).toHaveBeenCalledWith(1);
+});
+
+test("Supr sostenido no borra de nuevo", async () => {
+  const a = await createAnnotation(db, { media_id: 1, page: 1, kind: "highlight", rects: [[0.1, 0.1, 0.4, 0.05]], text: null, color: "yellow" });
+  render(<Harness />);
+  click(await screen.findByTestId(`ann-${a.id}`), 100, 90);
+  fireEvent.keyDown(window, { key: "Delete", repeat: true });
+  await new Promise((r) => setTimeout(r, 30));
+  expect(await listAnnotations(db, 1, 1)).toEqual([a]);
+});
+
+test("un resaltado creado mientras carga la página no desaparece", async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  const slow: Db = {
+    execute: (sql, params) => db.execute(sql, params),
+    select: async <T,>(sql: string, params?: unknown[]) => {
+      const rows = await db.select<T>(sql, params); // la consulta corre ya; la respuesta llega tarde
+      if (/FROM pdf_annotations WHERE media_id/i.test(sql)) await gate;
+      return rows;
+    },
+  };
+  setDb(slow);
+  render(<Harness />);
+  fireEvent.click(screen.getByRole("button", { name: "Resaltar" }));
+  fireEvent.pointerDown(layer(), { clientX: 60, clientY: 80, button: 0 });
+  fireEvent.pointerUp(layer(), { clientX: 300, clientY: 120, button: 0 });
+  await waitFor(async () => expect(await db.select("SELECT id FROM pdf_annotations")).toHaveLength(1));
+  const [{ id }] = await db.select<{ id: number }>("SELECT id FROM pdf_annotations");
+  await waitFor(() => expect(screen.getByTestId(`ann-${id}`)).toBeInTheDocument());
+  release();
+  await new Promise((r) => setTimeout(r, 30));
+  expect(screen.getByTestId(`ann-${id}`)).toBeInTheDocument();
 });

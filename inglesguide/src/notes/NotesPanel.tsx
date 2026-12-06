@@ -102,7 +102,7 @@ export function NoteEditor({ noteKey, source, onJump, noStampReason = NO_STAMPS,
           <Bookmark aria-hidden /> Insertar marca
         </button>
         <span role="status" className="muted">
-          {status === "saving" ? "Guardando…" : "Guardado"}
+          {status === "saving" ? "Guardando…" : status === "error" ? "No se pudo guardar; se reintentará" : "Guardado"}
         </span>
       </div>
       {jump && <p className="note-hint muted">Ctrl+clic en una marca para saltar a ese punto.</p>}

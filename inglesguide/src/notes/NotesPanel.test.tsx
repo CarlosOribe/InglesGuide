@@ -101,3 +101,24 @@ test("escribir antes de que cargue la nota no pisa lo guardado", async () => {
   await flushAllNotes();
   expect(await getNote(db, "media:5")).toBe("notas del ep5");
 });
+
+test("si guardar falla lo avisa y reintenta", async () => {
+  let fail = true;
+  setDb({
+    select: (sql, params) => db.select(sql, params),
+    execute: async (sql, params) => {
+      if (fail && /study_notes/.test(sql)) {
+        fail = false;
+        throw new Error("disco lleno");
+      }
+      return db.execute(sql, params);
+    },
+  });
+  render(panel());
+  await waitFor(() => expect(editor()).not.toHaveAttribute("readonly"));
+  fireEvent.change(editor(), { target: { value: "importante" } });
+  await flushAllNotes().catch(() => {});
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("No se pudo guardar"));
+  await waitFor(async () => expect(await getNote(db, "media:1")).toBe("importante"), { timeout: 5000 });
+  expect(screen.getByRole("status")).toHaveTextContent("Guardado");
+}, 8000);

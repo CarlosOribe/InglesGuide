@@ -84,7 +84,8 @@ test("recurso quitado: se ve y se edita, pero no se abre", async () => {
   await waitFor(() => expect(editor()).toHaveValue("[01:00] idea"));
   editor().setSelectionRange(2, 2);
   fireEvent.click(editor(), { ctrlKey: true });
-  expect(useNav.getState().view).toEqual({ name: "notebook" });
+  await new Promise((r) => setTimeout(r, 30));
+  expect(useNav.getState().view).toMatchObject({ name: "notebook" });
 });
 
 test("estado vacío", async () => {
@@ -102,4 +103,15 @@ test("el editor no desaparece si la nota deja de coincidir con la búsqueda", as
   await flushAllNotes();
   await new Promise((r) => setTimeout(r, 50));
   expect(screen.getByRole("textbox", { name: "Nota" })).toHaveValue("otra cosa");
+});
+
+test("Volver desde una marca regresa a la misma nota", async () => {
+  await saveNote(db, noteKeyFor(pdf), "[p. 12] ejercicios");
+  render(<NotebookView />);
+  fireEvent.click(await screen.findByRole("button", { name: /Grammar/ }));
+  await waitFor(() => expect(editor()).toHaveValue("[p. 12] ejercicios"));
+  editor().setSelectionRange(2, 2);
+  fireEvent.click(editor(), { ctrlKey: true });
+  await waitFor(() => expect(useNav.getState().view).toMatchObject({ name: "pdf" }));
+  expect(useNav.getState().prev).toEqual({ name: "notebook", key: noteKeyFor(pdf) });
 });
