@@ -38,6 +38,12 @@ export function NotebookView({ initialKey }: { initialKey?: string }) {
   const [selected, setSelected] = useState(initialKey ?? GENERAL);
   const [loaded, setLoaded] = useState(false);
 
+  /** Selecciona una nota y la recuerda en la vista, para que "Volver" desde una marca regrese a ella. */
+  function select(key: string) {
+    setSelected(key);
+    if (useNav.getState().view.name === "notebook") useNav.setState({ view: { name: "notebook", key } });
+  }
+
   const refresh = useCallback(async () => {
     setNotes(await listNotes(getDb(), q));
     setLoaded(true);
@@ -68,7 +74,7 @@ export function NotebookView({ initialKey }: { initialKey?: string }) {
         <ul aria-label="Notas">
           {list.map((n) => (
             <li key={n.key} className={n.kind ? `tone-${toneOfMedia(n.kind)}` : "tone-general"}>
-              <button aria-current={n.key === selected ? "true" : undefined} onClick={() => setSelected(n.key)}>
+              <button aria-current={n.key === selected ? "true" : undefined} onClick={() => select(n.key)}>
                 <span className="nb-swatch" aria-hidden />
                 <span className="nb-title">{n.title}</span>
                 <span className="nb-meta">{n.removed ? "Quitado de la biblioteca" : n.updated_at ? relative(n.updated_at) : "vacía"}</span>

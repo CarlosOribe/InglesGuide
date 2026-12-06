@@ -17,6 +17,8 @@ interface Props {
   color: Exclude<AnnColor, "ink">;
   hideAnswers: boolean;
   undo: UndoStack;
+  /** Lleva el lector a otra página (al deshacer algo hecho allí). */
+  onGoPage?: (page: number) => void;
 }
 
 /** Cuadro de texto todavía no guardado (id negativo). */
@@ -30,7 +32,7 @@ const isDraft = (a: Item): a is Draft => "draft" in a;
 let nextDraftId = -1;
 
 /** Capa sobre la página del PDF: respuestas escritas y resaltados, en coordenadas 0..1 de la página. */
-export function AnnotationLayer({ mediaId, page, size, tool, color, hideAnswers, undo }: Props) {
+export function AnnotationLayer({ mediaId, page, size, tool, color, hideAnswers, undo, onGoPage }: Props) {
   const [items, setItems] = useState<Item[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -42,10 +44,18 @@ export function AnnotationLayer({ mediaId, page, size, tool, color, hideAnswers,
   const sizeRef = useRef(size);
   sizeRef.current = size;
 
+  // Ids creados desde que empezó la última carga: la consulta en vuelo todavía no los ve.
+  const fresh = useRef(new Set<number>());
+
   const reload = useCallback(async () => {
+    fresh.current = new Set();
     const saved = await listAnnotations(getDb(), mediaId, page);
-    // Un cuadro creado mientras se cargaba la página no debe perderse.
-    setItems((xs) => [...saved, ...xs.filter((a) => isDraft(a) && a.page === page && a.media_id === mediaId)]);
+    const ids = new Set(saved.map((a) => a.id));
+    // Lo creado mientras se cargaba la página (borradores o recién guardados) no debe desaparecer.
+    setItems((xs) => [
+      ...saved,
+      ...xs.filter((a) => a.page === page && a.media_id === mediaId && !ids.has(a.id) && (isDraft(a) || fresh.current.has(a.id))),
+    ]);
   }, [mediaId, page]);
 
   /** Guarda (o descarta si quedó en blanco) un cuadro de texto. */
@@ -58,14 +68,15 @@ export function AnnotationLayer({ mediaId, page, size, tool, color, hideAnswers,
       if (!text) {
         if (!isDraft(a)) {
           await deleteAnnotation(db, a.id);
-          undo.push({ undo: async () => restoreAnnotation(db, a) });
+          undo.push({ undo: async () => restoreAnnotation(db, a), page: a.page });
         }
         return null;
       }
       if (isDraft(a)) {
         const { draft: _, id: __, ...rest } = a;
         const saved = await createAnnotation(db, { ...rest, text, rects: [rect] });
-        undo.push({ undo: async () => deleteAnnotation(db, saved.id) });
+        fresh.current.add(saved.id);
+        undo.push({ undo: async () => deleteAnnotation(db, saved.id), page: a.page });
         return saved;
       }
       if (text !== a.text || rect.some((v, i) => v !== a.rects[0][i])) await updateAnnotation(db, a.id, { text, rects: [rect] });
@@ -143,7 +154,8 @@ export function AnnotationLayer({ mediaId, page, size, tool, color, hideAnswers,
       const rect = rectFromDrag(drag.from, point(e), size);
       if (!rect) return;
       const saved = await createAnnotation(db, { media_id: mediaId, page, kind: "highlight", rects: [rect], text: null, color });
-      undo.push({ undo: async () => deleteAnnotation(db, saved.id) });
+      fresh.current.add(saved.id);
+      undo.push({ undo: async () => deleteAnnotation(db, saved.id), page });
       setItems((xs) => [...xs, saved]);
       return;
     }
@@ -152,7 +164,7 @@ export function AnnotationLayer({ mediaId, page, size, tool, color, hideAnswers,
     if (!a || isDraft(a)) return;
     await updateAnnotation(db, a.id, { rects: a.rects });
     const orig = drag.orig;
-    undo.push({ undo: async () => updateAnnotation(db, a.id, { rects: [orig] }) });
+    undo.push({ undo: async () => updateAnnotation(db, a.id, { rects: [orig] }), page });
     setSelected(a.id);
   }
 
@@ -162,20 +174,23 @@ export function AnnotationLayer({ mediaId, page, size, tool, color, hideAnswers,
       if (isTyping(e.target)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
-        if (await undo.pop()) await reload();
-      } else if ((e.key === "Delete" || e.key === "Backspace") && selected !== null) {
+        const done = await undo.pop();
+        if (!done) return;
+        if (done.page !== undefined && done.page !== page && onGoPage) onGoPage(done.page);
+        else await reload();
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selected !== null && !e.repeat) {
         const a = itemsRef.current.find((x) => x.id === selected);
         if (!a || isDraft(a)) return;
         const db = getDb();
         await deleteAnnotation(db, a.id);
-        undo.push({ undo: async () => restoreAnnotation(db, a) });
+        undo.push({ undo: async () => restoreAnnotation(db, a), page });
         setSelected(null);
         setItems((xs) => xs.filter((x) => x.id !== a.id));
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected, undo, reload]);
+  }, [selected, undo, reload, page, onGoPage]);
 
   const preview = drag?.kind === "new-hl" ? rectFromDrag(drag.from, drag.to, size) : null;
 

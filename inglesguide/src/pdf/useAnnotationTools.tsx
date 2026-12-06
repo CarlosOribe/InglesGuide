@@ -5,10 +5,16 @@ import type { AnnColor } from "./annotationsRepo";
 export type Tool = "read" | "text" | "highlight";
 export type HighlightColor = Exclude<AnnColor, "ink">;
 
+export interface UndoEntry {
+  undo: () => Promise<void>;
+  /** Página donde ocurrió la acción, para llevar al usuario allí al deshacerla. */
+  page?: number;
+}
+
 export interface UndoStack {
-  push(entry: { undo: () => Promise<void> }): void;
-  /** Deshace la última acción; false si no había nada. */
-  pop(): Promise<boolean>;
+  push(entry: UndoEntry): void;
+  /** Deshace la última acción y la devuelve; null si no había nada. */
+  pop(): Promise<UndoEntry | null>;
   clear(): void;
 }
 
@@ -25,16 +31,16 @@ export function useAnnotationTools() {
   const [tool, setTool] = useState<Tool>("read");
   const [color, setColor] = useState<HighlightColor>("yellow");
   const [hideAnswers, setHideAnswers] = useState(false);
-  const stack = useRef<{ undo: () => Promise<void> }[]>([]);
+  const stack = useRef<UndoEntry[]>([]);
 
   const undo = useMemo<UndoStack>(
     () => ({
       push: (e) => void stack.current.push(e),
       pop: async () => {
         const e = stack.current.pop();
-        if (!e) return false;
+        if (!e) return null;
         await e.undo();
-        return true;
+        return e;
       },
       clear: () => void (stack.current = []),
     }),

@@ -162,6 +162,7 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
                 color={tools.color}
                 hideAnswers={tools.hideAnswers}
                 undo={tools.undo}
+                onGoPage={go}
               />
             )}
           </div>
