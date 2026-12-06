@@ -312,3 +312,36 @@
   - `pnpm build` → OK, y `dist/` sin `sample.*` ni sql.js;
   - `(cd src-tauri && cargo test)` → verde.
 - [ ] **Step 6:** Commit `docs: cierre de la fase 2`.
+
+### Task 9: Modo oscuro (pedido del usuario durante la ejecución)
+
+**Files:**
+- Create: `inglesguide/src/ui/theme.ts`, `inglesguide/src/ui/ThemeToggle.tsx`
+- Modify: `inglesguide/src/styles/app.css` (tokens oscuros), los CSS de vistas que usan colores literales, `inglesguide/src/App.tsx`, `inglesguide/src/main.tsx`, `inglesguide/DESIGN.md`
+- Test: `inglesguide/src/ui/theme.test.ts`
+
+**Interfaces:**
+- Produces:
+  ```ts
+  type ThemePref = "system" | "light" | "dark";
+  resolveTheme(pref: ThemePref, systemDark: boolean): "light" | "dark"
+  applyTheme(theme: "light" | "dark"): void   // document.documentElement.dataset.theme
+  ```
+- [ ] **Step 1: Tests (fallan):** `resolveTheme("system", true) === "dark"`; `("light", true) === "light"`; `("dark", false) === "dark"`; `applyTheme("dark")` pone `data-theme="dark"` en `<html>`.
+- [ ] **Step 2:** `pnpm test src/ui/theme` → FALLA.
+- [ ] **Step 3: Implementar**
+  - **Preferencia:** se guarda en `app_settings` con la clave `theme`, por defecto `"system"`. Sigue a `prefers-color-scheme` en vivo mientras la preferencia sea `system`. Se aplica antes del primer render en `main.tsx`.
+  - **Control:** un botón con menú en la barra superior, a la derecha y antes del cronómetro, con los iconos `Sun`/`Moon`/`Monitor` y `aria-label="Tema"`. Elige entre Sistema, Claro y Oscuro.
+  - **Tokens:** `:root[data-theme="dark"]` redefine:
+    - `--paper` (marino muy oscuro, ~#0f1726), `--shelf`, `--shelf-2`, `--line`, `--line-strong`;
+    - `--ink` y `--ink-2` (texto claro, ~#e6ebf3), `--muted`, `--faint`;
+    - `--danger`, `--danger-tint` y `--shadow-*` (más profundas);
+    - `color-scheme: dark`;
+    - los `--tone-tint` de cada tono, versiones oscuras.
+  - **Colores de lomo:** se mantienen, porque son la identidad. Solo se ajusta `--on-tone` donde el contraste lo pida.
+  - **El "ink plank" del estante** debe seguir viéndose: en oscuro usa un tono claro-medio, a través de un token `--plank`.
+  - **Botón primario:** en oscuro pasa a fondo claro con texto oscuro.
+  - **Página del PDF:** queda blanca, porque es el papel del libro, y las anotaciones mantienen sus colores. El fondo alrededor usa `--shelf-2`.
+  - **Colores literales:** reemplazar en los CSS de vistas los literales (`#fff`, `#f0c9c6`, `#8a6800`, `#0b1220`…) por tokens.
+- [ ] **Step 4:** Capturas en oscuro de Hoy, Rutina, Biblioteca, lector, reproductor y Cuaderno. Verificar contraste ≥ 4.5:1 en el texto. `pnpm test` → verde.
+- [ ] **Step 5:** Commit `feat(ui): modo oscuro con preferencia del sistema`.
