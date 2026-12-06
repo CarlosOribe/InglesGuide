@@ -137,4 +137,54 @@ describe("libraryRepo", () => {
     expect((await listMedia(db)).map((m) => m.path)).toEqual(["/a/b/y.mp3"]);
     expect((await listCollections(db)).map((c) => c.description)).toEqual(["/a/b"]);
   });
+
+  test("quitar carpeta oculta y no borra", async () => {
+    await importScan(db, [file("/l/a.pdf"), file("/m/b.pdf")]);
+    const id = (await listMedia(db)).find((m) => m.path === "/l/a.pdf")!.id;
+    await removeFolder(db, "/l");
+    expect((await listMedia(db)).map((m) => m.path)).toEqual(["/m/b.pdf"]);
+    expect(await getMedia(db, id)).toMatchObject({ id, removed: 1 });
+  });
+
+  test("volver a agregar la carpeta recupera id y anotaciones", async () => {
+    await importScan(db, [file("/l/a.pdf")]);
+    const [{ id }] = await listMedia(db);
+    await setProgress(db, id, 12, 50);
+    await db.execute("INSERT INTO pdf_annotations (media_id, page, kind, rects_json, text, color) VALUES (?, 1, 'text', '[[0,0,0.1,0.1]]', 'x', 'ink')", [id]);
+    await removeFolder(db, "/l");
+    await importScan(db, [file("/l/a.pdf")]);
+    expect(await listMedia(db)).toEqual([expect.objectContaining({ id, removed: 0, last_position: 12 })]);
+    expect(await db.select("SELECT media_id FROM pdf_annotations")).toEqual([{ media_id: id }]);
+  });
+
+  test("relocalizar sobre un duplicado mueve anotaciones y nota", async () => {
+    await importScan(db, [file("/v/a.pdf")]);
+    const [{ id: a }] = await listMedia(db);
+    await importScan(db, [file("/n/a.pdf")]);
+    const b = (await listMedia(db)).find((m) => m.path === "/n/a.pdf")!.id;
+    await db.execute("INSERT INTO pdf_annotations (media_id, page, kind, rects_json, color) VALUES (?, 2, 'highlight', '[[0,0,0.1,0.1]]', 'yellow')", [b]);
+    await db.execute("INSERT INTO study_notes (key, body) VALUES (?, 'a'), (?, 'b')", [`media:${a}`, `media:${b}`]);
+    await relocate(db, a, "/n/a.pdf");
+    expect(await getMedia(db, b)).toBeNull();
+    expect(await db.select("SELECT media_id FROM pdf_annotations")).toEqual([{ media_id: a }]);
+    expect(await db.select("SELECT key, body FROM study_notes")).toEqual([{ key: `media:${a}`, body: "a\n\nb" }]);
+  });
+
+  test("relocalizar sobre un duplicado sin nota propia adopta la del duplicado", async () => {
+    await importScan(db, [file("/v/a.pdf"), file("/n/a.pdf")]);
+    const items = await listMedia(db);
+    const a = items.find((m) => m.path === "/v/a.pdf")!.id;
+    const b = items.find((m) => m.path === "/n/a.pdf")!.id;
+    await db.execute("INSERT INTO study_notes (key, body) VALUES (?, 'b')", [`media:${b}`]);
+    await relocate(db, a, "/n/a.pdf");
+    expect(await db.select("SELECT key, body FROM study_notes")).toEqual([{ key: `media:${a}`, body: "b" }]);
+  });
+
+  test("rebuildFolderCollections ignora ocultos", async () => {
+    await importScan(db, [file("/p/ep1.mp3", "audio_local")]);
+    await rebuildFolderCollections(db);
+    await removeFolder(db, "/p");
+    await rebuildFolderCollections(db);
+    expect(await listCollections(db)).toEqual([]);
+  });
 });

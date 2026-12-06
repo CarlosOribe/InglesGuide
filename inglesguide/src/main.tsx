@@ -7,7 +7,12 @@ import type { Db } from "./db/db";
 import { restoreAssetScope } from "./library/libraryActions";
 import { refreshMissing } from "./library/libraryRepo";
 import { pathsExist } from "./lib/tauriCommands";
+import { flushAllNotes } from "./notes/pendingSaves";
 import { useTimer } from "./timer/timerStore";
+import { applyTheme, loadThemePref, resolveTheme, systemDark } from "./ui/theme";
+
+// Tema del sistema desde el primer cuadro; la preferencia guardada se aplica al abrir la base.
+applyTheme(resolveTheme("system", systemDark()));
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 const inTauri = "__TAURI_INTERNALS__" in window;
@@ -17,13 +22,16 @@ async function open(): Promise<Db> {
   const db = await openTauriDb();
   // Guarda la sesión en curso antes de cerrar la ventana.
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
-  getCurrentWindow().onCloseRequested(() => useTimer.getState().stop().catch(console.error));
+  getCurrentWindow().onCloseRequested(() =>
+    Promise.all([useTimer.getState().stop(), flushAllNotes()]).then(() => undefined).catch(console.error),
+  );
   return db;
 }
 
 open()
-  .then((db) => {
+  .then(async (db) => {
     setDb(db);
+    applyTheme(resolveTheme(await loadThemePref().catch(() => "system" as const), systemDark()));
     restoreAssetScope(db)
       .then(() => refreshMissing(db, pathsExist)) // detecta archivos movidos desde la última sesión
       .catch((e) => console.error("No se pudo revisar la biblioteca", e));

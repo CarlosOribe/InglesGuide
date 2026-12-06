@@ -75,6 +75,7 @@ export function TodayView() {
   }
 
   async function start(e: DailyEntry) {
+    if (cover?.removed) return useNav.getState().go({ name: "library" });
     const link = linkOf(e);
     if (activeEntry !== e.id) await useTimer.getState().start(e.id, activityFor(link?.kind ?? null), e.title);
     const view = link ? resolveLink(link) : null;

@@ -22,7 +22,7 @@ test("pdf con progreso", async () => {
   const id = await idOf("Grammar");
   await setProgress(db, id, 29, 120);
   expect(await coverInfo(db, { kind: "pdf", target: String(id), anchor: "last" })).toEqual({
-    resource: "Grammar", progress: { value: "p. 29", of: "120", ratio: 29 / 120 }, verb: "Continuar leyendo", missing: false, note: null,
+    resource: "Grammar", progress: { value: "p. 29", of: "120", ratio: 29 / 120 }, verb: "Continuar leyendo", missing: false, removed: false, note: null,
   });
 });
 
@@ -61,4 +61,12 @@ test("anki, sección y libre", async () => {
   });
   expect(await coverInfo(db, { kind: "seccion", target: "pdfs", anchor: null })).toMatchObject({ resource: "Biblioteca · PDFs", verb: "Abrir la sección" });
   expect(await coverInfo(db, null)).toMatchObject({ resource: null, progress: null, verb: "Empezar" });
+});
+
+test("recurso quitado de la biblioteca", async () => {
+  const id = await idOf("Grammar");
+  await db.execute("UPDATE media_items SET removed = 1 WHERE id = ?", [id]);
+  expect(await coverInfo(db, { kind: "pdf", target: String(id), anchor: null })).toMatchObject({
+    resource: "Grammar", verb: "Ver en Biblioteca", removed: true, note: "Quitado de la biblioteca: vuelve a agregar su carpeta.",
+  });
 });

@@ -25,6 +25,24 @@ colors:
   danger: "#b3261e"
   danger-tint: "#fbeceb"
   danger-line: "#f0c9c6"
+  annotation-ink: "#1d4fd8"
+  highlight-yellow: "rgb(255 214 0 / 0.42)"
+  highlight-green: "rgb(80 200 120 / 0.36)"
+  highlight-pink: "rgb(255 105 160 / 0.34)"
+  highlight-blue: "rgb(90 160 255 / 0.34)"
+  dark-paper: "#0f1726"
+  dark-shelf: "#162033"
+  dark-shelf-2: "#1e2a41"
+  dark-line: "#27344d"
+  dark-line-strong: "#3a4a66"
+  dark-ink: "#e6ebf3"
+  dark-ink-2: "#c9d2e0"
+  dark-muted: "#9ca8bc"
+  dark-faint: "#6f7c93"
+  dark-plank: "#8796b0"
+  dark-danger: "#ff8a80"
+  dark-danger-tint: "#3a1c22"
+  dark-danger-line: "#6b2e35"
 typography:
   figure:
     fontFamily: "Figtree, system-ui, sans-serif"
@@ -284,6 +302,18 @@ The selected task pulled from the shelf: 23rem wide, with a 1.1rem tone band, a 
 
 ### Reader bar and audio bar
 The PDF reader bar is sticky below the top bar with a 5px tone top border, and a 3px progress line on its bottom edge. The audio bar is a tone-tint panel holding the play button and a scrubber with a tone track fill and a paper thumb with a tone ring.
+
+### Annotation layer (PDF)
+A transparent layer over the page canvas; every position is a 0..1 fraction of the page, so answers stay put at any zoom. Written answers are **ballpoint blue** (`annotation-ink` `#1d4fd8`, Figtree 600 at 1.4% of the page height) so they never read as printed text; the box grows with the text up to the page edge, then wraps. Highlights are translucent fills with `mix-blend-mode: multiply` (yellow, green, pink, blue) so the print shows through. The page itself stays white in both themes: it is paper, not chrome. Tools (Leer V · Texto T · Resaltar H, swatches, Ocultar respuestas) live in the reader bar.
+
+### Notes panel
+A 24rem side sheet on `paper` with a `line` left rule; tabs "Este recurso" / "General" use the same underline as the main nav. The editor is a `shelf`-tinted textarea that turns `paper` on focus. Stamps `[MM:SS]` / `[p. N]` are plain text (Ctrl+M inserts, Ctrl+click jumps). Status ("Guardando…" / "Guardado") sits muted at the bottom right; never a toast.
+
+### Notebook (Cuaderno)
+Two columns: a 20rem list (spine-colour swatch, title, relative date, one-line excerpt; General always first) and the editor at `fs-lg`. Removed resources stay listed with "Quitado de la biblioteca" in `danger` and a disabled "Abrir recurso". Below 760px the columns stack.
+
+### Dark theme
+`:root[data-theme="dark"]` swaps neutrals for deep navy (`dark-*` tokens) and keeps the spine colours untouched: they are the identity. Text on ink becomes `--on-ink` (paper navy); the shelf plank lightens to `dark-plank` so it still reads as a plank. Preference: Sistema (follows the desktop live) → Claro → Oscuro, from the icon at the right of the top bar.
 
 ## Do's and Don'ts
 

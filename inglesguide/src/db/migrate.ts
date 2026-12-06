@@ -1,9 +1,12 @@
 import type { Db } from "./db";
 
+/** Una sentencia, o una que se salta si `skipIf` devuelve filas (para ALTER TABLE, que no admite IF NOT EXISTS). */
+export type Statement = string | { sql: string; skipIf: string };
+
 export interface Migration {
   version: number;
   name: string;
-  statements: string[];
+  statements: Statement[];
 }
 
 // shortcut: migraciones sin transacción (el pool de tauri-plugin-sql puede repartir BEGIN/COMMIT
@@ -16,7 +19,10 @@ export async function migrate(db: Db, migrations: Migration[]): Promise<number> 
   let applied = 0;
   for (const m of [...migrations].sort((a, b) => a.version - b.version)) {
     if (done.has(m.version)) continue;
-    for (const sql of m.statements) await db.execute(sql);
+    for (const st of m.statements) {
+      if (typeof st === "string") await db.execute(st);
+      else if ((await db.select(st.skipIf)).length === 0) await db.execute(st.sql);
+    }
     await db.execute("INSERT INTO _migrations (version, name) VALUES (?, ?)", [m.version, m.name]);
     applied++;
   }

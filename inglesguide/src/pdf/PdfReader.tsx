@@ -1,15 +1,21 @@
 import "./pdf.css";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, TriangleAlert, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, NotebookPen, TriangleAlert, ZoomIn, ZoomOut } from "lucide-react";
+import { NotesPanel } from "../notes/NotesPanel";
+import { noteKeyFor } from "../notes/notesRepo";
+import { useNotesPanel } from "../notes/useNotesPanel";
 import { useNav } from "../nav/navStore";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { RenderTask } from "pdfjs-dist";
 import { getDb } from "../db";
 import { MissingFile } from "../library/MissingFile";
+import { RemovedResource } from "../library/RemovedResource";
 import { markIfMissing } from "../library/libraryActions";
 import { getMedia, setProgress, type MediaItem } from "../library/libraryRepo";
 import { startPage } from "./startPage";
 import { usePdfDocument } from "./usePdfDocument";
+import { AnnotationLayer } from "./AnnotationLayer";
+import { AnnotationToolbar, useAnnotationTools } from "./useAnnotationTools";
 
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3;
@@ -17,9 +23,13 @@ const ZOOM_STEP = 0.1;
 
 export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | number }) {
   const [item, setItem] = useState<MediaItem | null | undefined>(undefined);
-  const { doc, error } = usePdfDocument(item && !item.is_missing ? convertFileSrc(item.path) : null);
+  const { doc, error } = usePdfDocument(item && !item.is_missing && !item.removed ? convertFileSrc(item.path) : null);
   const [current, setCurrent] = useState(1);
   const [zoom, setZoom] = useState(1);
+  const [pageSize, setPageSize] = useState<{ w: number; h: number } | null>(null);
+  // El componente se monta de nuevo por cada PDF (key=mediaId), así que la pila de deshacer es por documento.
+  const tools = useAnnotationTools();
+  const notes = useNotesPanel();
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderTask = useRef<RenderTask | null>(null);
 
@@ -53,6 +63,7 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
       el.height = viewport.height;
       el.style.width = `${viewport.width / ratio}px`;
       el.style.height = `${viewport.height / ratio}px`;
+      setPageSize({ w: viewport.width / ratio, h: viewport.height / ratio });
       renderTask.current?.cancel();
       const task = p.render({ canvas: el, viewport });
       renderTask.current = task;
@@ -88,6 +99,7 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
 
   if (item === undefined) return <Loading />;
   if (item === null) return <Gone mediaId={mediaId} />;
+  if (item.removed) return <section className="page narrow"><RemovedResource item={item} /></section>;
   if (item.is_missing) return <section className="page narrow"><MissingFile item={item} onRelocated={load} /></section>;
 
   return (
@@ -110,6 +122,7 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
             <ChevronRight aria-hidden />
           </button>
         </div>
+        <AnnotationToolbar tools={tools} />
         <div className="reader-zoom">
           <button className="btn icon ghost" onClick={() => setZoom((z) => Math.max(ZOOM_MIN, +(z - ZOOM_STEP).toFixed(1)))} disabled={zoom <= ZOOM_MIN} aria-label="Alejar">
             <ZoomOut aria-hidden />
@@ -119,10 +132,14 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
             <ZoomIn aria-hidden />
           </button>
         </div>
+        <button className="btn ghost" aria-pressed={notes.open} title="Notas (Ctrl+.)" onClick={() => notes.setOpen(!notes.open)}>
+          <NotebookPen aria-hidden /> Notas
+        </button>
         <div className="reader-progress progress" aria-hidden>
           <i style={{ width: total ? `${(current / total) * 100}%` : 0 }} />
         </div>
       </div>
+      <div className="reader-body">
       {error ? (
         <div className="page narrow">
           <div className="notice error" role="alert">
@@ -134,9 +151,31 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
       ) : (
         <div className="pdf-page">
           {!doc && <LoaderCircle className="spin pdf-loading" aria-label="Cargando PDF" />}
-          <canvas ref={canvas} />
+          <div className="pdf-sheet">
+            <canvas ref={canvas} />
+            {doc && pageSize && (
+              <AnnotationLayer
+                mediaId={mediaId}
+                page={current}
+                size={pageSize}
+                tool={tools.tool}
+                color={tools.color}
+                hideAnswers={tools.hideAnswers}
+                undo={tools.undo}
+              />
+            )}
+          </div>
         </div>
       )}
+      {notes.open && (
+        <NotesPanel
+          resourceKey={noteKeyFor(mediaId)}
+          resourceTitle={item.title}
+          source={{ now: () => ({ kind: "page", page: current }), jump: (s) => s.kind === "page" && go(s.page) }}
+          onClose={() => notes.setOpen(false)}
+        />
+      )}
+      </div>
     </section>
   );
 }

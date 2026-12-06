@@ -9,7 +9,7 @@
   display: flex; align-items: flex-end; gap: 0.6rem;
   min-height: 27rem; overflow-x: auto; overflow-y: hidden;
   /* La tabla del estante: el borde inferior marino sobre el que apoyan los libros. */
-  border-bottom: 10px solid var(--ink);
+  border-bottom: 10px solid var(--plank);
 }
 .spine {
   position: relative; flex: 1 0 5.5rem; max-width: 7.5rem; align-self: stretch;
@@ -65,7 +65,7 @@
 .cover h2 { font-size: var(--fs-2xl); font-weight: 900; line-height: 1.12; }
 .cover-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .cover-meta svg { width: 1rem; height: 1rem; color: var(--tone); }
-.tone-anki .cover-meta svg { color: #8a6800; }
+.tone-anki .cover-meta svg { color: var(--anki-text); }
 .cover-progress { margin-top: auto; display: grid; gap: 0.6rem; }
 .cover-progress p { color: var(--muted); font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
 .cover-progress b { color: var(--ink); font-size: 3.5rem; font-weight: 900; line-height: 1; letter-spacing: -0.03em; }

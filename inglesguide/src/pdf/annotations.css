@@ -1,0 +1,46 @@
+/* Capa de anotaciones: misma caja que el canvas de la página; todo en % de la página. */
+.ann-layer { position: absolute; inset: 0; --ann-ink: #1d4fd8; }
+.ann-layer.tool-text { cursor: text; }
+.ann-layer.tool-highlight { cursor: crosshair; }
+.ann-layer:not(.tool-read) .ann-hl { pointer-events: none; }
+
+.ann-hl { position: absolute; border-radius: var(--r-sm); mix-blend-mode: multiply; }
+.tool-read .ann-hl { cursor: grab; }
+.ann-hl.is-selected { outline: 2px solid var(--ann-ink); outline-offset: 1px; }
+.ann-hl.is-preview { opacity: 0.7; }
+.hl-yellow { background: rgb(255 214 0 / 0.42); }
+.hl-green { background: rgb(80 200 120 / 0.36); }
+.hl-pink { background: rgb(255 105 160 / 0.34); }
+.hl-blue { background: rgb(90 160 255 / 0.34); }
+
+/* Respuesta escrita: tinta azul bolígrafo para distinguirla de lo impreso. */
+.ann-text { position: absolute; display: flex; align-items: flex-start; translate: 0 -0.15em; }
+.ann-text textarea {
+  display: block; resize: none; overflow: hidden; min-width: 2ch; margin: 0; padding: 0 0.15em;
+  font: 600 calc(var(--page-h) * var(--text-size)) / 1.3 var(--font); color: var(--ann-ink);
+  background: transparent; border: 1px dashed transparent; border-radius: var(--r-sm); outline: none;
+  caret-color: var(--ann-ink);
+}
+/* Copia invisible del texto con la misma letra, para medir el ancho sin ajuste de línea. */
+.ann-mirror {
+  position: absolute; visibility: hidden; white-space: pre; pointer-events: none;
+  padding: 0 0.15em; font: 600 calc(var(--page-h) * var(--text-size)) / 1.3 var(--font);
+}
+.ann-text textarea:hover, .ann-text.is-selected textarea { border-color: color-mix(in srgb, var(--ann-ink) 45%, transparent); }
+.ann-text textarea:focus { border-color: var(--ann-ink); background: rgb(255 255 255 / 0.7); }
+.ann-grip {
+  position: absolute; left: -0.9rem; top: 0; width: 0.7rem; height: 100%; min-height: 1rem; cursor: grab;
+  border-radius: var(--r-sm); opacity: 0;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ann-ink) 60%, transparent) 1.2px, transparent 1.4px) 0 0 / 5px 5px;
+}
+.ann-text:hover .ann-grip, .ann-text.is-selected .ann-grip { opacity: 1; }
+
+/* Barra de herramientas */
+.ann-tools { display: flex; align-items: center; gap: 0.5rem; padding-left: 0.75rem; border-left: 1px solid var(--line); }
+.ann-modes { display: flex; gap: 0.15rem; }
+.ann-mode[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.ann-mode[aria-pressed="true"]:hover { background: var(--ink-2); }
+.ann-colors { display: flex; gap: 0.3rem; }
+.ann-swatch { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--line-strong); cursor: pointer; padding: 0; mix-blend-mode: normal; }
+.ann-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--ink); }
+@media (max-width: 1100px) { .ann-mode span { display: none; } }

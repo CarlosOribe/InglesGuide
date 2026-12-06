@@ -75,4 +75,32 @@ export const MIGRATIONS: Migration[] = [
       "CREATE INDEX IF NOT EXISTS idx_daily_entries_date ON daily_entries(date)",
     ],
   },
+  {
+    version: 2,
+    name: "fase2",
+    statements: [
+      // Sin ON DELETE CASCADE: las respuestas y notas sobreviven aunque el recurso desaparezca.
+      `CREATE TABLE IF NOT EXISTS pdf_annotations (
+        id INTEGER PRIMARY KEY,
+        media_id INTEGER NOT NULL,
+        page INTEGER NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('text','highlight')),
+        rects_json TEXT NOT NULL,
+        text TEXT,
+        color TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+      "CREATE INDEX IF NOT EXISTS pdf_annotations_page ON pdf_annotations(media_id, page)",
+      `CREATE TABLE IF NOT EXISTS study_notes (
+        key TEXT PRIMARY KEY,
+        body TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+      {
+        sql: "ALTER TABLE media_items ADD COLUMN removed INTEGER NOT NULL DEFAULT 0",
+        skipIf: "SELECT 1 FROM pragma_table_info('media_items') WHERE name = 'removed'",
+      },
+    ],
+  },
 ];

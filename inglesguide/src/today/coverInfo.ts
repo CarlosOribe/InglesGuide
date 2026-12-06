@@ -11,10 +11,12 @@ export interface CoverInfo {
   /** Texto del botón principal. */
   verb: string;
   missing: boolean;
+  /** Quitado de la biblioteca ("Quitar carpeta"): sus datos siguen, el archivo no se abre. */
+  removed: boolean;
   note: string | null;
 }
 
-const base: CoverInfo = { resource: null, progress: null, verb: "Empezar", missing: false, note: null };
+const base: CoverInfo = { resource: null, progress: null, verb: "Empezar", missing: false, removed: false, note: null };
 const GONE = "Este recurso ya no está en la biblioteca.";
 const toId = (s: string | null) => (s && /^\d+$/.test(s) ? Number(s) : null);
 
@@ -53,6 +55,7 @@ export async function coverInfo(db: Db, link: StudyLink | null): Promise<CoverIn
 
   const m = id === null ? null : await getMedia(db, id);
   if (!m) return { ...base, note: GONE };
+  if (m.removed) return { ...base, resource: m.title, removed: true, verb: "Ver en Biblioteca", note: "Quitado de la biblioteca: vuelve a agregar su carpeta." };
   if (m.is_missing) return { ...base, resource: m.title, missing: true, verb: "Relocalizar", note: "El archivo se movió o se borró del disco." };
   const progress = mediaProgress(m);
   const fixed = link.kind === "pdf" && link.anchor && /^p\d+$/.test(link.anchor) ? Number(link.anchor.slice(1)) : null;

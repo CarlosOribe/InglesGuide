@@ -1,11 +1,15 @@
 import "./player.css";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { ArrowLeft, Check, NotebookPen, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { NotesPanel } from "../notes/NotesPanel";
+import { noteKeyFor } from "../notes/notesRepo";
+import { useNotesPanel } from "../notes/useNotesPanel";
 import { useNav } from "../nav/navStore";
 import { TONES, toneOfMedia } from "../ui/activity";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { getDb } from "../db";
 import { MissingFile } from "../library/MissingFile";
+import { RemovedResource } from "../library/RemovedResource";
 import { markIfMissing } from "../library/libraryActions";
 import {
   collectionItems, collectionOf, getMedia, getSetting, listCollections, setProgress, setSetting,
@@ -29,7 +33,7 @@ async function queueFor(mediaId?: number, collectionId?: number): Promise<{ item
   return { items: item ? [item] : [], start: 0, collectionId: null };
 }
 
-export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collectionId?: number }) {
+export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; collectionId?: number; at?: number }) {
   const current = usePlayer((s) => s.queue[s.index] as MediaItem | undefined);
   const hasPrev = usePlayer((s) => s.index > 0);
   const hasNext = usePlayer((s) => s.index < s.queue.length - 1);
@@ -38,10 +42,13 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
   const [selected, setSelected] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [missing, setMissing] = useState<MediaItem | null>(null);
+  // Tiempo pedido al abrir (p. ej. desde una marca [MM:SS]); se usa una sola vez, para el ítem pedido.
+  const startAt = useRef<{ id?: number; t?: number }>({ id: mediaId, t: at });
   const media = useRef<HTMLMediaElement | null>(null);
   const playOnLoad = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
+  const notes = useNotesPanel();
 
   async function loadQueue(mId?: number, cId?: number) {
     const q = await queueFor(mId, cId);
@@ -59,7 +66,7 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
   useEffect(() => {
     setError("");
     setMissing(null);
-    if (current) getMedia(getDb(), current.id).then((m) => m?.is_missing && setMissing(m));
+    if (current) getMedia(getDb(), current.id).then((m) => m?.is_missing && !m.removed && setMissing(m));
   }, [current?.id]);
 
   const save = () => {
@@ -77,7 +84,11 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
     if (!el || !current) return;
     setDuration(Number.isFinite(el.duration) ? el.duration : 0);
     const fresh = await getMedia(getDb(), current.id);
-    if (fresh && fresh.status !== "done" && fresh.last_position < el.duration - 1) el.currentTime = fresh.last_position;
+    const req = startAt.current;
+    if (req.t !== undefined && req.id === current.id) {
+      el.currentTime = req.t;
+      startAt.current = {};
+    } else if (fresh && fresh.status !== "done" && fresh.last_position < el.duration - 1) el.currentTime = fresh.last_position;
     if (playOnLoad.current) {
       playOnLoad.current = false;
       el.play().catch(() => {});
@@ -127,7 +138,8 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
   const list = collections.find((c) => c.id === selected);
 
   return (
-    <section className={`player page tone-${tone}`} aria-label="Reproductor">
+    <section className={`player page tone-${tone}${notes.open && current ? " with-notes" : ""}`} aria-label="Reproductor">
+      <div className="player-main">
       <div className="player-top">
         <button className="btn ghost" onClick={() => useNav.getState().back()}>
           <ArrowLeft aria-hidden /> Volver
@@ -143,6 +155,11 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
             ))}
           </select>
         </label>
+        {current && (
+          <button className="btn ghost" aria-pressed={notes.open} title="Notas (Ctrl+.)" onClick={() => notes.setOpen(!notes.open)}>
+            <NotebookPen aria-hidden /> Notas
+          </button>
+        )}
       </div>
 
       {!current ? (
@@ -164,7 +181,9 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
             </div>
             <MediaClock duration={duration} />
           </header>
-          {missing ? (
+          {current.removed ? (
+            <RemovedResource item={current} />
+          ) : missing ? (
             <MissingFile item={missing} onRelocated={() => loadQueue(missing.id, selected ?? undefined)} />
           ) : current.kind === "video_local" ? (
             <video key={current.id} {...common} controls className="video" />
@@ -203,6 +222,21 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
       )}
 
       <PlayerQueue />
+      </div>
+      {notes.open && current && (
+        // La nota sigue a la pista que suena: al cambiar de pista se guarda la saliente.
+        <NotesPanel
+          resourceKey={noteKeyFor(current.id)}
+          resourceTitle={current.title}
+          source={{
+            now: () => ({ kind: "time", seconds: media.current?.currentTime ?? usePlayer.getState().activeMediaTimeSec }),
+            jump: (s) => {
+              if (s.kind === "time" && media.current) media.current.currentTime = s.seconds;
+            },
+          }}
+          onClose={() => notes.setOpen(false)}
+        />
+      )}
     </section>
   );
 }

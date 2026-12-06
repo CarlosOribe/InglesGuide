@@ -11,6 +11,8 @@ import type { ScannedFile } from "../lib/tauriCommands";
 import { localDate } from "../routine/dates";
 import { createTemplate, entriesFor, materializeDay, setCompleted } from "../routine/routineRepo";
 import { recordSession } from "../timer/sessionsRepo";
+import { createAnnotation } from "../pdf/annotationsRepo";
+import { noteKeyFor, saveNote } from "../notes/notesRepo";
 import { useNav, type View } from "../nav/navStore";
 import pdfUrl from "./demo/sample.pdf?url";
 import mp3Url from "./demo/sample.mp3?url";
@@ -79,6 +81,17 @@ async function seed(db: Db) {
   await setProgress(db, id("English Grammar in Use"), 29, 120);
   await setProgress(db, id("Oxford Word Skills Intermediate"), 64, 200);
   for (const n of [1, 2, 3]) await setProgress(db, id(`ep${n}`), 360, 360);
+  // Fase 2: respuestas escritas y un resaltado en la página 1 del libro, y notas con marcas.
+  const grammar = id("English Grammar in Use");
+  const answer = (x: number, y: number, text: string) =>
+    createAnnotation(db, { media_id: grammar, page: 1, kind: "text", rects: [[x, y, 0.2, 0.019]], text, color: "ink" });
+  await answer(0.143, 0.257, "has been raining");
+  await answer(0.137, 0.291, "have been studying");
+  await answer(0.27, 0.325, "has been working");
+  await createAnnotation(db, { media_id: grammar, page: 1, kind: "highlight", rects: [[0.1, 0.228, 0.5, 0.022]], text: null, color: "yellow" });
+  await saveNote(db, noteKeyFor(id("ep4")), "Tema: inventos que cambiaron el mundo\n[01:10] come up with = idear, ocurrírsele algo\n[03:14] it dawned on me = me di cuenta de pronto\nRepasar la pronunciación de «thorough».");
+  await saveNote(db, noteKeyFor(grammar), "Unit 14 — present perfect continuous\n[p. 1] ejercicio 14.1: acción que empezó en el pasado y sigue.");
+  await saveNote(db, "general", "Palabras para Anki: come up with, thorough, dawn on.");
   await setProgress(db, id("ep4"), 194, 362);
   for (const n of [1, 2]) await setProgress(db, id(`Friends S01E0${n}`), 1320, 1320);
   await db.execute("UPDATE media_items SET is_missing = 1 WHERE title = 'The Canterville Ghost'");

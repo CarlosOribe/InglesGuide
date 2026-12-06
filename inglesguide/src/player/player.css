@@ -16,7 +16,7 @@
 .queue-wrap { margin-top: 2.25rem; }
 .queue {
   list-style: none; margin: 0; padding: 1.25rem 0.25rem 0; display: flex; align-items: flex-end; gap: 0.35rem;
-  min-height: 12rem; overflow-x: auto; border-bottom: 6px solid var(--ink);
+  min-height: 12rem; overflow-x: auto; border-bottom: 6px solid var(--plank);
 }
 .ep { flex: 0 0 3.25rem; align-self: stretch; display: flex; }
 .ep:nth-child(3n + 2) { margin-top: 0.9rem; }
@@ -51,3 +51,10 @@
 .scrubber::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--tone); }
 .scrubber::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--tone); }
 .scrubber:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.player.with-notes { max-width: 96rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem; align-items: start; }
+.player.with-notes .notes-panel { position: sticky; top: 4.75rem; height: calc(100vh - 6rem); border: 1px solid var(--line); border-radius: var(--r-md); }
+.player-top .btn[aria-pressed="true"], .reader-bar .btn[aria-pressed="true"]:not(.ann-mode):not(.icon) { background: var(--shelf-2); }
+@media (max-width: 1100px) {
+  .player.with-notes { grid-template-columns: 1fr; }
+  .player.with-notes .notes-panel { position: static; width: auto; height: 28rem; }
+}
