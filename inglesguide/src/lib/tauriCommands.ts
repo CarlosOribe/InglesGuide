@@ -14,3 +14,5 @@ export const allowAssetPath = (path: string, isDir: boolean) => invoke<void>("al
 export const openAnki = (deck: string | null) => invoke<void>("open_anki", { deck });
 /** Mazos de Anki vía AnkiConnect; vacío si Anki está cerrado o sin el complemento. */
 export const ankiDecks = () => invoke<string[]>("anki_decks");
+/** Texto del subtítulo en inglés de un recurso (junto al archivo, o en caché si es un enlace), o null. */
+export const findSubtitles = (mediaPath: string) => invoke<string | null>("find_subtitles", { mediaPath });

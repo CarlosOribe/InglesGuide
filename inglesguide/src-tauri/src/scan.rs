@@ -89,6 +89,13 @@ mod tests {
     }
 
     #[test]
+    fn ignora_subtitulos_y_descargas_a_medias() {
+        for name in ["x.vtt", "x.srt", "x.mp4.part", "x.ytdl", "x.f137.mp4.part"] {
+            assert_eq!(kind_for(Path::new(name)), None, "{name}");
+        }
+    }
+
+    #[test]
     fn indexa_extensiones_sin_importar_mayusculas() {
         let d = tempfile::tempdir().unwrap();
         for n in ["a.pdf", "CAP1.PDF", "b.Mp3", "c.mkv", "notas.txt"] {

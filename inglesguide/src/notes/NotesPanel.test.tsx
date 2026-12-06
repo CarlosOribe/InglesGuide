@@ -122,3 +122,19 @@ test("si guardar falla lo avisa y reintenta", async () => {
   await waitFor(async () => expect(await getNote(db, "media:1")).toBe("importante"), { timeout: 5000 });
   expect(screen.getByRole("status")).toHaveTextContent("Guardado");
 }, 8000);
+
+test("insertRequest agrega la frase al final si no se tocó la nota, y luego en el cursor", async () => {
+  await saveNote(db, "media:1", "línea 1");
+  const onInserted = vi.fn();
+  const withReq = (text: string, nonce: number) => (
+    <NotesPanel resourceKey="media:1" resourceTitle="ep4" source={source()} onClose={() => {}} insertRequest={{ text, nonce }} onInserted={onInserted} />
+  );
+  const { rerender } = render(withReq("[01:05] hello", 1));
+  await waitFor(() => expect(editor()).toHaveValue("línea 1\n[01:05] hello "));
+  expect(onInserted).toHaveBeenCalledTimes(1);
+  editor().focus();
+  editor().setSelectionRange(0, 0);
+  rerender(withReq("[00:01] hi", 2));
+  await waitFor(() => expect(editor()).toHaveValue("[00:01] hi línea 1\n[01:05] hello "));
+  await waitFor(async () => expect(await getNote(db, "media:1")).toBe("[00:01] hi línea 1\n[01:05] hello "), { timeout: 2000 });
+});

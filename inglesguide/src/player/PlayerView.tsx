@@ -1,7 +1,9 @@
 import "./player.css";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, NotebookPen, SkipBack, SkipForward } from "lucide-react";
-import { NotesPanel } from "../notes/NotesPanel";
+import { ArrowLeft, Captions, CaptionsOff, Check, NotebookPen, SkipBack, SkipForward } from "lucide-react";
+import { NotesPanel, type InsertRequest } from "../notes/NotesPanel";
+import { formatStamp } from "../notes/stamps";
+import { findSubtitles } from "../lib/tauriCommands";
 import { noteKeyFor } from "../notes/notesRepo";
 import { useNotesPanel } from "../notes/useNotesPanel";
 import { useNav } from "../nav/navStore";
@@ -22,6 +24,10 @@ import { loopTarget, mark, NO_LOOP, type Loop } from "./loop";
 import { PlayerBar, SEEK_STEP } from "./PlayerBar";
 import { playerAction } from "./shortcuts";
 import { stepSpeed } from "./speed";
+import { cueAt, parseSubtitles, type Cue } from "./subtitles";
+import { SubLine, Transcript, type CueActions } from "./Transcript";
+
+const SUBS_VISIBLE_KEY = "subs_visible";
 
 const SAVE_EVERY_MS = 15_000;
 const AUTO_ADVANCE_KEY = "player_auto_advance";
@@ -64,6 +70,11 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
   const [rate, setRateState] = useState(1);
   const rateRef = useRef(1);
   const videoWrap = useRef<HTMLDivElement>(null);
+  const [cues, setCues] = useState<Cue[]>([]);
+  const cuesRef = useRef<Cue[]>([]);
+  const [subsVisible, setSubsVisible] = useState(true);
+  const [sideTab, setSideTab] = useState<"transcript" | "notes">("transcript");
+  const [insertReq, setInsertReq] = useState<InsertRequest | null>(null);
 
   async function loadQueue(mId?: number, cId?: number) {
     const q = await queueFor(mId, cId);
@@ -76,6 +87,56 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
     listCollections(getDb()).then((cs) => setCollections(cs.filter((c) => !isPdfShelf(c))));
     getSetting(getDb(), AUTO_ADVANCE_KEY, true).then((v) => usePlayer.getState().setAutoAdvance(v));
   }, [mediaId, collectionId]);
+
+  useEffect(() => {
+    getSetting(getDb(), SUBS_VISIBLE_KEY, true).then(setSubsVisible);
+  }, []);
+
+  // Subtítulos del ítem actual (solo se leen; sin archivo no hay nada que mostrar).
+  useEffect(() => {
+    cuesRef.current = [];
+    setCues([]);
+    if (!current || current.removed) return;
+    let live = true;
+    findSubtitles(current.path)
+      .then((t) => {
+        if (!live) return;
+        cuesRef.current = t ? parseSubtitles(t) : [];
+        setCues(cuesRef.current);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [current?.id]);
+
+  useEffect(() => {
+    if (notes.open) setSideTab("notes");
+  }, [notes.open]);
+
+  function toggleSubs() {
+    setSubsVisible((v) => {
+      setSetting(getDb(), SUBS_VISIBLE_KEY, !v).catch(console.error);
+      return !v;
+    });
+  }
+
+  // Solo usan refs y setters: CueList no se re-renderiza cuando cambian de identidad.
+  const cueActions: CueActions = {
+    onJump: (i) => engine.current?.seek(cuesRef.current[i].start),
+    onRepeat: (i) => {
+      const c = cuesRef.current[i];
+      setLoop({ a: c.start, b: c.end });
+      engine.current?.seek(c.start);
+      engine.current?.play();
+    },
+    onToNotes: (i) => {
+      const c = cuesRef.current[i];
+      notes.setOpen(true);
+      setSideTab("notes");
+      setInsertReq({ text: `${formatStamp({ kind: "time", seconds: c.start })} ${c.text}`, nonce: Date.now() });
+    },
+  };
 
   // Datos frescos del ítem actual (posición guardada, si falta en disco).
   useEffect(() => {
@@ -132,8 +193,16 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
         case "faster":
           changeRate(stepSpeed(rateRef.current, action === "slower" ? -1 : 1, eng.rates()));
           break;
-        default:
-          return; // repeatLine y toggleSubs: los maneja la parte de subtítulos
+        case "repeatLine": {
+          const i = cueAt(cuesRef.current, eng.time());
+          if (i < 0) return;
+          cueActions.onRepeat(i);
+          break;
+        }
+        case "toggleSubs":
+          if (!cuesRef.current.length) return;
+          toggleSubs();
+          break;
       }
       e.preventDefault();
     };
@@ -204,10 +273,12 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
   };
 
   const tone = current ? toneOfMedia(current.kind) : "audio";
+  const side = cues.length > 0 || notes.open;
+  const showNotes = notes.open && (cues.length === 0 || sideTab === "notes");
   const list = collections.find((c) => c.id === selected);
 
   return (
-    <section className={`player page tone-${tone}${notes.open && current ? " with-notes" : ""}`} aria-label="Reproductor">
+    <section className={`player page tone-${tone}${side && current ? " with-notes" : ""}`} aria-label="Reproductor">
       <div className="player-main">
       <div className="player-top">
         <button className="btn ghost" onClick={() => useNav.getState().back()}>
@@ -263,6 +334,7 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
               ) : (
                 <audio key={current.id} {...common} />
               )}
+              {cues.length > 0 && subsVisible && <SubLine cues={cues} actions={cueActions} />}
               <PlayerBar
                 engineRef={engine}
                 duration={duration}
@@ -273,6 +345,13 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
                 onRate={changeRate}
                 onClearLoop={() => setLoop(NO_LOOP)}
                 onFullscreen={current.kind === "video_local" ? () => videoWrap.current?.requestFullscreen?.().catch(() => {}) : undefined}
+                extra={
+                  cues.length > 0 && (
+                    <button className="btn ghost" aria-pressed={!subsVisible} onClick={toggleSubs} title="Mostrar u ocultar subtítulos (S)">
+                      {subsVisible ? <CaptionsOff aria-hidden /> : <Captions aria-hidden />} {subsVisible ? "Ocultar subtítulos" : "Mostrar subtítulos"}
+                    </button>
+                  )
+                }
               />
             </>
           )}
@@ -297,19 +376,37 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
 
       <PlayerQueue />
       </div>
-      {notes.open && current && (
-        // La nota sigue a la pista que suena: al cambiar de pista se guarda la saliente.
-        <NotesPanel
-          resourceKey={noteKeyFor(current.id)}
-          resourceTitle={current.title}
-          source={{
-            now: () => ({ kind: "time", seconds: media.current?.currentTime ?? usePlayer.getState().activeMediaTimeSec }),
-            jump: (s) => {
-              if (s.kind === "time" && media.current) media.current.currentTime = s.seconds;
-            },
-          }}
-          onClose={() => notes.setOpen(false)}
-        />
+      {side && current && (
+        <div className="player-side">
+          {cues.length > 0 && notes.open && (
+            <div className="notes-tabs side-tabs" role="tablist" aria-label="Panel lateral">
+              <button role="tab" aria-selected={!showNotes} onClick={() => setSideTab("transcript")}>
+                Transcripción
+              </button>
+              <button role="tab" aria-selected={showNotes} onClick={() => setSideTab("notes")}>
+                Notas
+              </button>
+            </div>
+          )}
+          {showNotes ? (
+            // La nota sigue a la pista que suena: al cambiar de pista se guarda la saliente.
+            <NotesPanel
+              resourceKey={noteKeyFor(current.id)}
+              resourceTitle={current.title}
+              source={{
+                now: () => ({ kind: "time", seconds: engine.current?.time() ?? usePlayer.getState().activeMediaTimeSec }),
+                jump: (s) => {
+                  if (s.kind === "time") engine.current?.seek(s.seconds);
+                },
+              }}
+              onClose={() => notes.setOpen(false)}
+              insertRequest={insertReq}
+              onInserted={() => setInsertReq(null)}
+            />
+          ) : (
+            <Transcript cues={cues} hidden={!subsVisible} actions={cueActions} />
+          )}
+        </div>
       )}
     </section>
   );
