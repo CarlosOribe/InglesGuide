@@ -1,0 +1,148 @@
+import type { Db } from "../db/db";
+import type { ScannedFile } from "../lib/tauriCommands";
+
+export type MediaKind = "pdf" | "video_local" | "audio_local" | "youtube";
+
+export interface MediaItem {
+  id: number;
+  kind: MediaKind;
+  title: string;
+  path: string;
+  folder: string | null;
+  last_position: number;
+  total_units: number | null;
+  status: "new" | "in_progress" | "done";
+  is_missing: 0 | 1;
+}
+
+export interface Collection {
+  id: number;
+  name: string;
+  kind: "folder" | "manual";
+  description: string | null;
+}
+
+const BATCH = 50;
+const AV = "('video_local','audio_local')";
+
+export const naturalCompare = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }).compare;
+
+const chunks = <T>(xs: T[]): T[][] => Array.from({ length: Math.ceil(xs.length / BATCH) }, (_, i) => xs.slice(i * BATCH, (i + 1) * BATCH));
+const placeholders = (n: number, cols: number) => Array.from({ length: n }, () => `(${Array(cols).fill("?").join(",")})`).join(",");
+const dirname = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
+const basename = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+const stripExt = (name: string) => (name.lastIndexOf(".") > 0 ? name.slice(0, name.lastIndexOf(".")) : name);
+const likePrefix = (folder: string) => folder.replace(/[\\%_]/g, (c) => "\\" + c) + "/%";
+
+export async function importScan(db: Db, files: ScannedFile[]): Promise<void> {
+  for (const batch of chunks(files)) {
+    await db.execute(
+      `INSERT INTO media_items (kind, title, path, folder) VALUES ${placeholders(batch.length, 4)}
+       ON CONFLICT(path) DO UPDATE SET is_missing = 0`,
+      batch.flatMap((f) => [f.kind, stripExt(f.name), f.path, f.folder]),
+    );
+  }
+}
+
+export async function rebuildFolderCollections(db: Db): Promise<void> {
+  const items = await db.select<MediaItem>(`SELECT * FROM media_items WHERE kind IN ${AV} AND folder IS NOT NULL`);
+  const byFolder = new Map<string, MediaItem[]>();
+  for (const m of items) byFolder.set(m.folder!, [...(byFolder.get(m.folder!) ?? []), m]);
+
+  for (const [folder, list] of byFolder) {
+    await db.execute("INSERT INTO collections (name, kind, description) VALUES (?, 'folder', ?) ON CONFLICT(kind, description) DO NOTHING", [
+      basename(folder),
+      folder,
+    ]);
+    const [{ id }] = await db.select<{ id: number }>("SELECT id FROM collections WHERE kind = 'folder' AND description = ?", [folder]);
+    await db.execute("DELETE FROM collection_items WHERE collection_id = ?", [id]);
+    const sorted = [...list].sort((a, b) => naturalCompare(basename(a.path), basename(b.path)));
+    for (const [n, batch] of chunks(sorted).entries()) {
+      await db.execute(
+        `INSERT INTO collection_items (collection_id, media_id, position) VALUES ${placeholders(batch.length, 3)}`,
+        batch.flatMap((m, i) => [id, m.id, n * BATCH + i]),
+      );
+    }
+  }
+  await db.execute(
+    `DELETE FROM collections WHERE kind = 'folder' AND NOT EXISTS
+       (SELECT 1 FROM media_items m WHERE m.folder = collections.description AND m.kind IN ${AV})`,
+  );
+}
+
+export async function listMedia(db: Db, f: { kind?: MediaKind | "av"; q?: string } = {}): Promise<MediaItem[]> {
+  const where: string[] = [];
+  const params: unknown[] = [];
+  if (f.kind === "av") where.push(`kind IN ${AV}`);
+  else if (f.kind) {
+    where.push("kind = ?");
+    params.push(f.kind);
+  }
+  if (f.q?.trim()) {
+    const like = "%" + f.q.trim().replace(/[\\%_]/g, (c) => "\\" + c) + "%";
+    where.push("(title LIKE ? ESCAPE '\\' OR path LIKE ? ESCAPE '\\')");
+    params.push(like, like);
+  }
+  const rows = await db.select<MediaItem>(`SELECT * FROM media_items ${where.length ? "WHERE " + where.join(" AND ") : ""}`, params);
+  return rows.sort((a, b) => naturalCompare(a.title, b.title));
+}
+
+export async function listCollections(db: Db): Promise<Collection[]> {
+  const rows = await db.select<Collection>("SELECT * FROM collections");
+  return rows.sort((a, b) => naturalCompare(a.name, b.name));
+}
+
+export function collectionItems(db: Db, collectionId: number): Promise<MediaItem[]> {
+  return db.select<MediaItem>(
+    "SELECT m.* FROM collection_items ci JOIN media_items m ON m.id = ci.media_id WHERE ci.collection_id = ? ORDER BY ci.position",
+    [collectionId],
+  );
+}
+
+export async function getMedia(db: Db, id: number): Promise<MediaItem | null> {
+  return (await db.select<MediaItem>("SELECT * FROM media_items WHERE id = ?", [id]))[0] ?? null;
+}
+
+export async function refreshMissing(db: Db, exists: (paths: string[]) => Promise<boolean[]>): Promise<void> {
+  const rows = await db.select<{ id: number; path: string }>("SELECT id, path FROM media_items WHERE kind != 'youtube'");
+  const flags = await exists(rows.map((r) => r.path));
+  const missing = rows.filter((_, i) => !flags[i]).map((r) => r.id);
+  await db.execute("UPDATE media_items SET is_missing = 0 WHERE kind != 'youtube'");
+  for (const batch of chunks(missing)) {
+    await db.execute(`UPDATE media_items SET is_missing = 1 WHERE id IN (${batch.map(() => "?").join(",")})`, batch);
+  }
+}
+
+export async function relocate(db: Db, id: number, newPath: string): Promise<void> {
+  await db.execute("UPDATE media_items SET path = ?, folder = ?, is_missing = 0 WHERE id = ?", [newPath, dirname(newPath), id]);
+}
+
+export async function removeFolder(db: Db, folder: string): Promise<void> {
+  await db.execute("DELETE FROM media_items WHERE path LIKE ? ESCAPE '\\'", [likePrefix(folder)]);
+  await db.execute("DELETE FROM collections WHERE kind = 'folder' AND (description = ? OR description LIKE ? ESCAPE '\\')", [
+    folder,
+    likePrefix(folder),
+  ]);
+}
+
+export async function setProgress(db: Db, id: number, lastPosition: number, totalUnits?: number): Promise<void> {
+  await db.execute(
+    `UPDATE media_items SET last_position = ?, total_units = COALESCE(?, total_units),
+       status = CASE WHEN COALESCE(?, total_units) > 0 AND ? >= COALESCE(?, total_units) THEN 'done'
+                     WHEN ? > 0 THEN 'in_progress' ELSE status END
+     WHERE id = ?`,
+    [lastPosition, totalUnits ?? null, totalUnits ?? null, lastPosition, totalUnits ?? null, lastPosition, id],
+  );
+}
+
+export async function getSetting<T>(db: Db, key: string, fallback: T): Promise<T> {
+  const [row] = await db.select<{ value: string }>("SELECT value FROM app_settings WHERE key = ?", [key]);
+  return row ? (JSON.parse(row.value) as T) : fallback;
+}
+
+export async function setSetting(db: Db, key: string, value: unknown): Promise<void> {
+  await db.execute("INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [
+    key,
+    JSON.stringify(value),
+  ]);
+}
