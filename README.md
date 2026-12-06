@@ -5,11 +5,4 @@ App de escritorio para estudiar inglés todos los días: rutina semanal, PDFs co
 - **La app:** [`inglesguide/`](inglesguide/). Requisitos e instrucciones para instalarla y abrirla en [`inglesguide/README.md`](inglesguide/README.md).
 - **Diseño y planes de cada fase:** [`docs/superpowers/`](docs/superpowers/).
 
-Probada en Linux (Arch). Para abrirla:
-
-```bash
-git clone <este repositorio>
-cd InglesGuide/inglesguide
-pnpm install
-pnpm tauri dev
-```
+Probada en Linux (Arch). **Para instalarla, sigue [`INSTALACION.md`](INSTALACION.md)**: tiene las dependencias de Arch, Ubuntu/Debian y Fedora, cómo compilarla y cómo abrirla. Si le pides a un asistente de IA que la instale, dale ese archivo.
