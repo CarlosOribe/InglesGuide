@@ -51,7 +51,7 @@
 .box-spines i { flex: 0 0 1rem; height: 100%; background: var(--tone); border-radius: 2px 2px 0 0; }
 .box-spines i:nth-child(3n + 2) { height: 86%; }
 .box-spines i:nth-child(4n + 3) { height: 93%; }
-.box-spines i.is-done { filter: saturate(0.25) brightness(1.2); }
+.box-spines i.is-done { filter: saturate(0.25) brightness(1.04); }
 .box-name { font-size: var(--fs-lg); font-weight: 800; }
 .box-meta { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 

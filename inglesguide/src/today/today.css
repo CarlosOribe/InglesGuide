@@ -47,7 +47,7 @@
 .spine-check:has(input:checked) { background: var(--on-tone); color: var(--tone); border-color: var(--on-tone); opacity: 1; }
 .spine-check:has(input:checked) svg { opacity: 1; }
 /* Una tarea hecha vuelve al estante atenuada. */
-.spine.is-done { filter: saturate(0.25) brightness(1.18); }
+.spine.is-done { filter: saturate(0.25) brightness(1.04); }
 
 /* ---------- Tapa (la tarea sacada del estante) ---------- */
 .shelf-slot { flex: 0 0 auto; align-self: stretch; display: flex; padding-bottom: 0.4rem; }
@@ -75,7 +75,7 @@
 .cover-progress + .cover-note { margin-top: 0; }
 .cover-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.4rem; }
 .cover-body > :nth-child(3):is(.cover-actions) { margin-top: auto; }
-.cover.is-done .cover-band { filter: saturate(0.25) brightness(1.18); }
+.cover.is-done .cover-band { filter: saturate(0.25) brightness(1.04); }
 .cover-time { font-size: var(--fs-sm); }
 .check { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; cursor: pointer; }
 .check input { width: 1.15rem; height: 1.15rem; margin: 0; }

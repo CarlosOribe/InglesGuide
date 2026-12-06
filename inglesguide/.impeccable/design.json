@@ -1,0 +1,584 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T17:00:02+00:00",
+  "title": "Design System: InglesGuide",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Bookbinder Navy",
+        "canonical": "#16243b",
+        "tonalRamp": [
+          "#070b12",
+          "#0b121e",
+          "#0f1929",
+          "#132034",
+          "#5c6676",
+          "#969ca7",
+          "#cccfd4",
+          "#ecedef"
+        ]
+      },
+      "ink-2": {
+        "role": "primary",
+        "displayName": "Slate Navy",
+        "canonical": "#2b3a55",
+        "tonalRamp": [
+          "#0d111a",
+          "#161d2a",
+          "#1e293c",
+          "#26334b",
+          "#6b7588",
+          "#a0a6b2",
+          "#d0d4da",
+          "#eeeff1"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "#56617a",
+        "tonalRamp": [
+          "#1a1d25",
+          "#2b303d",
+          "#3c4455",
+          "#4c556b",
+          "#8990a2",
+          "#b3b8c3",
+          "#dadce2",
+          "#f1f2f4"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint Slate",
+        "canonical": "#8c95a8",
+        "tonalRamp": [
+          "#2a2d32",
+          "#464a54",
+          "#626876",
+          "#7b8394",
+          "#aeb5c2",
+          "#cbcfd8",
+          "#e6e8ec",
+          "#f6f7f8"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#4c4c4c",
+          "#808080",
+          "#b2b2b2",
+          "#e0e0e0",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "shelf": {
+        "role": "neutral",
+        "displayName": "Shelf Grey",
+        "canonical": "#f3f5f8",
+        "tonalRamp": [
+          "#494a4a",
+          "#7a7a7c",
+          "#aaacae",
+          "#d6d8da",
+          "#f7f8fa",
+          "#fafafc",
+          "#fcfdfd",
+          "#fefefe"
+        ]
+      },
+      "shelf-2": {
+        "role": "neutral",
+        "displayName": "Shelf Grey Deep",
+        "canonical": "#e9ecf2",
+        "tonalRamp": [
+          "#464749",
+          "#747679",
+          "#a3a5a9",
+          "#cdd0d5",
+          "#f0f2f6",
+          "#f5f6f9",
+          "#fafbfc",
+          "#fdfdfe"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#dfe3ea",
+        "tonalRamp": [
+          "#434446",
+          "#707275",
+          "#9c9fa4",
+          "#c4c8ce",
+          "#e9ebf0",
+          "#f1f2f6",
+          "#f8f9fa",
+          "#fcfdfd"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Rule Strong",
+        "canonical": "#c5cbd6",
+        "tonalRamp": [
+          "#3b3d40",
+          "#62666b",
+          "#8a8e96",
+          "#adb3bc",
+          "#d6dbe2",
+          "#e5e8ed",
+          "#f2f4f6",
+          "#fafbfc"
+        ]
+      },
+      "spine-pdf": {
+        "role": "secondary",
+        "displayName": "Reader Red",
+        "canonical": "#c33d28",
+        "tonalRamp": [
+          "#3a120c",
+          "#621e14",
+          "#882b1c",
+          "#ac3623",
+          "#d57768",
+          "#e4a89e",
+          "#f2d4d0",
+          "#faefee"
+        ]
+      },
+      "spine-pdf-tint": {
+        "role": "secondary",
+        "displayName": "Reader Red Tint",
+        "canonical": "#fbebe8",
+        "tonalRamp": [
+          "#4b4646",
+          "#7e7674",
+          "#b0a4a2",
+          "#ddcfcc",
+          "#fcf1ef",
+          "#fdf6f5",
+          "#fefbfa",
+          "#fffdfd"
+        ]
+      },
+      "spine-audio": {
+        "role": "secondary",
+        "displayName": "Listening Blue",
+        "canonical": "#2b62a3",
+        "tonalRamp": [
+          "#0d1d31",
+          "#163152",
+          "#1e4572",
+          "#26568f",
+          "#6b91bf",
+          "#a0b8d6",
+          "#d0dceb",
+          "#eef2f8"
+        ]
+      },
+      "spine-audio-tint": {
+        "role": "secondary",
+        "displayName": "Listening Blue Tint",
+        "canonical": "#e9f0f8",
+        "tonalRamp": [
+          "#46484a",
+          "#74787c",
+          "#a3a8ae",
+          "#cdd3da",
+          "#f0f4fa",
+          "#f5f8fc",
+          "#fafcfd",
+          "#fdfefe"
+        ]
+      },
+      "spine-video": {
+        "role": "secondary",
+        "displayName": "Screening Violet",
+        "canonical": "#6845a9",
+        "tonalRamp": [
+          "#1f1533",
+          "#342254",
+          "#493076",
+          "#5c3d95",
+          "#957dc3",
+          "#bbabd8",
+          "#ded6ec",
+          "#f3f0f8"
+        ]
+      },
+      "spine-video-tint": {
+        "role": "secondary",
+        "displayName": "Screening Violet Tint",
+        "canonical": "#f0ebf8",
+        "tonalRamp": [
+          "#48464a",
+          "#78767c",
+          "#a8a4ae",
+          "#d3cfda",
+          "#f4f1fa",
+          "#f8f6fc",
+          "#fcfbfd",
+          "#fefdfe"
+        ]
+      },
+      "spine-anki": {
+        "role": "secondary",
+        "displayName": "Flashcard Yellow",
+        "canonical": "#f0b400",
+        "tonalRamp": [
+          "#483600",
+          "#785a00",
+          "#a87e00",
+          "#d39e00",
+          "#f4ca4c",
+          "#f8dd8c",
+          "#fceec7",
+          "#fef9eb"
+        ]
+      },
+      "spine-anki-tint": {
+        "role": "secondary",
+        "displayName": "Flashcard Yellow Tint",
+        "canonical": "#fdf5dc",
+        "tonalRamp": [
+          "#4c4a42",
+          "#7e7a6e",
+          "#b1ac9a",
+          "#dfd8c2",
+          "#fef8e6",
+          "#fefaef",
+          "#fffdf7",
+          "#fffefc"
+        ]
+      },
+      "spine-anki-deep": {
+        "role": "secondary",
+        "displayName": "Deep Ochre",
+        "canonical": "#8a6800",
+        "tonalRamp": [
+          "#291f00",
+          "#453400",
+          "#614900",
+          "#795c00",
+          "#ad954c",
+          "#cabb8c",
+          "#e5dec7",
+          "#f6f3eb"
+        ]
+      },
+      "spine-libre": {
+        "role": "secondary",
+        "displayName": "Field Green",
+        "canonical": "#2c7a4a",
+        "tonalRamp": [
+          "#0d2516",
+          "#163d25",
+          "#1f5534",
+          "#276b41",
+          "#6ba280",
+          "#a0c3ae",
+          "#d1e2d7",
+          "#eef4f1"
+        ]
+      },
+      "spine-libre-tint": {
+        "role": "secondary",
+        "displayName": "Field Green Tint",
+        "canonical": "#e8f3ec",
+        "tonalRamp": [
+          "#464947",
+          "#747a76",
+          "#a2aaa5",
+          "#ccd6d0",
+          "#eff7f2",
+          "#f5faf6",
+          "#fafcfb",
+          "#fdfefd"
+        ]
+      },
+      "danger": {
+        "role": "error",
+        "displayName": "Signal Red",
+        "canonical": "#b3261e",
+        "tonalRamp": [
+          "#360b09",
+          "#5a130f",
+          "#7d1b15",
+          "#9e211a",
+          "#ca6762",
+          "#dd9d9a",
+          "#eecfce",
+          "#f9eeed"
+        ]
+      },
+      "danger-tint": {
+        "role": "error",
+        "displayName": "Signal Red Tint",
+        "canonical": "#fbeceb",
+        "tonalRamp": [
+          "#4b4746",
+          "#7e7676",
+          "#b0a5a4",
+          "#ddd0cf",
+          "#fcf2f1",
+          "#fdf6f6",
+          "#fefbfb",
+          "#fffdfd"
+        ]
+      },
+      "danger-line": {
+        "role": "error",
+        "displayName": "Signal Red Line",
+        "canonical": "#f0c9c6",
+        "tonalRamp": [
+          "#483c3b",
+          "#786463",
+          "#a88d8b",
+          "#d3b1ae",
+          "#f4d9d7",
+          "#f8e7e5",
+          "#fcf3f2",
+          "#fefbfa"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Cover progress number and media clock (3rem)."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "View titles."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Cover and player titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Mini-cover, box and reader titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, tabular figures."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Tabs, buttons, meta, section titles."
+      },
+      "spine-meta": {
+        "displayName": "Spine meta",
+        "purpose": "Time/label at the foot of a spine."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Routine editor, code, kbd."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-1",
+        "value": "0 1px 2px rgb(22 36 59 / 0.08), 0 2px 6px -2px rgb(22 36 59 / 0.1)",
+        "purpose": "Resting mini covers, boxes, scrubber thumb."
+      },
+      {
+        "name": "shadow-2",
+        "value": "0 2px 4px rgb(22 36 59 / 0.08), 0 14px 28px -12px rgb(22 36 59 / 0.28)",
+        "purpose": "Lifted: pulled-out cover, player cover, hovered cards, popover, PDF canvas."
+      },
+      {
+        "name": "spine-shading",
+        "value": "inset -6px 0 0 rgb(0 0 0 / 0.07), inset 1px 0 0 rgb(255 255 255 / 0.18)",
+        "purpose": "Bound-spine volume; spine-shaped objects only."
+      },
+      {
+        "name": "input-focus-ring",
+        "value": "0 0 0 3px rgb(22 36 59 / 0.12)",
+        "purpose": "Input focus."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All lifts and fills, 200–300ms."
+      },
+      {
+        "name": "pull-out",
+        "value": "260ms ease-out from translateY(14px) rotate(-1.2deg) opacity 0.4",
+        "purpose": "Cover leaving the shelf."
+      },
+      {
+        "name": "control",
+        "value": "150ms background/border, 120ms press translateY(1px)",
+        "purpose": "Buttons and inputs."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all durations 1ms",
+        "purpose": "prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "760px"
+      },
+      {
+        "name": "single-column",
+        "value": "1100px"
+      }
+    ],
+    "tones": {
+      "pdf": "BookOpen",
+      "audio": "Headphones",
+      "video": "Clapperboard",
+      "anki": "Layers",
+      "libre": "Feather"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single main action per view, e.g. the cover's Continuar leyendo.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Continuar leyendo</button>",
+      "css": ":host{--ink:#16243b;--ink-2:#2b3a55;--muted:#56617a;--faint:#8c95a8;--paper:#fff;--shelf:#f3f5f8;--shelf-2:#e9ecf2;--line:#dfe3ea;--line-strong:#c5cbd6;--r-sm:3px;--r-md:6px;--shadow-1:0 1px 2px rgb(22 36 59/.08),0 2px 6px -2px rgb(22 36 59/.1);--shadow-2:0 2px 4px rgb(22 36 59/.08),0 14px 28px -12px rgb(22 36 59/.28);--ease-out:cubic-bezier(.16,1,.3,1);font-family:Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tone-pdf{--tone:#c33d28;--on-tone:#fff;--tone-tint:#fbebe8} .ds-tone-audio{--tone:#2b62a3;--on-tone:#fff;--tone-tint:#e9f0f8} .ds-tone-video{--tone:#6845a9;--on-tone:#fff;--tone-tint:#f0ebf8} .ds-tone-anki{--tone:#f0b400;--on-tone:#16243b;--tone-tint:#fdf5dc} .ds-tone-libre{--tone:#2c7a4a;--on-tone:#fff;--tone-tint:#e8f3ec} .ds-btn{display:inline-flex;align-items:center;gap:.45rem;min-height:2.25rem;padding:0 .9rem;font:600 .9375rem/1 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--r-md);cursor:pointer;transition:background 150ms,border-color 150ms,transform 120ms} .ds-btn:hover{background:var(--shelf);border-color:var(--faint)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px} .ds-btn-primary{background:var(--ink);border-color:var(--ink);color:#fff} .ds-btn-primary:hover{background:var(--ink-2);border-color:var(--ink-2)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Default bordered button for every other action.",
+      "html": "<button class=\"ds-btn\">+ Agregar</button>",
+      "css": ":host{--ink:#16243b;--ink-2:#2b3a55;--muted:#56617a;--faint:#8c95a8;--paper:#fff;--shelf:#f3f5f8;--shelf-2:#e9ecf2;--line:#dfe3ea;--line-strong:#c5cbd6;--r-sm:3px;--r-md:6px;--shadow-1:0 1px 2px rgb(22 36 59/.08),0 2px 6px -2px rgb(22 36 59/.1);--shadow-2:0 2px 4px rgb(22 36 59/.08),0 14px 28px -12px rgb(22 36 59/.28);--ease-out:cubic-bezier(.16,1,.3,1);font-family:Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tone-pdf{--tone:#c33d28;--on-tone:#fff;--tone-tint:#fbebe8} .ds-tone-audio{--tone:#2b62a3;--on-tone:#fff;--tone-tint:#e9f0f8} .ds-tone-video{--tone:#6845a9;--on-tone:#fff;--tone-tint:#f0ebf8} .ds-tone-anki{--tone:#f0b400;--on-tone:#16243b;--tone-tint:#fdf5dc} .ds-tone-libre{--tone:#2c7a4a;--on-tone:#fff;--tone-tint:#e8f3ec} .ds-btn{display:inline-flex;align-items:center;gap:.45rem;min-height:2.25rem;padding:0 .9rem;font:600 .9375rem/1 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--r-md);cursor:pointer;transition:background 150ms,border-color 150ms,transform 120ms} .ds-btn:hover{background:var(--shelf);border-color:var(--faint)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px} "
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Borderless toolbar action (reader bar, player controls).",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Anterior</button>",
+      "css": ":host{--ink:#16243b;--ink-2:#2b3a55;--muted:#56617a;--faint:#8c95a8;--paper:#fff;--shelf:#f3f5f8;--shelf-2:#e9ecf2;--line:#dfe3ea;--line-strong:#c5cbd6;--r-sm:3px;--r-md:6px;--shadow-1:0 1px 2px rgb(22 36 59/.08),0 2px 6px -2px rgb(22 36 59/.1);--shadow-2:0 2px 4px rgb(22 36 59/.08),0 14px 28px -12px rgb(22 36 59/.28);--ease-out:cubic-bezier(.16,1,.3,1);font-family:Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tone-pdf{--tone:#c33d28;--on-tone:#fff;--tone-tint:#fbebe8} .ds-tone-audio{--tone:#2b62a3;--on-tone:#fff;--tone-tint:#e9f0f8} .ds-tone-video{--tone:#6845a9;--on-tone:#fff;--tone-tint:#f0ebf8} .ds-tone-anki{--tone:#f0b400;--on-tone:#16243b;--tone-tint:#fdf5dc} .ds-tone-libre{--tone:#2c7a4a;--on-tone:#fff;--tone-tint:#e8f3ec} .ds-btn{display:inline-flex;align-items:center;gap:.45rem;min-height:2.25rem;padding:0 .9rem;font:600 .9375rem/1 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--r-md);cursor:pointer;transition:background 150ms,border-color 150ms,transform 120ms} .ds-btn:hover{background:var(--shelf);border-color:var(--faint)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px} .ds-btn-ghost{background:transparent;border-color:transparent} .ds-btn-ghost:hover{background:var(--shelf);border-color:transparent}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Paper field with ink focus ring.",
+      "html": "<input class=\"ds-input\" placeholder=\"p. ej. repasar verbos\">",
+      "css": ":host{--ink:#16243b;--ink-2:#2b3a55;--muted:#56617a;--faint:#8c95a8;--paper:#fff;--shelf:#f3f5f8;--shelf-2:#e9ecf2;--line:#dfe3ea;--line-strong:#c5cbd6;--r-sm:3px;--r-md:6px;--shadow-1:0 1px 2px rgb(22 36 59/.08),0 2px 6px -2px rgb(22 36 59/.1);--shadow-2:0 2px 4px rgb(22 36 59/.08),0 14px 28px -12px rgb(22 36 59/.28);--ease-out:cubic-bezier(.16,1,.3,1);font-family:Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tone-pdf{--tone:#c33d28;--on-tone:#fff;--tone-tint:#fbebe8} .ds-tone-audio{--tone:#2b62a3;--on-tone:#fff;--tone-tint:#e9f0f8} .ds-tone-video{--tone:#6845a9;--on-tone:#fff;--tone-tint:#f0ebf8} .ds-tone-anki{--tone:#f0b400;--on-tone:#16243b;--tone-tint:#fdf5dc} .ds-tone-libre{--tone:#2c7a4a;--on-tone:#fff;--tone-tint:#e8f3ec} .ds-input{font:400 .9375rem/1.4 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--r-md);padding:.55rem .7rem;min-height:2.25rem;transition:border-color 150ms,box-shadow 150ms} .ds-input::placeholder{color:#6b7488} .ds-input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgb(22 36 59/.12)}"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Pill tabs; pressed tab fills ink.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab\" aria-pressed=\"true\">Tapas</button><button class=\"ds-tab\" aria-pressed=\"false\">Listas</button></div>",
+      "css": ":host{--ink:#16243b;--ink-2:#2b3a55;--muted:#56617a;--faint:#8c95a8;--paper:#fff;--shelf:#f3f5f8;--shelf-2:#e9ecf2;--line:#dfe3ea;--line-strong:#c5cbd6;--r-sm:3px;--r-md:6px;--shadow-1:0 1px 2px rgb(22 36 59/.08),0 2px 6px -2px rgb(22 36 59/.1);--shadow-2:0 2px 4px rgb(22 36 59/.08),0 14px 28px -12px rgb(22 36 59/.28);--ease-out:cubic-bezier(.16,1,.3,1);font-family:Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tone-pdf{--tone:#c33d28;--on-tone:#fff;--tone-tint:#fbebe8} .ds-tone-audio{--tone:#2b62a3;--on-tone:#fff;--tone-tint:#e9f0f8} .ds-tone-video{--tone:#6845a9;--on-tone:#fff;--tone-tint:#f0ebf8} .ds-tone-anki{--tone:#f0b400;--on-tone:#16243b;--tone-tint:#fdf5dc} .ds-tone-libre{--tone:#2c7a4a;--on-tone:#fff;--tone-tint:#e8f3ec} .ds-tabs{display:flex;gap:.25rem} .ds-tab{font:600 .8125rem/1 Figtree,system-ui,sans-serif;color:var(--muted);padding:.55rem .8rem;border-radius:999px;border:1px solid transparent;background:transparent;cursor:pointer} .ds-tab:hover{color:var(--ink);background:var(--shelf)} .ds-tab[aria-pressed=true]{color:#fff;background:var(--ink)} .ds-tab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}"
+    },
+    {
+      "name": "Shelf",
+      "kind": "custom",
+      "refersTo": "spine",
+      "description": "Signature: tone spines standing on a 10px ink plank; done spines desaturate.",
+      "html": "<ol class=\"ds-shelf\"><li class=\"ds-spine ds-tone-audio\"><b>2</b><span class=\"ds-st\">6 Minute English</span><small>09:30</small></li><li class=\"ds-spine ds-tone-anki\"><b>3</b><span class=\"ds-st\">Phrasal verbs</span><small>10:00</small></li><li class=\"ds-spine ds-tone-pdf\"><b>4</b><span class=\"ds-st\">The Canterville Ghost</span><small>11:00</small></li><li class=\"ds-spine ds-tone-libre is-done\"><b>5</b><span class=\"ds-st\">Leer 10 min</span><small>Libre</small></li></ol>",
+      "css": ":host{--ink:#16243b;--ink-2:#2b3a55;--muted:#56617a;--faint:#8c95a8;--paper:#fff;--shelf:#f3f5f8;--shelf-2:#e9ecf2;--line:#dfe3ea;--line-strong:#c5cbd6;--r-sm:3px;--r-md:6px;--shadow-1:0 1px 2px rgb(22 36 59/.08),0 2px 6px -2px rgb(22 36 59/.1);--shadow-2:0 2px 4px rgb(22 36 59/.08),0 14px 28px -12px rgb(22 36 59/.28);--ease-out:cubic-bezier(.16,1,.3,1);font-family:Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tone-pdf{--tone:#c33d28;--on-tone:#fff;--tone-tint:#fbebe8} .ds-tone-audio{--tone:#2b62a3;--on-tone:#fff;--tone-tint:#e9f0f8} .ds-tone-video{--tone:#6845a9;--on-tone:#fff;--tone-tint:#f0ebf8} .ds-tone-anki{--tone:#f0b400;--on-tone:#16243b;--tone-tint:#fdf5dc} .ds-tone-libre{--tone:#2c7a4a;--on-tone:#fff;--tone-tint:#e8f3ec} .ds-shelf{list-style:none;margin:0;padding:0 .75rem;display:flex;align-items:flex-end;gap:.6rem;height:16rem;border-bottom:10px solid var(--ink)} .ds-spine{flex:1 0 4.5rem;max-width:6rem;align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:.6rem;padding:.8rem .4rem;border-radius:var(--r-sm) var(--r-sm) 0 0;background:var(--tone);color:var(--on-tone);box-shadow:inset -6px 0 0 rgb(0 0 0/.07),inset 1px 0 0 rgb(255 255 255/.18);transition:transform 220ms var(--ease-out);cursor:pointer} .ds-spine:hover{transform:translateY(-6px)} .ds-spine b{font-size:2rem;font-weight:900;line-height:1} .ds-st{flex:1;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;overflow:hidden} .ds-spine small{font-size:.75rem;font-weight:800;letter-spacing:.04em} .ds-spine.is-done{filter:saturate(.25) brightness(1.04)}"
+    },
+    {
+      "name": "Cover",
+      "kind": "card",
+      "refersTo": "cover",
+      "description": "Signature: the selected task pulled off the shelf, tone band and big tabular progress.",
+      "html": "<article class=\"ds-cover ds-tone-pdf\"><div class=\"ds-band\"></div><div class=\"ds-cb\"><h2>Gramática · Unidad 14</h2><p class=\"ds-meta\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/></svg> PDF · 08:00</p><p class=\"ds-fig\"><b>p. 29</b> / 120</p><div class=\"ds-prog\"><i style=\"width:24%\"></i></div><button class=\"ds-btn ds-btn-primary\">Continuar leyendo</button></div></article>",
+      "css": ":host{--ink:#16243b;--ink-2:#2b3a55;--muted:#56617a;--faint:#8c95a8;--paper:#fff;--shelf:#f3f5f8;--shelf-2:#e9ecf2;--line:#dfe3ea;--line-strong:#c5cbd6;--r-sm:3px;--r-md:6px;--shadow-1:0 1px 2px rgb(22 36 59/.08),0 2px 6px -2px rgb(22 36 59/.1);--shadow-2:0 2px 4px rgb(22 36 59/.08),0 14px 28px -12px rgb(22 36 59/.28);--ease-out:cubic-bezier(.16,1,.3,1);font-family:Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tone-pdf{--tone:#c33d28;--on-tone:#fff;--tone-tint:#fbebe8} .ds-tone-audio{--tone:#2b62a3;--on-tone:#fff;--tone-tint:#e9f0f8} .ds-tone-video{--tone:#6845a9;--on-tone:#fff;--tone-tint:#f0ebf8} .ds-tone-anki{--tone:#f0b400;--on-tone:#16243b;--tone-tint:#fdf5dc} .ds-tone-libre{--tone:#2c7a4a;--on-tone:#fff;--tone-tint:#e8f3ec} .ds-btn{display:inline-flex;align-items:center;gap:.45rem;min-height:2.25rem;padding:0 .9rem;font:600 .9375rem/1 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--r-md);cursor:pointer;transition:background 150ms,border-color 150ms,transform 120ms} .ds-btn:hover{background:var(--shelf);border-color:var(--faint)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px} .ds-btn-primary{background:var(--ink);border-color:var(--ink);color:#fff} .ds-btn-primary:hover{background:var(--ink-2)} .ds-cover{width:20rem;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md) var(--r-md) var(--r-sm) var(--r-sm);box-shadow:var(--shadow-2);overflow:hidden} .ds-band{height:1.1rem;background:var(--tone)} .ds-cb{display:flex;flex-direction:column;gap:.9rem;padding:1.4rem 1.5rem 1.5rem} .ds-cb h2{margin:0;font-size:1.75rem;font-weight:900;line-height:1.12} .ds-meta{margin:0;display:flex;gap:.3rem;align-items:center;color:var(--muted);font-size:.8125rem;font-weight:600} .ds-meta svg{color:var(--tone)} .ds-fig{margin:0;color:var(--muted);font-size:1.125rem;font-weight:600} .ds-fig b{color:var(--ink);font-size:3.5rem;font-weight:900;line-height:1;letter-spacing:-.03em} .ds-prog{height:6px;border-radius:3px;background:var(--shelf-2);overflow:hidden} .ds-prog i{display:block;height:100%;background:var(--tone)}"
+    },
+    {
+      "name": "List Box",
+      "kind": "card",
+      "refersTo": "mini-cover",
+      "description": "Shelf echo: a playlist card topped by a strip of episode spines on a 5px plank.",
+      "html": "<button class=\"ds-box ds-tone-audio\"><span class=\"ds-bs\"><i class=\"d\"></i><i class=\"d\"></i><i></i><i></i><i></i><i></i></span><span class=\"ds-bn\">BBC 6 Minute English</span><span class=\"ds-bm\">6 episodios · 2 escuchados</span></button>",
+      "css": ":host{--ink:#16243b;--ink-2:#2b3a55;--muted:#56617a;--faint:#8c95a8;--paper:#fff;--shelf:#f3f5f8;--shelf-2:#e9ecf2;--line:#dfe3ea;--line-strong:#c5cbd6;--r-sm:3px;--r-md:6px;--shadow-1:0 1px 2px rgb(22 36 59/.08),0 2px 6px -2px rgb(22 36 59/.1);--shadow-2:0 2px 4px rgb(22 36 59/.08),0 14px 28px -12px rgb(22 36 59/.28);--ease-out:cubic-bezier(.16,1,.3,1);font-family:Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tone-pdf{--tone:#c33d28;--on-tone:#fff;--tone-tint:#fbebe8} .ds-tone-audio{--tone:#2b62a3;--on-tone:#fff;--tone-tint:#e9f0f8} .ds-tone-video{--tone:#6845a9;--on-tone:#fff;--tone-tint:#f0ebf8} .ds-tone-anki{--tone:#f0b400;--on-tone:#16243b;--tone-tint:#fdf5dc} .ds-tone-libre{--tone:#2c7a4a;--on-tone:#fff;--tone-tint:#e8f3ec} .ds-box{width:17rem;display:grid;gap:.35rem;text-align:start;cursor:pointer;padding:1rem 1.1rem 1.1rem;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-1);transition:transform 200ms var(--ease-out),box-shadow 200ms} .ds-box:hover{transform:translateY(-3px);box-shadow:var(--shadow-2)} .ds-box:focus-visible{outline:2px solid var(--ink);outline-offset:2px} .ds-bs{display:flex;align-items:flex-end;gap:3px;height:4.5rem;border-bottom:5px solid var(--ink);margin-bottom:.6rem} .ds-bs i{flex:0 0 1rem;height:100%;background:var(--tone);border-radius:2px 2px 0 0} .ds-bs i:nth-child(3n+2){height:86%} .ds-bs i:nth-child(4n+3){height:93%} .ds-bs i.d{filter:saturate(.25) brightness(1.04)} .ds-bn{font-size:1.125rem;font-weight:800} .ds-bm{color:var(--muted);font-size:.8125rem;font-weight:600}"
+    },
+    {
+      "name": "Timer Chip",
+      "kind": "chip",
+      "refersTo": "tab",
+      "description": "Running-activity pill in the top bar, tinted by the activity tone.",
+      "html": "<div class=\"ds-timer ds-tone-pdf\"><span>Gramática</span><b>12:04</b><button class=\"ds-tb\">Pausar</button></div>",
+      "css": ":host{--ink:#16243b;--ink-2:#2b3a55;--muted:#56617a;--faint:#8c95a8;--paper:#fff;--shelf:#f3f5f8;--shelf-2:#e9ecf2;--line:#dfe3ea;--line-strong:#c5cbd6;--r-sm:3px;--r-md:6px;--shadow-1:0 1px 2px rgb(22 36 59/.08),0 2px 6px -2px rgb(22 36 59/.1);--shadow-2:0 2px 4px rgb(22 36 59/.08),0 14px 28px -12px rgb(22 36 59/.28);--ease-out:cubic-bezier(.16,1,.3,1);font-family:Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)} .ds-tone-pdf{--tone:#c33d28;--on-tone:#fff;--tone-tint:#fbebe8} .ds-tone-audio{--tone:#2b62a3;--on-tone:#fff;--tone-tint:#e9f0f8} .ds-tone-video{--tone:#6845a9;--on-tone:#fff;--tone-tint:#f0ebf8} .ds-tone-anki{--tone:#f0b400;--on-tone:#16243b;--tone-tint:#fdf5dc} .ds-tone-libre{--tone:#2c7a4a;--on-tone:#fff;--tone-tint:#e8f3ec} .ds-timer{display:inline-flex;align-items:center;gap:.6rem;padding:.3rem .35rem .3rem .85rem;border-radius:999px;background:var(--tone-tint);border:1px solid color-mix(in srgb,var(--tone) 30%,transparent);font-size:.8125rem;color:var(--ink-2)} .ds-timer b{font-size:.9375rem;font-weight:800;color:var(--ink)} .ds-tb{min-height:1.9rem;padding:0 .7rem;font:600 .8125rem/1 Figtree,system-ui,sans-serif;border-radius:999px;border:1px solid var(--line-strong);background:var(--paper);color:var(--ink);cursor:pointer} .ds-tb:hover{background:var(--shelf)} .ds-tb:focus-visible{outline:2px solid var(--ink);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Lecturas graduadas",
+    "overview": "Daily study is a collection of graded readers (Oxford Bookworms, Penguin Readers). Every activity type has its own spine colour, and each day is a shelf: flat, saturated spines standing on a navy plank. The task you are on is pulled off the shelf and shown as a cover, with a band of its colour and its progress set very large. When a task is done its spine goes back on the shelf, desaturated. The system rejects the grey to-do list with one blue accent.\n\nThe app is a light, single-user desktop tool (Operate mode, Spanish UI), used for long PDF reading sessions on white pages. So the ground is white paper with navy ink, and colour comes only from activity spines. Everything outside the spines (chrome, controls, text) is navy-tinted neutral. Density is moderate: few elements per view, big numerals, and generous gaps between the shelf and the side column.\n\nThe shelf metaphor repeats at every scale: the Hoy shelf, the episode queue in the player, the spine strip inside each Listas box, and the seven-day book stacks in Rutina. Below 760px the spines lie down and stack like books on a table.",
+    "keyCharacteristics": [
+      "White paper ground, navy ink (#16243b), neutrals tinted toward navy.",
+      "Five flat, saturated spine colours, one per activity: PDF red, Audio blue, Video violet, Anki yellow with ink text, Libre green.",
+      "An ink plank (a thick bottom border) under every row or stack of spines.",
+      "One family, Figtree, at weights 400–900 with tabular figures everywhere.",
+      "Square-ish corners (3px and 6px), soft ambient shadows, one ease-out curve.",
+      "Single-stroke lucide icons, coloured by the activity tone."
+    ],
+    "rules": [
+      {
+        "name": "The Spine Owns the Colour Rule",
+        "body": "Saturated colour appears only through an activity tone: on spines, cover bands, progress fills, icons, swatches and the timer chip. Chrome stays ink and neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Read Back Rule",
+        "body": "A finished item is not hidden or struck through. It returns to its row as `filter: saturate(0.25) brightness(1.04)`, and this holds on spines, episodes, box spines and cover bands.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Everywhere Rule",
+        "body": "`font-variant-numeric: tabular-nums` is set on body, so clocks, page counts and minutes never jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The Weight Not Size Rule",
+        "body": "Hierarchy comes from weight (900 against 600) before size. Headings use -0.01em tracking and `text-wrap: balance`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Spines Lie Down Rule",
+        "body": "Under 760px the Hoy shelf turns into a vertical stack. Spines become horizontal bars with titles set horizontally, every second and third bar is nudged right (0.6rem / 0.25rem) like an uneven pile, and the plank thins to 6px. Hover shifts a bar right instead of lifting it.",
+        "section": "layout"
+      },
+      {
+        "name": "The Soft Lift Rule",
+        "body": "An object leaves the shelf by translating (spines -6px, covers and boxes -3px, the current episode -14px) and taking shadow-2. Hard offset drop shadows are never used.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** colour activity surfaces only through a `tone-*` class and `var(--tone)`, `var(--on-tone)`, `var(--tone-tint)`.",
+      "**Do** set yellow (Anki) spines with ink text, and use the deep ochre (#8a6800) for yellow icons on paper.",
+      "**Do** put an ink plank under any row or stack of spines, sized to the row (4–10px).",
+      "**Do** show finished items desaturated in place (`saturate(0.25) brightness(1.04)`).",
+      "**Do** move with `cubic-bezier(0.16, 1, 0.3, 1)` at 200–300ms, and respect reduced motion (the global 1ms override).",
+      "**Do** set progress figures at 900 weight, large and tabular."
+    ],
+    "donts": [
+      "**Don't** use hard offset drop shadows. Depth is shadow-1 and shadow-2 plus inset spine shading.",
+      "**Don't** put kickers or eyebrow labels above titles.",
+      "**Don't** use emoji or glyph icons; use single-stroke lucide icons.",
+      "**Don't** use side-stripe accent bars on cards or list items. Tone appears as a top band, a spine or a swatch.",
+      "**Don't** use gradient text or glass and blur surfaces.",
+      "**Don't** use the faint neutral (#8c95a8) for text; it is 3.0:1 on paper.",
+      "**Don't** introduce a sixth accent outside the five spines and ink."
+    ]
+  }
+}
