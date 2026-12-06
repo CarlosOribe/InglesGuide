@@ -10,6 +10,8 @@ import { markIfMissing } from "../library/libraryActions";
 import { getMedia, setProgress, type MediaItem } from "../library/libraryRepo";
 import { startPage } from "./startPage";
 import { usePdfDocument } from "./usePdfDocument";
+import { AnnotationLayer } from "./AnnotationLayer";
+import { AnnotationToolbar, useAnnotationTools } from "./useAnnotationTools";
 
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3;
@@ -20,6 +22,9 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
   const { doc, error } = usePdfDocument(item && !item.is_missing ? convertFileSrc(item.path) : null);
   const [current, setCurrent] = useState(1);
   const [zoom, setZoom] = useState(1);
+  const [pageSize, setPageSize] = useState<{ w: number; h: number } | null>(null);
+  // El componente se monta de nuevo por cada PDF (key=mediaId), así que la pila de deshacer es por documento.
+  const tools = useAnnotationTools();
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderTask = useRef<RenderTask | null>(null);
 
@@ -53,6 +58,7 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
       el.height = viewport.height;
       el.style.width = `${viewport.width / ratio}px`;
       el.style.height = `${viewport.height / ratio}px`;
+      setPageSize({ w: viewport.width / ratio, h: viewport.height / ratio });
       renderTask.current?.cancel();
       const task = p.render({ canvas: el, viewport });
       renderTask.current = task;
@@ -110,6 +116,7 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
             <ChevronRight aria-hidden />
           </button>
         </div>
+        <AnnotationToolbar tools={tools} />
         <div className="reader-zoom">
           <button className="btn icon ghost" onClick={() => setZoom((z) => Math.max(ZOOM_MIN, +(z - ZOOM_STEP).toFixed(1)))} disabled={zoom <= ZOOM_MIN} aria-label="Alejar">
             <ZoomOut aria-hidden />
@@ -134,7 +141,20 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
       ) : (
         <div className="pdf-page">
           {!doc && <LoaderCircle className="spin pdf-loading" aria-label="Cargando PDF" />}
-          <canvas ref={canvas} />
+          <div className="pdf-sheet">
+            <canvas ref={canvas} />
+            {doc && pageSize && (
+              <AnnotationLayer
+                mediaId={mediaId}
+                page={current}
+                size={pageSize}
+                tool={tools.tool}
+                color={tools.color}
+                hideAnswers={tools.hideAnswers}
+                undo={tools.undo}
+              />
+            )}
+          </div>
         </div>
       )}
     </section>
