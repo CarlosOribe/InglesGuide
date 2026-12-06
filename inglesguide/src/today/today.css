@@ -28,11 +28,12 @@
 .is-preview .spine-face { cursor: default; padding-bottom: 1rem; }
 .is-preview .spine:hover { transform: none; }
 .spine-num { font-size: 2.25rem; font-weight: 900; line-height: 1; }
+/* Sin -webkit-box: en WebKitGTK (la ventana de la app) anula el texto vertical y el título queda horizontal y al revés.
+   El ancho de dos líneas hace de "máximo 2 líneas". */
 .spine-title {
-  flex: 1; min-height: 0; overflow: hidden;
+  flex: 1; min-height: 0; overflow: hidden; display: block;
   writing-mode: vertical-rl; transform: rotate(180deg);
-  font-size: var(--fs-lg); font-weight: 700; line-height: 1.15;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  font-size: var(--fs-lg); font-weight: 700; line-height: 1.15; max-width: 2.3em;
 }
 .spine-meta { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.04em; opacity: 0.92; }
 .spine-check {
@@ -116,7 +117,7 @@
   .spine:hover { transform: translateX(4px); }
   .spine-face { flex-direction: row; gap: 0.8rem; padding: 0.7rem 3.2rem 0.7rem 0.9rem; }
   .spine-num { font-size: var(--fs-xl); width: 1.6rem; }
-  .spine-title { writing-mode: horizontal-tb; transform: none; font-size: var(--fs-md); -webkit-line-clamp: 1; }
+  .spine-title { writing-mode: horizontal-tb; transform: none; font-size: var(--fs-md); max-width: none; white-space: nowrap; text-overflow: ellipsis; }
   .spine-check { left: auto; right: 0.75rem; bottom: 50%; translate: 0 50%; }
   .shelf-slot { padding: 0.25rem 0; }
   .cover { width: 100%; }
