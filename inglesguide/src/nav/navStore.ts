@@ -9,7 +9,9 @@ export type View =
   | { name: "player"; mediaId?: number; collectionId?: number }
   | { name: "unavailable"; reason: string };
 
-export const useNav = create<{ view: View; go(v: View): void }>()((set) => ({
+export const useNav = create<{ view: View; prev: View | null; go(v: View): void; back(): void }>()((set) => ({
   view: { name: "today" },
-  go: (view) => set({ view }),
+  prev: null,
+  go: (view) => set((s) => ({ view, prev: s.view })),
+  back: () => set((s) => ({ view: s.prev ?? { name: "today" }, prev: null })),
 }));

@@ -155,3 +155,15 @@ export async function setCompleted(db: Db, entryId: number, completed: boolean):
     entryId,
   ]);
 }
+
+export async function dayStats(db: Db, dates: string[]): Promise<{ date: string; total: number; done: number }[]> {
+  if (!dates.length) return [];
+  const rows = await db.select<{ date: string; total: number; done: number }>(
+    `SELECT date, COUNT(*) AS total, SUM(completed) AS done FROM daily_entries WHERE date IN (${dates.map(() => "?").join(",")}) GROUP BY date`,
+    dates,
+  );
+  return dates.map((date) => {
+    const r = rows.find((x) => x.date === date);
+    return { date, total: Number(r?.total ?? 0), done: Number(r?.done ?? 0) };
+  });
+}

@@ -1,0 +1,18 @@
+.reader { display: grid; grid-template-rows: auto 1fr; min-height: calc(100vh - 3.75rem); background: var(--shelf-2); }
+.reader-bar {
+  position: sticky; top: 3.75rem; z-index: 5;
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: 0.6rem 1.25rem; background: var(--paper); border-bottom: 1px solid var(--line);
+  border-top: 5px solid var(--tone);
+}
+.reader-title { flex: 1; min-width: 10rem; font-size: var(--fs-lg); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-pages, .reader-zoom { display: flex; align-items: center; gap: 0.4rem; }
+.reader-zoom span { min-width: 3.5rem; text-align: center; font-weight: 600; color: var(--ink-2); }
+.page-field { display: flex; align-items: center; gap: 0.4rem; font-size: var(--fs-lg); font-weight: 700; }
+.page-field .input { width: 4.5rem; text-align: center; font-size: var(--fs-lg); font-weight: 800; padding: 0.3rem; }
+.reader-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 0; background: transparent; }
+.pdf-page { position: relative; display: flex; justify-content: center; align-items: flex-start; padding: 2rem 1rem 4rem; overflow: auto; }
+.pdf-page canvas { background: #fff; box-shadow: var(--shadow-2); max-width: none; }
+.pdf-loading { position: absolute; top: 3rem; width: 2rem; height: 2rem; color: var(--muted); }
+.loading { display: flex; align-items: center; gap: 0.5rem; }
+.loading svg { width: 1.1rem; height: 1.1rem; }

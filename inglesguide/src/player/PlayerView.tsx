@@ -1,4 +1,8 @@
+import "./player.css";
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Check, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { useNav } from "../nav/navStore";
+import { TONES, toneOfMedia } from "../ui/activity";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { getDb } from "../db";
 import { MissingFile } from "../library/MissingFile";
@@ -36,6 +40,8 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
   const [missing, setMissing] = useState<MediaItem | null>(null);
   const media = useRef<HTMLMediaElement | null>(null);
   const playOnLoad = useRef(false);
+  const [playing, setPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
 
   async function loadQueue(mId?: number, cId?: number) {
     const q = await queueFor(mId, cId);
@@ -69,6 +75,7 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
   async function onLoaded() {
     const el = media.current;
     if (!el || !current) return;
+    setDuration(Number.isFinite(el.duration) ? el.duration : 0);
     const fresh = await getMedia(getDb(), current.id);
     if (fresh && fresh.status !== "done" && fresh.last_position < el.duration - 1) el.currentTime = fresh.last_position;
     if (playOnLoad.current) {
@@ -94,16 +101,18 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
 
   const src = current ? convertFileSrc(current.path) : "";
   const common = {
-    key: current?.id,
     // Al desmontar (cambio de pista o de vista) guarda la posición del elemento saliente.
     ref: (el: HTMLMediaElement | null) => {
       if (!el) save();
       media.current = el;
     },
     src,
-    controls: true,
     onLoadedMetadata: onLoaded,
-    onPause: save,
+    onPlay: () => setPlaying(true),
+    onPause: () => {
+      setPlaying(false);
+      save();
+    },
     onEnded,
     onTimeUpdate: (e: React.SyntheticEvent<HTMLMediaElement>) => usePlayer.getState().setTime(e.currentTarget.currentTime),
     // Nunca se intenta un respaldo (YouTube u otro): solo se informa.
@@ -114,13 +123,19 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
     },
   };
 
+  const tone = current ? toneOfMedia(current.kind) : "audio";
+  const list = collections.find((c) => c.id === selected);
+
   return (
-    <section className="player">
-      <div className="toolbar">
-        <label>
-          Lista{" "}
-          <select value={selected ?? ""} onChange={(e) => e.target.value && loadQueue(undefined, Number(e.target.value))}>
-            <option value="">—</option>
+    <section className={`player page tone-${tone}`} aria-label="Reproductor">
+      <div className="player-top">
+        <button className="btn ghost" onClick={() => useNav.getState().back()}>
+          <ArrowLeft aria-hidden /> Volver
+        </button>
+        <label className="field player-list">
+          Lista
+          <select className="select" value={selected ?? ""} onChange={(e) => e.target.value && loadQueue(undefined, Number(e.target.value))}>
+            <option value="">Sin lista</option>
             {collections.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -128,27 +143,87 @@ export function PlayerView({ mediaId, collectionId }: { mediaId?: number; collec
             ))}
           </select>
         </label>
-        <button onClick={() => usePlayer.getState().prev()} disabled={!hasPrev}>Anterior</button>
-        <button onClick={() => usePlayer.getState().next()} disabled={!hasNext}>Siguiente</button>
-        <label>
-          <input type="checkbox" checked={autoAdvance} onChange={(e) => toggleAutoAdvance(e.target.checked)} /> Auto-avanzar
-        </label>
-        <MediaClock />
       </div>
 
-      {!current && <p>Elige una lista o un archivo desde la Biblioteca.</p>}
-      {current && <h2>{current.title}</h2>}
-      {missing ? (
-        <MissingFile item={missing} onRelocated={() => loadQueue(missing.id, selected ?? undefined)} />
-      ) : current?.kind === "video_local" ? (
-        <video {...common} className="video" />
-      ) : current ? (
-        <audio {...common} />
-      ) : null}
-      {error && <p role="alert">{error}</p>}
+      {!current ? (
+        <div className="shelf-empty">
+          <h2>Nada para reproducir</h2>
+          <p className="muted">Elige una lista arriba, o abre un audio o video desde la Biblioteca.</p>
+          <button className="btn primary" onClick={() => useNav.getState().go({ name: "library", kind: "av" })}>Ir a la Biblioteca</button>
+        </div>
+      ) : (
+        <article className="player-cover">
+          <div className="cover-band" />
+          <header className="player-head">
+            <div>
+              <h1>{current.title}</h1>
+              <p className="muted">
+                {TONES[tone].label}
+                {list && <> · {list.name}</>}
+              </p>
+            </div>
+            <MediaClock duration={duration} />
+          </header>
+          {missing ? (
+            <MissingFile item={missing} onRelocated={() => loadQueue(missing.id, selected ?? undefined)} />
+          ) : current.kind === "video_local" ? (
+            <video key={current.id} {...common} controls className="video" />
+          ) : (
+            <>
+              <audio key={current.id} {...common} />
+              <div className="audio-bar">
+                <button
+                  className="btn primary icon lg play"
+                  onClick={() => (media.current?.paused ? media.current.play().catch(() => {}) : media.current?.pause())}
+                  aria-label={playing ? "Pausar" : "Reproducir"}
+                >
+                  {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+                </button>
+                <Scrubber duration={duration} onSeek={(t) => media.current && (media.current.currentTime = t)} />
+              </div>
+            </>
+          )}
+          {error && (
+            <p className="cover-note is-warn" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="player-controls">
+            <button className="btn" onClick={() => usePlayer.getState().prev()} disabled={!hasPrev}>
+              <SkipBack aria-hidden /> Anterior
+            </button>
+            <button className="btn" onClick={() => usePlayer.getState().next()} disabled={!hasNext}>
+              Siguiente <SkipForward aria-hidden />
+            </button>
+            <label className="check">
+              <input type="checkbox" checked={autoAdvance} onChange={(e) => toggleAutoAdvance(e.target.checked)} /> Pasar solo al siguiente
+            </label>
+          </div>
+        </article>
+      )}
 
       <PlayerQueue />
     </section>
+  );
+}
+
+/** Barra de avance propia; el único componente (junto al reloj) que se re-renderiza con el tiempo. */
+function Scrubber({ duration, onSeek }: { duration: number; onSeek: (t: number) => void }) {
+  const t = usePlayer((s) => s.activeMediaTimeSec);
+  const pct = duration ? (t / duration) * 100 : 0;
+  return (
+    <input
+      type="range"
+      className="scrubber"
+      aria-label="Posición"
+      min={0}
+      max={duration || 0}
+      step={1}
+      value={Math.min(t, duration)}
+      disabled={!duration}
+      onChange={(e) => onSeek(Number(e.target.value))}
+      style={{ "--pct": `${pct}%` } as React.CSSProperties}
+    />
   );
 }
 
@@ -156,16 +231,23 @@ function PlayerQueue() {
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
   if (queue.length < 2) return null;
+  // La lista como estante: un lomo por episodio.
   return (
-    <ol className="queue">
-      {queue.map((m, i) => (
-        <li key={m.id} aria-current={i === index ? "true" : undefined}>
-          <button className="link" onClick={() => usePlayer.setState({ index: i, activeMediaTimeSec: 0 })}>
-            {m.title}
-          </button>{" "}
-          {m.status === "done" && <small>✓</small>}
-        </li>
-      ))}
-    </ol>
+    <section className="queue-wrap" aria-labelledby="queue-title">
+      <h2 id="queue-title" className="section-title">
+        Episodios · {queue.filter((m) => m.status === "done").length} de {queue.length} terminados
+      </h2>
+      <ol className="queue">
+        {queue.map((m, i) => (
+          <li key={m.id} className={`ep tone-${toneOfMedia(m.kind)}${m.status === "done" ? " is-done" : ""}`}>
+            <button aria-current={i === index ? "true" : undefined} onClick={() => usePlayer.setState({ index: i, activeMediaTimeSec: 0 })} title={m.title}>
+              <span className="ep-num">{i + 1}</span>
+              <span className="ep-title">{m.title}</span>
+              {m.status === "done" && <Check aria-label="terminado" />}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { FileQuestion } from "lucide-react";
 import { getDb } from "../db";
 import { relocateItem } from "./libraryActions";
 import type { MediaItem } from "./libraryRepo";
@@ -18,12 +19,15 @@ export function MissingFile({ item, onRelocated }: { item: MediaItem; onRelocate
     }
   }
   return (
-    <div role="alert">
+    <div className="notice error" role="alert">
+      <FileQuestion aria-hidden />
+      <h2>No encuentro «{item.title}»</h2>
       <p>
-        Archivo no encontrado: <code>{item.path}</code>
+        Lo buscaba en <code>{item.path}</code>. Tu progreso se conserva: si lo moviste o renombraste, indícame dónde está ahora.
       </p>
-      <p>Tus datos (progreso, notas) se conservan. Si lo moviste, indica su nueva ubicación.</p>
-      <button onClick={relocate}>Relocalizar</button>
+      <div className="actions">
+        <button className="btn primary" onClick={relocate}>Relocalizar archivo</button>
+      </div>
       {error && <p>No se pudo relocalizar: {error}</p>}
     </div>
   );

@@ -1,29 +1,55 @@
+import "./today.css";
 import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, Check, Plus, TriangleAlert } from "lucide-react";
 import { getDb } from "../db";
 import { DAY_LABELS, dayOfWeek, localDate } from "../routine/dates";
 import type { ParsedBlock, StudyLink } from "../routine/parseRoutine";
-import { addQuickTask, blocksForDay, entriesFor, materializeDay, setCompleted, type DailyEntry } from "../routine/routineRepo";
+import { addQuickTask, blocksForDay, dayStats, entriesFor, materializeDay, setCompleted, type DailyEntry } from "../routine/routineRepo";
 import { useNav } from "../nav/navStore";
 import { resolveLink } from "../nav/resolveLink";
-import { activityFor } from "../timer/sessionsRepo";
+import { activityFor, secondsByActivity, type Activity } from "../timer/sessionsRepo";
 import { useTimer } from "../timer/timerStore";
+import { TONES, toneOfActivity, toneOfLink, videoListIds, type Tone } from "../ui/activity";
+import { fmtMinutes, longDate } from "../ui/format";
+import { coverInfo, type CoverInfo } from "./coverInfo";
 
-const linkOf = (e: DailyEntry): StudyLink | null => (e.link_kind ? { kind: e.link_kind, target: e.link_target, anchor: e.link_anchor } : null);
-const linkLabel = (l: StudyLink | null) => (l ? `@${l.kind}${l.target ? ":" + l.target : ""}${l.anchor ? "#" + l.anchor : ""}` : "");
+const DAY_NAMES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+// Alturas de lomo levemente distintas, como en un estante real.
+const SPINE_DROP = [0, 22, 10, 30, 6, 18, 26];
+
+const linkOf = (e: { link_kind: StudyLink["kind"] | null; link_target: string | null; link_anchor: string | null }): StudyLink | null =>
+  e.link_kind ? { kind: e.link_kind, target: e.link_target, anchor: e.link_anchor } : null;
+
+function weekDates(today: string): string[] {
+  const [y, m, d] = today.split("-").map(Number);
+  const monday = new Date(y, m - 1, d - dayOfWeek(today));
+  return Array.from({ length: 7 }, (_, i) => localDate(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)));
+}
 
 export function TodayView() {
   const [today, setToday] = useState(localDate);
   const [entries, setEntries] = useState<DailyEntry[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [cover, setCover] = useState<CoverInfo | null>(null);
+  const [week, setWeek] = useState<{ date: string; total: number; done: number }[]>([]);
+  const [seconds, setSeconds] = useState<Partial<Record<Activity, number>>>({});
   const [otherDay, setOtherDay] = useState<number | null>(null);
   const [otherBlocks, setOtherBlocks] = useState<ParsedBlock[]>([]);
   const [quick, setQuick] = useState("");
+  const [videoLists, setVideoLists] = useState<Set<string>>(new Set());
   const activeEntry = useTimer((s) => s.entryId);
 
   const refresh = useCallback(async () => {
+    const db = getDb();
     const date = localDate();
     setToday(date);
-    await materializeDay(getDb(), date);
-    setEntries(await entriesFor(getDb(), date));
+    await materializeDay(db, date);
+    const list = await entriesFor(db, date);
+    setEntries(list);
+    setSelectedId((cur) => (list.some((e) => e.id === cur) ? cur : (list.find((e) => !e.completed) ?? list[0])?.id ?? null));
+    setWeek(await dayStats(db, weekDates(date)));
+    setSeconds(await secondsByActivity(db, date));
+    setVideoLists(await videoListIds(db));
   }, []);
 
   useEffect(() => {
@@ -37,6 +63,12 @@ export function TodayView() {
     if (otherDay !== null) blocksForDay(getDb(), otherDay).then(setOtherBlocks);
   }, [otherDay]);
 
+  const selected = entries.find((e) => e.id === selectedId) ?? null;
+  useEffect(() => {
+    setCover(null);
+    if (selected) coverInfo(getDb(), linkOf(selected)).then(setCover);
+  }, [selected?.id, selected?.completed]);
+
   async function toggle(e: DailyEntry) {
     await setCompleted(getDb(), e.id, !e.completed);
     await refresh();
@@ -44,7 +76,7 @@ export function TodayView() {
 
   async function start(e: DailyEntry) {
     const link = linkOf(e);
-    await useTimer.getState().start(e.id, activityFor(link?.kind ?? null));
+    if (activeEntry !== e.id) await useTimer.getState().start(e.id, activityFor(link?.kind ?? null), e.title);
     const view = link ? resolveLink(link) : null;
     if (view) useNav.getState().go(view);
     else await refresh();
@@ -53,63 +85,222 @@ export function TodayView() {
   async function addQuick(ev: React.FormEvent) {
     ev.preventDefault();
     if (!quick.trim()) return;
-    await addQuickTask(getDb(), today, quick.trim());
+    const id = await addQuickTask(getDb(), localDate(), quick.trim());
     setQuick("");
     await refresh();
+    setSelectedId(id);
   }
 
   const todayDow = dayOfWeek(today);
+  const done = entries.filter((e) => e.completed).length;
+  const studied = Object.values(seconds).reduce((a, b) => a + (b ?? 0), 0);
 
   return (
-    <section className="today">
-      <nav className="days" aria-label="Días de la semana">
-        {DAY_LABELS.map((label, i) => (
-          <button key={label} aria-pressed={(otherDay ?? todayDow) === i} onClick={() => setOtherDay(i === todayDow ? null : i)}>
-            {label}
-          </button>
-        ))}
-      </nav>
+    <div className="today page">
+      <section className="today-main" aria-labelledby="today-title">
+        {otherDay === null ? (
+          <>
+            <header className="today-head">
+              <h1 id="today-title">{longDate(today)}</h1>
+              <p className="muted">
+                {entries.length ? `${done} de ${entries.length} hechas` : "Sin tareas"} · {fmtMinutes(studied)} estudiados
+              </p>
+            </header>
 
-      {otherDay !== null ? (
-        <>
-          <h2>Plan del {DAY_LABELS[otherDay]}</h2>
-          <ul className="tasks">
-            {otherBlocks.map((b) => (
-              <li key={b.blockKey}>
-                {b.time && <span className="time">{b.time}</span>} <span>{b.title}</span> <small>{linkLabel(b.link)}</small>
-              </li>
-            ))}
-          </ul>
-          {otherBlocks.length === 0 && <p>No hay tareas planificadas ese día.</p>}
-          <button onClick={() => setOtherDay(null)}>Volver a hoy</button>
-        </>
-      ) : (
-        <>
-          <h2>Hoy · {today}</h2>
-          <ul className="tasks">
-            {entries.map((e) => (
-              <li key={e.id} className={e.completed ? "done" : undefined}>
-                <label>
-                  <input type="checkbox" checked={!!e.completed} onChange={() => toggle(e)} />
-                  {e.time && <span className="time">{e.time}</span>} {e.title}
-                </label>
-                <small>{linkLabel(linkOf(e))}</small>
-                {e.seconds_spent > 0 && <small> · {Math.round(e.seconds_spent / 60)} min</small>}
-                <button onClick={() => start(e)} disabled={activeEntry === e.id}>
-                  {activeEntry === e.id ? "En curso" : "Empezar"}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {entries.length === 0 && <p>No hay tareas para hoy. Escribe tu rutina en la sección Rutina.</p>}
-          <form onSubmit={addQuick}>
-            <label>
-              Tarea rápida <input value={quick} onChange={(e) => setQuick(e.target.value)} />
+            {entries.length === 0 ? (
+              <EmptyShelf />
+            ) : (
+              <ol className="shelf" aria-label="Tareas de hoy">
+                {entries.map((e, i) => {
+                  const tone = toneOfLink(e.link_kind, e.link_target, videoLists);
+                  return e.id === selectedId ? (
+                    <li key={e.id} className="shelf-slot">
+                      <Cover entry={e} tone={tone} info={cover} active={activeEntry === e.id} onStart={() => start(e)} onToggle={() => toggle(e)} />
+                    </li>
+                  ) : (
+                    <li key={e.id} className={`spine tone-${tone}${e.completed ? " is-done" : ""}`} style={{ marginTop: SPINE_DROP[i % 7] }}>
+                      <button className="spine-face" onClick={() => setSelectedId(e.id)} aria-label={`Ver ${e.title}`}>
+                        <span className="spine-num">{i + 1}</span>
+                        <span className="spine-title">{e.title}</span>
+                        <span className="spine-meta">{e.time ?? TONES[tone].label}</span>
+                      </button>
+                      <label className="spine-check" title={e.completed ? "Hecha" : "Marcar como hecha"}>
+                        <input type="checkbox" checked={!!e.completed} onChange={() => toggle(e)} aria-label={e.title} />
+                        <Check aria-hidden />
+                      </label>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </>
+        ) : (
+          <>
+            <header className="today-head">
+              <h1 id="today-title">Plan del {DAY_NAMES[otherDay]}</h1>
+              <p className="muted">Lo que la rutina activa tiene previsto ese día.</p>
+            </header>
+            {otherBlocks.length ? (
+              <ol className="shelf is-preview" aria-label={`Tareas del ${DAY_NAMES[otherDay]}`}>
+                {otherBlocks.map((b, i) => {
+                  const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, videoLists);
+                  return (
+                    <li key={b.blockKey} className={`spine tone-${tone}`} style={{ marginTop: SPINE_DROP[i % 7] }}>
+                      <div className="spine-face">
+                        <span className="spine-num">{i + 1}</span>
+                        <span className="spine-title">{b.title}</span>
+                        <span className="spine-meta">{b.time ?? TONES[tone].label}</span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="shelf-empty muted">No hay tareas planificadas ese día.</p>
+            )}
+            <button className="btn" onClick={() => setOtherDay(null)}>
+              <ArrowLeft aria-hidden /> Volver a hoy
+            </button>
+          </>
+        )}
+      </section>
+
+      <aside className="today-side">
+        <section aria-labelledby="week-title">
+          <h2 id="week-title" className="section-title">Semana</h2>
+          <ol className="week">
+            {week.map((w, i) => {
+              const isToday = i === todayDow;
+              const viewing = (otherDay ?? todayDow) === i;
+              const ratio = w.total ? w.done / w.total : 0;
+              return (
+                <li key={w.date}>
+                  <button
+                    className={`week-day${isToday ? " is-today" : ""}`}
+                    aria-pressed={viewing}
+                    aria-describedby={`week-${i}`}
+                    onClick={() => setOtherDay(isToday ? null : i)}
+                  >
+                    <span className="week-bar">
+                      <i style={{ height: `${Math.round(ratio * 100)}%` }} />
+                    </span>
+                    {DAY_LABELS[i]}
+                  </button>
+                  <span id={`week-${i}`} className="sr-only">
+                    {w.total ? `${w.done} de ${w.total} hechas` : "sin registro"}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <section>
+          <form className="quick" onSubmit={addQuick}>
+            <label className="field" htmlFor="quick-input">
+              Tarea rápida
             </label>
-            <button type="submit">Agregar</button>
+            <div className="quick-row">
+              <input id="quick-input" className="input" placeholder="p. ej. repasar verbos" value={quick} onChange={(e) => setQuick(e.target.value)} />
+              <button type="submit" className="btn">
+                <Plus aria-hidden /> Agregar
+              </button>
+            </div>
           </form>
-        </>
-      )}
-    </section>
+        </section>
+
+        <section aria-labelledby="time-title">
+          <h2 id="time-title" className="section-title">Tiempo de hoy</h2>
+          <TimeByTone seconds={seconds} />
+        </section>
+      </aside>
+    </div>
+  );
+}
+
+function Cover({ entry, tone, info, active, onStart, onToggle }: {
+  entry: DailyEntry; tone: Tone; info: CoverInfo | null; active: boolean; onStart: () => void; onToggle: () => void;
+}) {
+  const { Icon, label } = TONES[tone];
+  return (
+    <article className={`cover tone-${tone}${entry.completed ? " is-done" : ""}`} aria-labelledby={`cover-${entry.id}`}>
+      <div className="cover-band" />
+      <div className="cover-body">
+        <h2 id={`cover-${entry.id}`}>{entry.title}</h2>
+        <p className="cover-meta">
+          <Icon aria-hidden /> {label}
+          {entry.time && <> · {entry.time}</>}
+          {info?.resource && <> · {info.resource}</>}
+        </p>
+
+        {info?.progress && (
+          <div className="cover-progress">
+            <p>
+              <b>{info.progress.value}</b>
+              {info.progress.of && <span> / {info.progress.of}</span>}
+            </p>
+            {info.progress.ratio !== null && (
+              <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(info.progress.ratio * 100)} aria-label="Avance">
+                <i style={{ width: `${info.progress.ratio * 100}%` }} />
+              </div>
+            )}
+          </div>
+        )}
+        {info?.note && (
+          <p className={`cover-note${info.missing ? " is-warn" : ""}`}>
+            {info.missing && <TriangleAlert aria-hidden />} {info.note}
+          </p>
+        )}
+
+        <div className="cover-actions">
+          <button className="btn primary lg" onClick={onStart}>
+            {active ? "Volver al recurso" : (info?.verb ?? "Empezar")}
+          </button>
+          <label className="check">
+            <input type="checkbox" checked={!!entry.completed} onChange={onToggle} aria-label={entry.title} />
+            Hecha
+          </label>
+        </div>
+        {entry.seconds_spent > 0 && <p className="cover-time muted">{fmtMinutes(entry.seconds_spent)} dedicados hoy</p>}
+      </div>
+    </article>
+  );
+}
+
+function EmptyShelf() {
+  return (
+    <div className="shelf-empty">
+      <h2>Tu estante de hoy está vacío</h2>
+      <p className="muted">Escribe tu rutina semanal y cada día aparecerán aquí sus tareas, o agrega una tarea rápida solo para hoy.</p>
+      <button className="btn primary" onClick={() => useNav.getState().go({ name: "routine" })}>
+        Escribir la rutina
+      </button>
+    </div>
+  );
+}
+
+const ORDER: Activity[] = ["pdf", "audio", "video", "anki", "custom"];
+
+function TimeByTone({ seconds }: { seconds: Partial<Record<Activity, number>> }) {
+  const total = Object.values(seconds).reduce((a, b) => a + (b ?? 0), 0);
+  if (!total) return <p className="muted">Todavía no registraste tiempo hoy. Pulsa el botón de una tarea para empezar el cronómetro.</p>;
+  return (
+    <ul className="time-list">
+      {ORDER.filter((a) => seconds[a]).map((a) => {
+        const tone = toneOfActivity(a);
+        return (
+          <li key={a} className={`tone-${tone}`}>
+            <span className="swatch" aria-hidden />
+            <span>{TONES[tone].label}</span>
+            <b>{fmtMinutes(seconds[a]!)}</b>
+          </li>
+        );
+      })}
+      <li className="time-total">
+        <span />
+        <span>Total</span>
+        <b>{fmtMinutes(total)}</b>
+      </li>
+    </ul>
   );
 }

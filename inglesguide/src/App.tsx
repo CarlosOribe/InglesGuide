@@ -1,4 +1,5 @@
-import "./App.css";
+import "./styles/app.css";
+import { CalendarCheck, Library, NotebookPen } from "lucide-react";
 import { useNav, type View } from "./nav/navStore";
 import { TimerDisplay } from "./timer/TimerDisplay";
 import { TodayView } from "./today/TodayView";
@@ -6,21 +7,14 @@ import { RoutineView } from "./routine/RoutineView";
 import { LibraryView } from "./library/LibraryView";
 import { PdfReader } from "./pdf/PdfReader";
 import { PlayerView } from "./player/PlayerView";
+import { Logo } from "./ui/Logo";
+import { Unavailable } from "./ui/Unavailable";
 
-const TABS: { label: string; view: View }[] = [
-  { label: "Hoy", view: { name: "today" } },
-  { label: "Rutina", view: { name: "routine" } },
-  { label: "Biblioteca", view: { name: "library" } },
-];
-
-function Unavailable({ reason }: { reason: string }) {
-  return (
-    <section>
-      <p role="alert">{reason}</p>
-      <button onClick={() => useNav.getState().go({ name: "today" })}>Volver a Hoy</button>
-    </section>
-  );
-}
+const TABS = [
+  { label: "Hoy", view: { name: "today" }, Icon: CalendarCheck },
+  { label: "Rutina", view: { name: "routine" }, Icon: NotebookPen },
+  { label: "Biblioteca", view: { name: "library" }, Icon: Library },
+] satisfies { label: string; view: View; Icon: typeof Library }[];
 
 function CurrentView() {
   const view = useNav((s) => s.view);
@@ -44,18 +38,21 @@ export default function App() {
   const current = useNav((s) => s.view.name);
   return (
     <div className="app">
-      <header>
-        <strong>InglesGuide</strong>
-        <nav>
-          {TABS.map((t) => (
-            <button key={t.label} aria-current={current === t.view.name ? "page" : undefined} onClick={() => useNav.getState().go(t.view)}>
-              {t.label}
+      <header className="topbar">
+        <div className="brand">
+          <Logo />
+          <span>InglesGuide</span>
+        </div>
+        <nav className="mainnav" aria-label="Secciones">
+          {TABS.map(({ label, view, Icon }) => (
+            <button key={label} aria-current={current === view.name ? "page" : undefined} onClick={() => useNav.getState().go(view)}>
+              <Icon aria-hidden /> {label}
             </button>
           ))}
         </nav>
         <TimerDisplay />
       </header>
-      <main>
+      <main className="view">
         <CurrentView />
       </main>
     </div>

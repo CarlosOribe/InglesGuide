@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import {
-  activateTemplate, addQuickTask, blocksForDay, createTemplate, entriesFor, listTemplates,
+  activateTemplate, addQuickTask, blocksForDay, createTemplate, dayStats, entriesFor, listTemplates,
   materializeDay, saveTemplate, setCompleted,
 } from "./routineRepo";
 
@@ -122,5 +122,15 @@ describe("routineRepo", () => {
   test("tarea rápida con enlace", async () => {
     const id = await addQuickTask(db, LUNES, "Ver capítulo", { kind: "video", target: "4", anchor: null });
     expect((await entriesFor(db, LUNES)).find((e) => e.id === id)).toMatchObject({ source: "quick", link_kind: "video", link_target: "4" });
+  });
+
+  test("dayStats cuenta hechas y totales por fecha, con ceros donde no hay entradas", async () => {
+    await activeWith("A", "## Lun\n- [ ] A\n- [ ] B");
+    const [a] = await entriesFor(db, LUNES);
+    await setCompleted(db, a.id, true);
+    expect(await dayStats(db, [LUNES, "2026-12-08"])).toEqual([
+      { date: LUNES, total: 2, done: 1 },
+      { date: "2026-12-08", total: 0, done: 0 },
+    ]);
   });
 });

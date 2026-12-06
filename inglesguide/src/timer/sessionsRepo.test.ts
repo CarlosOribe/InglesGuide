@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import { addQuickTask, entriesFor } from "../routine/routineRepo";
-import { activityFor, recordSession } from "./sessionsRepo";
+import { activityFor, recordSession, secondsByActivity } from "./sessionsRepo";
 
 let db: Db;
 beforeEach(async () => {
@@ -37,4 +37,12 @@ test("recordSession no pierde la sesión si la entrada fue borrada", async () =>
   await db.execute("DELETE FROM daily_entries WHERE id = ?", [id]);
   await recordSession(db, { entryId: id, activity: "pdf", startedAt: "2026-12-07T10:00:00", seconds: 60 });
   expect(await db.select("SELECT entry_id, seconds FROM study_sessions")).toEqual([{ entry_id: null, seconds: 60 }]);
+});
+
+test("secondsByActivity suma solo el día pedido", async () => {
+  await recordSession(db, { entryId: null, activity: "pdf", startedAt: "2026-12-07T10:00:00", seconds: 60 });
+  await recordSession(db, { entryId: null, activity: "pdf", startedAt: "2026-12-07T23:00:00", seconds: 30 });
+  await recordSession(db, { entryId: null, activity: "audio", startedAt: "2026-12-07T11:00:00", seconds: 40 });
+  await recordSession(db, { entryId: null, activity: "pdf", startedAt: "2026-12-08T00:10:00", seconds: 99 });
+  expect(await secondsByActivity(db, "2026-12-07")).toEqual({ pdf: 90, audio: 40 });
 });

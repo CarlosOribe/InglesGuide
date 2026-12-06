@@ -43,3 +43,9 @@ test("stop deja el cronómetro en cero", async () => {
   expect(useTimer.getState()).toMatchObject({ entryId: null, elapsedSeconds: 0 });
   expect(await db.select("SELECT seconds FROM study_sessions")).toEqual([{ seconds: 10 }]);
 });
+
+test("start guarda la etiqueta de la tarea", async () => {
+  const a = await addQuickTask(db, "2026-12-07", "A");
+  await useTimer.getState().start(a, "pdf", "Gramática");
+  expect(useTimer.getState().label).toBe("Gramática");
+});

@@ -35,3 +35,12 @@ export async function recordSession(
     await db.execute("UPDATE daily_entries SET seconds_spent = seconds_spent + ? WHERE id = ?", [s.seconds, s.entryId]);
   }
 }
+
+/** Segundos estudiados por actividad en una fecha local 'YYYY-MM-DD'. */
+export async function secondsByActivity(db: Db, date: string): Promise<Partial<Record<Activity, number>>> {
+  const rows = await db.select<{ activity: Activity; seconds: number }>(
+    "SELECT activity, SUM(seconds) AS seconds FROM study_sessions WHERE substr(started_at, 1, 10) = ? GROUP BY activity",
+    [date],
+  );
+  return Object.fromEntries(rows.map((r) => [r.activity, Number(r.seconds)]));
+}

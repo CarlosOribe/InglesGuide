@@ -1,0 +1,70 @@
+import type { Db } from "../db/db";
+import { collectionItems, getMedia, listCollections, type MediaItem } from "../library/libraryRepo";
+import type { StudyLink } from "../routine/parseRoutine";
+import { fmtClock } from "../ui/format";
+
+export interface CoverInfo {
+  /** Nombre del recurso enlazado (libro, lista, mazo…), o null si no hay. */
+  resource: string | null;
+  /** Progreso a escala grande: "p. 29" de "120", "3:14" de "22:00", "ep2" de "2 de 12". */
+  progress: { value: string; of: string | null; ratio: number | null } | null;
+  /** Texto del botón principal. */
+  verb: string;
+  missing: boolean;
+  note: string | null;
+}
+
+const base: CoverInfo = { resource: null, progress: null, verb: "Empezar", missing: false, note: null };
+const GONE = "Este recurso ya no está en la biblioteca.";
+const toId = (s: string | null) => (s && /^\d+$/.test(s) ? Number(s) : null);
+
+function mediaProgress(m: MediaItem): CoverInfo["progress"] {
+  if (m.last_position <= 0) return null;
+  const ratio = m.total_units ? Math.min(1, m.last_position / m.total_units) : null;
+  if (m.kind === "pdf") return { value: `p. ${Math.round(m.last_position)}`, of: m.total_units ? String(m.total_units) : null, ratio };
+  return { value: fmtClock(m.last_position), of: m.total_units ? fmtClock(m.total_units) : null, ratio };
+}
+
+/** Lo que muestra la "tapa" de una tarea: qué recurso abre, por dónde va y cómo se llama la acción. */
+export async function coverInfo(db: Db, link: StudyLink | null): Promise<CoverInfo> {
+  if (!link || link.kind === "libre") return base;
+  if (link.kind === "anki") return { ...base, resource: link.target, verb: "Abrir", note: "La integración con Anki llega en la fase 3." };
+  if (link.kind === "seccion") {
+    return { ...base, resource: `Biblioteca · ${link.target === "pdfs" ? "PDFs" : "Videos y audios"}`, verb: "Abrir la sección" };
+  }
+
+  const id = toId(link.target);
+  if (link.kind === "playlist") {
+    const col = (await listCollections(db)).find((c) => c.id === id);
+    if (!col) return { ...base, note: GONE };
+    const items = await collectionItems(db, col.id);
+    const done = items.filter((m) => m.status === "done").length;
+    const nextIdx = Math.max(0, items.findIndex((m) => m.status !== "done"));
+    const next = items[nextIdx];
+    const audio = next?.kind === "audio_local";
+    const started = done > 0 || (next?.last_position ?? 0) > 0;
+    return {
+      ...base,
+      resource: col.name,
+      progress: next ? { value: next.title, of: `${nextIdx + 1} de ${items.length}`, ratio: items.length ? done / items.length : null } : null,
+      verb: audio ? (started ? "Seguir escuchando" : "Escuchar") : started ? "Seguir viendo" : "Ver",
+    };
+  }
+
+  const m = id === null ? null : await getMedia(db, id);
+  if (!m) return { ...base, note: GONE };
+  if (m.is_missing) return { ...base, resource: m.title, missing: true, verb: "Relocalizar", note: "El archivo se movió o se borró del disco." };
+  const progress = mediaProgress(m);
+  const fixed = link.kind === "pdf" && link.anchor && /^p\d+$/.test(link.anchor) ? Number(link.anchor.slice(1)) : null;
+  const verb =
+    m.kind === "pdf"
+      ? fixed
+        ? `Abrir en la página ${fixed}`
+        : progress
+          ? "Continuar leyendo"
+          : "Empezar a leer"
+      : m.kind === "audio_local"
+        ? progress ? "Seguir escuchando" : "Escuchar"
+        : progress ? "Seguir viendo" : "Ver";
+  return { ...base, resource: m.title, progress, verb };
+}

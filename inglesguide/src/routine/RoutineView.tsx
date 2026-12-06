@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import "./routine.css";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Plus, Save, TriangleAlert } from "lucide-react";
 import { getDb } from "../db";
+import { TONES, toneOfLink, videoListIds } from "../ui/activity";
 import { listCollections, listMedia, type Collection, type MediaItem } from "../library/libraryRepo";
-import { localDate } from "./dates";
-import type { ParseResult } from "./parseRoutine";
+import { DAY_LABELS, localDate } from "./dates";
+import { parseRoutine } from "./parseRoutine";
 import { activateTemplate, createTemplate, listTemplates, saveTemplate, type RoutineTemplate } from "./routineRepo";
 import { suggestLinks, type LinkSuggestion } from "./suggestLinks";
 
@@ -25,12 +28,12 @@ async function loadTemplates(): Promise<RoutineTemplate[]> {
 export function RoutineView() {
   const [templates, setTemplates] = useState<RoutineTemplate[]>([]);
   const [text, setText] = useState("");
-  const [errors, setErrors] = useState<ParseResult["errors"]>([]);
   const [status, setStatus] = useState("");
   const [newName, setNewName] = useState("");
   const [catalog, setCatalog] = useState<{ media: MediaItem[]; collections: Collection[] }>({ media: [], collections: [] });
   const [suggestions, setSuggestions] = useState<LinkSuggestion[]>([]);
   const [highlight, setHighlight] = useState(0);
+  const [videoLists, setVideoLists] = useState<Set<string>>(new Set());
   const editor = useRef<HTMLTextAreaElement>(null);
 
   const active = templates.find((t) => t.is_active);
@@ -56,21 +59,20 @@ export function RoutineView() {
   useEffect(() => {
     reload();
     Promise.all([listMedia(getDb()), listCollections(getDb())]).then(([media, collections]) => setCatalog({ media, collections }));
+    videoListIds(getDb()).then(setVideoLists);
   }, []);
 
   async function save() {
     if (!active) return;
     dirty.current = false;
     const result = await saveTemplate(getDb(), active.id, text, localDate());
-    setErrors(result.errors);
-    setStatus(`Guardado · ${result.blocks.length} tareas en la semana`);
+    setStatus(result.errors.length ? "Guardado, con errores para revisar" : "Guardado");
     setTemplates(await listTemplates(getDb()));
   }
 
   async function choose(id: number) {
     if (dirty.current) await save();
     await activateTemplate(getDb(), id, localDate());
-    setErrors([]);
     setStatus("");
     await reload();
   }
@@ -86,6 +88,19 @@ export function RoutineView() {
     } catch {
       setStatus(`Ya existe un perfil llamado "${name}"`);
     }
+  }
+
+  // La vista semanal y los errores se calculan en vivo mientras escribes.
+  const parsed = useMemo(() => parseRoutine(text), [text]);
+  const byDay = useMemo(() => DAY_LABELS.map((_, d) => parsed.blocks.filter((b) => b.dayOfWeek === d)), [parsed]);
+
+  function goToLine(line: number) {
+    const el = editor.current;
+    if (!el) return;
+    const start = el.value.split("\n").slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+    const end = el.value.indexOf("\n", start);
+    el.focus();
+    el.setSelectionRange(start, end === -1 ? el.value.length : end);
   }
 
   const wordAtCaret = (el: HTMLTextAreaElement) => /@\S*$/.exec(el.value.slice(0, el.selectionStart))?.[0] ?? "";
@@ -133,60 +148,127 @@ export function RoutineView() {
   }
 
   return (
-    <section className="routine">
-      <div className="profiles">
-        <label>
-          Perfil{" "}
-          <select value={active?.id ?? ""} onChange={(e) => choose(Number(e.target.value))}>
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+    <div className="routine page">
+      <section className="routine-editor" aria-labelledby="routine-title">
+        <header className="routine-head">
+          <h1 id="routine-title">Rutina</h1>
+          <div className="profiles">
+            <label className="field">
+              Perfil
+              <select className="select" value={active?.id ?? ""} onChange={(e) => choose(Number(e.target.value))}>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <form className="new-profile" onSubmit={create}>
+              <input className="input" aria-label="Nombre del nuevo perfil" placeholder="Nuevo perfil" value={newName} onChange={(e) => setNewName(e.target.value)} />
+              <button type="submit" className="btn">
+                <Plus aria-hidden /> Crear perfil
+              </button>
+            </form>
+          </div>
+        </header>
+
+        <label className="field" htmlFor="routine-editor">
+          Rutina (Markdown)
         </label>
-        <form onSubmit={create}>
-          <input aria-label="Nombre del nuevo perfil" placeholder="Nuevo perfil" value={newName} onChange={(e) => setNewName(e.target.value)} />
-          <button type="submit">Crear perfil</button>
-        </form>
-      </div>
+        <div className="editor-wrap">
+          <textarea
+            id="routine-editor"
+            className="textarea editor"
+            ref={editor}
+            spellCheck={false}
+            placeholder={PLACEHOLDER}
+            value={text}
+            onChange={onChange}
+            onKeyDown={onKeyDown}
+            onBlur={() => setTimeout(() => setSuggestions([]), 150)}
+            aria-controls="link-suggestions"
+            aria-autocomplete="list"
+            aria-describedby="routine-errors"
+          />
+          {suggestions.length > 0 && (
+            <ul id="link-suggestions" role="listbox" className="suggestions" aria-label="Enlaces sugeridos">
+              {suggestions.map((s, i) => (
+                <li key={s.insert} role="option" aria-selected={i === highlight} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(s)}>
+                  <span>{s.label}</span> <code>{s.insert}</code>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
-      <label htmlFor="routine-editor">Rutina (Markdown)</label>
-      <textarea
-        id="routine-editor"
-        ref={editor}
-        rows={20}
-        spellCheck={false}
-        placeholder={PLACEHOLDER}
-        value={text}
-        onChange={onChange}
-        onKeyDown={onKeyDown}
-        onBlur={() => setTimeout(() => setSuggestions([]), 150)}
-        aria-controls="link-suggestions"
-        aria-autocomplete="list"
-      />
-      {suggestions.length > 0 && (
-        <ul id="link-suggestions" role="listbox" className="suggestions">
-          {suggestions.map((s, i) => (
-            <li key={s.insert} role="option" aria-selected={i === highlight} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(s)}>
-              {s.label} <small>{s.insert}</small>
+        <div className="save-row">
+          <button className="btn primary" onClick={save}>
+            <Save aria-hidden /> Guardar
+          </button>
+          <kbd>Ctrl+S</kbd>
+          <span role="status" className="muted">
+            {status}
+          </span>
+        </div>
+
+        <div id="routine-errors">
+          {parsed.errors.length > 0 && (
+            <ul className="errors" aria-label="Errores">
+              {parsed.errors.map((e) => (
+                <li key={e.line + e.message}>
+                  <TriangleAlert aria-hidden />
+                  <button className="link-btn" onClick={() => goToLine(e.line)}>
+                    Línea {e.line}
+                  </button>
+                  <span>{e.message}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <details className="syntax">
+          <summary>Cómo se escribe</summary>
+          <dl>
+            <dt><code>## Lun–Vie</code></dt>
+            <dd>Días de las tareas que siguen: un día, un rango, una lista con comas o <code>Lun–Dom</code>.</dd>
+            <dt><code>- [ ] 09:30 Título @enlace</code></dt>
+            <dd>Una tarea: hora opcional, título y un enlace opcional al final.</dd>
+            <dt><code>@pdf:12#last</code> · <code>@pdf:12#p29</code></dt>
+            <dd>Un PDF en la última página leída o en una página fija.</dd>
+            <dt><code>@audio:5</code> · <code>@video:4</code> · <code>@playlist:3</code></dt>
+            <dd>Un archivo o una lista por carpeta.</dd>
+            <dt><code>@anki:"Mazo"</code> · <code>@seccion:pdfs</code> · <code>@libre</code></dt>
+            <dd>Un mazo de Anki, una sección de la biblioteca o una tarea sin recurso. Escribe <code>@</code> para ver sugerencias.</dd>
+          </dl>
+        </details>
+      </section>
+
+      <section className="routine-week" aria-labelledby="week-preview-title">
+        <h2 id="week-preview-title">Así queda tu semana</h2>
+        <p className="muted">{parsed.blocks.length} tareas en total · se actualiza mientras escribes.</p>
+        <ol className="week-stacks">
+          {byDay.map((blocks, d) => (
+            <li key={d}>
+              <h3>
+                {DAY_LABELS[d]} <span className="muted">{blocks.length}</span>
+              </h3>
+              <ul className="stack">
+                {blocks.map((b) => {
+                  const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, videoLists);
+                  return (
+                    <li key={b.blockKey} className={`book tone-${tone}`} title={`${b.time ? b.time + " · " : ""}${b.title} · ${TONES[tone].label}`}>
+                      {b.time && <span className="book-time">{b.time}</span>}
+                      <span className="book-title">{b.title}</span>
+                    </li>
+                  );
+                })}
+                {blocks.length === 0 && <li className="stack-empty">Libre</li>}
+              </ul>
             </li>
           ))}
-        </ul>
-      )}
-
-      <div>
-        <button onClick={save}>Guardar</button> <small>Ctrl+S</small> <span role="status">{status}</span>
-      </div>
-      {errors.length > 0 && (
-        <ul className="errors">
-          {errors.map((e) => (
-            <li key={e.line + e.message}>
-              Línea {e.line}: {e.message}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+        </ol>
+      </section>
+    </div>
   );
 }

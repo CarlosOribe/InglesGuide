@@ -1,4 +1,7 @@
+import "./pdf.css";
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, TriangleAlert, ZoomIn, ZoomOut } from "lucide-react";
+import { useNav } from "../nav/navStore";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { RenderTask } from "pdfjs-dist";
 import { getDb } from "../db";
@@ -83,26 +86,80 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
     return () => window.removeEventListener("keydown", onKey);
   }, [total]);
 
-  if (item === undefined) return <p>Cargando…</p>;
-  if (item === null) return <p role="alert">Este PDF ya no está en la biblioteca (#{mediaId}).</p>;
-  if (item.is_missing) return <MissingFile item={item} onRelocated={load} />;
+  if (item === undefined) return <Loading />;
+  if (item === null) return <Gone mediaId={mediaId} />;
+  if (item.is_missing) return <section className="page narrow"><MissingFile item={item} onRelocated={load} /></section>;
 
   return (
-    <section className="pdf">
-      <div className="toolbar">
-        <strong>{item.title}</strong>
-        <button onClick={() => go(current - 1)} disabled={current <= 1}>Anterior</button>
-        <label>
-          Página{" "}
-          <input type="number" min={1} max={total} value={current} onChange={(e) => go(Number(e.target.value))} style={{ width: "4em" }} />
-        </label>
-        <span>de {total || "…"}</span>
-        <button onClick={() => go(current + 1)} disabled={current >= total}>Siguiente</button>
-        <button onClick={() => setZoom((z) => Math.max(ZOOM_MIN, +(z - ZOOM_STEP).toFixed(1)))} aria-label="Alejar">−</button>
-        <span>{Math.round(zoom * 100)} %</span>
-        <button onClick={() => setZoom((z) => Math.min(ZOOM_MAX, +(z + ZOOM_STEP).toFixed(1)))} aria-label="Acercar">+</button>
+    <section className="reader tone-pdf" aria-label={`Lector: ${item.title}`}>
+      <div className="reader-bar">
+        <button className="btn ghost" onClick={() => useNav.getState().back()}>
+          <ArrowLeft aria-hidden /> Volver
+        </button>
+        <h1 className="reader-title">{item.title}</h1>
+        <div className="reader-pages">
+          <button className="btn icon" onClick={() => go(current - 1)} disabled={current <= 1} aria-label="Anterior">
+            <ChevronLeft aria-hidden />
+          </button>
+          <label className="page-field">
+            <span className="sr-only">Página</span>
+            <input className="input" type="number" min={1} max={total} value={current} onChange={(e) => go(Number(e.target.value))} />
+            <span className="muted">/ {total || "…"}</span>
+          </label>
+          <button className="btn icon" onClick={() => go(current + 1)} disabled={current >= total} aria-label="Siguiente">
+            <ChevronRight aria-hidden />
+          </button>
+        </div>
+        <div className="reader-zoom">
+          <button className="btn icon ghost" onClick={() => setZoom((z) => Math.max(ZOOM_MIN, +(z - ZOOM_STEP).toFixed(1)))} disabled={zoom <= ZOOM_MIN} aria-label="Alejar">
+            <ZoomOut aria-hidden />
+          </button>
+          <span>{Math.round(zoom * 100)} %</span>
+          <button className="btn icon ghost" onClick={() => setZoom((z) => Math.min(ZOOM_MAX, +(z + ZOOM_STEP).toFixed(1)))} disabled={zoom >= ZOOM_MAX} aria-label="Acercar">
+            <ZoomIn aria-hidden />
+          </button>
+        </div>
+        <div className="reader-progress progress" aria-hidden>
+          <i style={{ width: total ? `${(current / total) * 100}%` : 0 }} />
+        </div>
       </div>
-      {error ? <p role="alert">No se pudo abrir el PDF: {error}</p> : <div className="pdf-page"><canvas ref={canvas} /></div>}
+      {error ? (
+        <div className="page narrow">
+          <div className="notice error" role="alert">
+            <TriangleAlert aria-hidden />
+            <h2>No se pudo abrir el PDF</h2>
+            <p>{error}</p>
+          </div>
+        </div>
+      ) : (
+        <div className="pdf-page">
+          {!doc && <LoaderCircle className="spin pdf-loading" aria-label="Cargando PDF" />}
+          <canvas ref={canvas} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Loading() {
+  return (
+    <p className="page muted loading" role="status">
+      <LoaderCircle className="spin" aria-hidden /> Cargando…
+    </p>
+  );
+}
+
+function Gone({ mediaId }: { mediaId: number }) {
+  return (
+    <section className="page narrow">
+      <div className="notice" role="alert">
+        <TriangleAlert aria-hidden />
+        <h2>Este PDF ya no está en la biblioteca</h2>
+        <p>El enlace apunta al recurso #{mediaId}, que fue quitado. Corrige el enlace en tu rutina o vuelve a agregar el archivo.</p>
+        <div className="actions">
+          <button className="btn primary" onClick={() => useNav.getState().go({ name: "library", kind: "pdf" })}>Ir a la Biblioteca</button>
+        </div>
+      </div>
     </section>
   );
 }

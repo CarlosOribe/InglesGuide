@@ -3,22 +3,30 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { openTauriDb } from "./db/tauriDb";
 import { setDb } from "./db";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useTimer } from "./timer/timerStore";
+import type { Db } from "./db/db";
 import { restoreAssetScope } from "./library/libraryActions";
 import { refreshMissing } from "./library/libraryRepo";
 import { pathsExist } from "./lib/tauriCommands";
+import { useTimer } from "./timer/timerStore";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
+const inTauri = "__TAURI_INTERNALS__" in window;
 
-openTauriDb()
+async function open(): Promise<Db> {
+  if (!inTauri && import.meta.env.DEV) return (await import("./dev/preview")).startPreview();
+  const db = await openTauriDb();
+  // Guarda la sesión en curso antes de cerrar la ventana.
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  getCurrentWindow().onCloseRequested(() => useTimer.getState().stop().catch(console.error));
+  return db;
+}
+
+open()
   .then((db) => {
     setDb(db);
     restoreAssetScope(db)
       .then(() => refreshMissing(db, pathsExist)) // detecta archivos movidos desde la última sesión
       .catch((e) => console.error("No se pudo revisar la biblioteca", e));
-    // Guarda la sesión en curso antes de cerrar la ventana.
-    getCurrentWindow().onCloseRequested(() => useTimer.getState().stop().catch(console.error));
     root.render(
       <React.StrictMode>
         <App />
