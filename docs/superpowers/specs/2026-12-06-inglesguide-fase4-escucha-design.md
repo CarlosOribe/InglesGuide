@@ -1,6 +1,6 @@
 # InglesGuide · Fase 4 — practicar la escucha: bucle, velocidad, subtítulos y YouTube
 
-Estado: revisado por un builder; pendiente de la aprobación del usuario.
+Estado: **aprobado** por el usuario el 2026-12-06 ("si, procede").
 
 ## Intención y por qué
 El usuario escucha audios y ve videos *intentando entenderlos*: toma notas de lo importante y vuelve a ver lo que necesita. Pidió avanzar con la fase 4 y aceptó sumar subtítulos ("sí, me servirían").
