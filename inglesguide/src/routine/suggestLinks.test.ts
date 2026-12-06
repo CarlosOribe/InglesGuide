@@ -3,7 +3,7 @@ import type { Collection, MediaItem } from "../library/libraryRepo";
 import { suggestLinks } from "./suggestLinks";
 
 const m = (id: number, kind: MediaItem["kind"], title: string): MediaItem => ({
-  id, kind, title, path: `/x/${title}`, folder: "/x", last_position: 0, total_units: null, status: "new", is_missing: 0,
+  id, kind, title, path: `/x/${title}`, folder: "/x", last_position: 0, total_units: null, status: "new", is_missing: 0, removed: 0,
 });
 const media = [m(1, "pdf", "Gramática Unidad 14"), m(2, "video_local", "Friends 1"), m(3, "audio_local", "ep1")];
 const cols: Collection[] = [{ id: 7, name: "Podcast", kind: "folder", description: "/c/Podcast" }];

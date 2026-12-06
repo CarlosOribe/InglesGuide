@@ -13,6 +13,7 @@ export interface MediaItem {
   total_units: number | null;
   status: "new" | "in_progress" | "done";
   is_missing: 0 | 1;
+  removed: 0 | 1;
 }
 
 export interface Collection {
@@ -37,14 +38,14 @@ export async function importScan(db: Db, files: ScannedFile[]): Promise<void> {
   for (const batch of chunks(files)) {
     await db.execute(
       `INSERT INTO media_items (kind, title, path, folder) VALUES ${placeholders(batch.length, 4)}
-       ON CONFLICT(path) DO UPDATE SET is_missing = 0`,
+       ON CONFLICT(path) DO UPDATE SET is_missing = 0, removed = 0`,
       batch.flatMap((f) => [f.kind, stripExt(f.name), f.path, f.folder]),
     );
   }
 }
 
 export async function rebuildFolderCollections(db: Db): Promise<void> {
-  const items = await db.select<MediaItem>(`SELECT * FROM media_items WHERE kind IN ${AV} AND folder IS NOT NULL`);
+  const items = await db.select<MediaItem>(`SELECT * FROM media_items WHERE kind IN ${AV} AND folder IS NOT NULL AND removed = 0`);
   const byFolder = new Map<string, MediaItem[]>();
   for (const m of items) byFolder.set(m.folder!, [...(byFolder.get(m.folder!) ?? []), m]);
 
@@ -65,12 +66,12 @@ export async function rebuildFolderCollections(db: Db): Promise<void> {
   }
   await db.execute(
     `DELETE FROM collections WHERE kind = 'folder' AND NOT EXISTS
-       (SELECT 1 FROM media_items m WHERE m.folder = collections.description AND m.kind IN ${AV})`,
+       (SELECT 1 FROM media_items m WHERE m.folder = collections.description AND m.kind IN ${AV} AND m.removed = 0)`,
   );
 }
 
 export async function listMedia(db: Db, f: { kind?: MediaKind | "av"; q?: string } = {}): Promise<MediaItem[]> {
-  const where: string[] = [];
+  const where: string[] = ["removed = 0"];
   const params: unknown[] = [];
   if (f.kind === "av") where.push(`kind IN ${AV}`);
   else if (f.kind) {
@@ -82,7 +83,7 @@ export async function listMedia(db: Db, f: { kind?: MediaKind | "av"; q?: string
     where.push("(title LIKE ? ESCAPE '\\' OR path LIKE ? ESCAPE '\\')");
     params.push(like, like);
   }
-  const rows = await db.select<MediaItem>(`SELECT * FROM media_items ${where.length ? "WHERE " + where.join(" AND ") : ""}`, params);
+  const rows = await db.select<MediaItem>(`SELECT * FROM media_items WHERE ${where.join(" AND ")}`, params);
   return rows.sort((a, b) => naturalCompare(a.title, b.title));
 }
 
@@ -111,7 +112,7 @@ export async function getMedia(db: Db, id: number): Promise<MediaItem | null> {
 }
 
 export async function refreshMissing(db: Db, exists: (paths: string[]) => Promise<boolean[]>): Promise<void> {
-  const rows = await db.select<{ id: number; path: string }>("SELECT id, path FROM media_items WHERE kind != 'youtube'");
+  const rows = await db.select<{ id: number; path: string }>("SELECT id, path FROM media_items WHERE kind != 'youtube' AND removed = 0");
   const flags = await exists(rows.map((r) => r.path));
   const missing = rows.filter((_, i) => !flags[i]).map((r) => r.id);
   await db.execute("UPDATE media_items SET is_missing = 0 WHERE kind != 'youtube'");
@@ -121,20 +122,33 @@ export async function refreshMissing(db: Db, exists: (paths: string[]) => Promis
 }
 
 export async function relocate(db: Db, id: number, newPath: string): Promise<void> {
-  // Si un re-escaneo ya indexó el archivo en su nuevo lugar, esa fila nueva no tiene historial: se descarta.
-  await db.execute("DELETE FROM media_items WHERE path = ? AND id != ?", [newPath, id]);
+  // Si un re-escaneo ya indexó el archivo en su nuevo lugar, esa fila se descarta, pero lo que tenga
+  // escrito (anotaciones, nota) pasa al ítem que se conserva.
+  const [dup] = await db.select<{ id: number }>("SELECT id FROM media_items WHERE path = ? AND id != ?", [newPath, id]);
+  if (dup) {
+    await db.execute("UPDATE pdf_annotations SET media_id = ? WHERE media_id = ?", [id, dup.id]);
+    const [keep, gone] = [`media:${id}`, `media:${dup.id}`];
+    await db.execute(
+      `INSERT INTO study_notes (key, body) SELECT ?, body FROM study_notes WHERE key = ?
+       ON CONFLICT(key) DO UPDATE SET body = study_notes.body || char(10) || char(10) || excluded.body, updated_at = datetime('now')`,
+      [keep, gone],
+    );
+    await db.execute("DELETE FROM study_notes WHERE key = ?", [gone]);
+    await db.execute("DELETE FROM media_items WHERE id = ?", [dup.id]);
+  }
   await db.execute("UPDATE media_items SET path = ?, folder = ?, is_missing = 0 WHERE id = ?", [newPath, dirname(newPath), id]);
 }
 
 // Comparación exacta de prefijo (sensible a mayúsculas, sin comodines de LIKE).
 const inside = (col: string) => `(${col} = ? OR substr(${col}, 1, length(?) + 1) = ? || '/')`;
 
-/** Olvida los ítems bajo `folder` salvo los de carpetas vigiladas anidadas en `keep`. Nunca toca el disco. */
+/** Oculta (no borra) los ítems bajo `folder` salvo los de carpetas vigiladas anidadas en `keep`, para que
+ *  volver a agregar la carpeta recupere progreso, anotaciones y notas. Nunca toca el disco. */
 export async function removeFolder(db: Db, folder: string, keep: string[] = []): Promise<void> {
   const nested = keep.filter((k) => k.startsWith(folder + "/"));
   const exclude = (col: string) => nested.map(() => `AND NOT ${inside(col)}`).join(" ");
   const params = [folder, folder, folder, ...nested.flatMap((k) => [k, k, k])];
-  await db.execute(`DELETE FROM media_items WHERE ${inside("path")} ${exclude("path")}`, params);
+  await db.execute(`UPDATE media_items SET removed = 1 WHERE ${inside("path")} ${exclude("path")}`, params);
   await db.execute(`DELETE FROM collections WHERE kind = 'folder' AND ${inside("description")} ${exclude("description")}`, params);
 }
 

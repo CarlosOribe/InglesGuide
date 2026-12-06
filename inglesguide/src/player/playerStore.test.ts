@@ -3,7 +3,7 @@ import type { MediaItem } from "../library/libraryRepo";
 import { firstUnfinished, usePlayer } from "./playerStore";
 
 const m = (id: number, status: MediaItem["status"] = "new"): MediaItem => ({
-  id, kind: "audio_local", title: `ep${id}`, path: `/p/ep${id}.mp3`, folder: "/p", last_position: 0, total_units: null, status, is_missing: 0,
+  id, kind: "audio_local", title: `ep${id}`, path: `/p/ep${id}.mp3`, folder: "/p", last_position: 0, total_units: null, status, is_missing: 0, removed: 0,
 });
 
 beforeEach(() => usePlayer.setState({ queue: [], index: 0, activeMediaTimeSec: 0 }));
