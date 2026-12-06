@@ -1,6 +1,6 @@
 import "./today.css";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Check, Plus, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, Flame, Plus, TriangleAlert } from "lucide-react";
 import { getDb } from "../db";
 import { DAY_LABELS, dayOfWeek, localDate } from "../routine/dates";
 import type { ParsedBlock, StudyLink } from "../routine/parseRoutine";
@@ -10,8 +10,10 @@ import { resolveLink } from "../nav/resolveLink";
 import { openAnki } from "../lib/tauriCommands";
 import { activityFor, secondsByActivity, type Activity } from "../timer/sessionsRepo";
 import { useTimer } from "../timer/timerStore";
-import { TONES, toneOfActivity, toneOfLink, listTones, type Tone } from "../ui/activity";
+import { TONES, toneOfLink, listTones, type Tone } from "../ui/activity";
 import { fmtMinutes, longDate } from "../ui/format";
+import { TimeByTone } from "../ui/TimeByTone";
+import { getThreshold, loadProgress } from "../progress/progressRepo";
 import { coverInfo, type CoverInfo } from "./coverInfo";
 
 const DAY_NAMES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
@@ -37,6 +39,7 @@ export function TodayView() {
   const [otherDay, setOtherDay] = useState<number | null>(null);
   const [otherBlocks, setOtherBlocks] = useState<ParsedBlock[]>([]);
   const [quick, setQuick] = useState("");
+  const [streak, setStreak] = useState<number | null>(null);
   const [listToneMap, setListToneMap] = useState<Map<string, Tone>>(new Map());
   const activeEntry = useTimer((s) => s.entryId);
 
@@ -50,6 +53,7 @@ export function TodayView() {
     setSelectedId((cur) => (list.some((e) => e.id === cur) ? cur : (list.find((e) => !e.completed) ?? list[0])?.id ?? null));
     setWeek(await dayStats(db, weekDates(date)));
     setSeconds(await secondsByActivity(db, date));
+    setStreak((await loadProgress(db, date, await getThreshold(db))).current);
     setListToneMap(await listTones(db));
   }, []);
 
@@ -206,6 +210,11 @@ export function TodayView() {
               );
             })}
           </ol>
+          {streak !== null && (
+            <button className="streak-link" onClick={() => useNav.getState().go({ name: "progress" })}>
+              <Flame aria-hidden /> Racha: {streak} {streak === 1 ? "día" : "días"}
+            </button>
+          )}
         </section>
 
         <section>
@@ -224,7 +233,7 @@ export function TodayView() {
 
         <section aria-labelledby="time-title">
           <h2 id="time-title" className="section-title">Tiempo de hoy</h2>
-          <TimeByTone seconds={seconds} />
+          <TimeByTone seconds={seconds} empty="Todavía no registraste tiempo hoy. Pulsa el botón de una tarea para empezar el cronómetro." />
         </section>
       </aside>
     </div>
@@ -289,31 +298,5 @@ function EmptyShelf() {
         Escribir la rutina
       </button>
     </div>
-  );
-}
-
-const ORDER: Activity[] = ["pdf", "audio", "video", "anki", "custom"];
-
-function TimeByTone({ seconds }: { seconds: Partial<Record<Activity, number>> }) {
-  const total = Object.values(seconds).reduce((a, b) => a + (b ?? 0), 0);
-  if (!total) return <p className="muted">Todavía no registraste tiempo hoy. Pulsa el botón de una tarea para empezar el cronómetro.</p>;
-  return (
-    <ul className="time-list">
-      {ORDER.filter((a) => seconds[a]).map((a) => {
-        const tone = toneOfActivity(a);
-        return (
-          <li key={a} className={`tone-${tone}`}>
-            <span className="swatch" aria-hidden />
-            <span>{TONES[tone].label}</span>
-            <b>{fmtMinutes(seconds[a]!)}</b>
-          </li>
-        );
-      })}
-      <li className="time-total">
-        <span />
-        <span>Total</span>
-        <b>{fmtMinutes(total)}</b>
-      </li>
-    </ul>
   );
 }

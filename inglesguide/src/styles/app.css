@@ -241,3 +241,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .dl-indicator .btn.icon { min-height: 1.85rem; width: 1.85rem; }
 .dl-indicator.is-error { background: color-mix(in srgb, var(--danger, #c0392b) 14%, transparent); color: var(--ink); }
 @media (max-width: 720px) { .dl-indicator { max-width: 12rem; } }
+
+/* Tiempo por actividad (Hoy y Progreso) */
+.time-list { list-style: none; margin: 0; padding: 0; }
+.time-list li { display: grid; grid-template-columns: 0.75rem 1fr auto; gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+.time-list .swatch { width: 0.75rem; height: 0.75rem; border-radius: 2px; background: var(--tone); }
+.time-list b { font-weight: 700; }
+.time-total { border-bottom: 0 !important; font-weight: 800; }

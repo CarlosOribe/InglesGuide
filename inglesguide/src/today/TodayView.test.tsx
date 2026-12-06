@@ -85,3 +85,13 @@ test("si Anki no está instalado lo avisa", async () => {
   await userEvent.click(li.querySelector("button")!);
   expect(await screen.findByText("No encuentro Anki en este equipo.")).toBeInTheDocument();
 });
+
+test("la racha se ve en Hoy, se actualiza al completar el día y lleva a Progreso", async () => {
+  render(<TodayView />);
+  const streak = await screen.findByRole("button", { name: /Racha: 0 días/ });
+  await userEvent.click(await screen.findByRole("checkbox", { name: /Libro/ }));
+  await userEvent.click(await screen.findByRole("checkbox", { name: /Diez/ }));
+  await waitFor(() => expect(streak.textContent).toMatch(/Racha: 1 día\b/));
+  await userEvent.click(streak);
+  expect(useNav.getState().view).toEqual({ name: "progress" });
+});
