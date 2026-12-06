@@ -1,6 +1,7 @@
 mod anki;
 mod scan;
 mod subs;
+mod youtube;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -14,7 +15,12 @@ pub fn run() {
             scan::allow_asset_path,
             anki::open_anki,
             anki::anki_decks,
-            subs::find_subtitles
+            subs::find_subtitles,
+            youtube::yt_probe,
+            youtube::yt_download,
+            youtube::yt_cancel,
+            youtube::yt_fetch_subs,
+            youtube::yt_download_root
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
