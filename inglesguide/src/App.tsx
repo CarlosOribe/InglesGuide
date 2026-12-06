@@ -4,6 +4,7 @@ import { TimerDisplay } from "./timer/TimerDisplay";
 import { TodayView } from "./today/TodayView";
 import { RoutineView } from "./routine/RoutineView";
 import { LibraryView } from "./library/LibraryView";
+import { PdfReader } from "./pdf/PdfReader";
 
 const TABS: { label: string; view: View }[] = [
   { label: "Hoy", view: { name: "today" } },
@@ -29,6 +30,8 @@ function CurrentView() {
       return <RoutineView />;
     case "library":
       return <LibraryView key={view.kind ?? "all"} kind={view.kind} />;
+    case "pdf":
+      return <PdfReader key={view.mediaId} mediaId={view.mediaId} page={view.page} />;
     case "unavailable":
       return <Unavailable reason={view.reason} />;
     default:

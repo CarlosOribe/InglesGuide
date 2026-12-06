@@ -101,3 +101,7 @@ button.link {
   cursor: pointer;
   font: inherit;
 }
+.pdf-page {
+  overflow: auto;
+  max-height: calc(100vh - 8rem);
+}
