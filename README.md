@@ -1,0 +1,15 @@
+# InglesGuide
+
+App de escritorio para estudiar inglés todos los días: rutina semanal, PDFs con anotaciones, audios y videos con bucle A–B, velocidad y subtítulos, videos de YouTube, notas y acceso a Anki. Todo local y gratis.
+
+- **La app:** [`inglesguide/`](inglesguide/). Requisitos e instrucciones para instalarla y abrirla en [`inglesguide/README.md`](inglesguide/README.md).
+- **Diseño y planes de cada fase:** [`docs/superpowers/`](docs/superpowers/).
+
+Probada en Linux (Arch). Para abrirla:
+
+```bash
+git clone <este repositorio>
+cd InglesGuide/inglesguide
+pnpm install
+pnpm tauri dev
+```
