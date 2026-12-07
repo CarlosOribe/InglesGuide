@@ -9,6 +9,7 @@ import { rebuildFolderCollections, refreshMissing } from "./library/libraryRepo"
 import { pathsExist } from "./lib/tauriCommands";
 import { flushAllNotes } from "./notes/pendingSaves";
 import { useTimer } from "./timer/timerStore";
+import { loadAppearance } from "./settings/appearance";
 import { applyTheme, loadThemePref, resolveTheme, systemDark } from "./ui/theme";
 
 // Tema del sistema desde el primer cuadro; la preferencia guardada se aplica al abrir la base.
@@ -33,6 +34,7 @@ open()
   .then(async (db) => {
     setDb(db);
     applyTheme(resolveTheme(await loadThemePref().catch(() => "system" as const), systemDark()));
+    await loadAppearance(db);
     restoreAssetScope(db)
       .then(() => refreshMissing(db, pathsExist)) // detecta archivos movidos desde la última sesión
       .then(() => rebuildFolderCollections(db)) // al actualizar, crea los estantes de PDFs sin re-escanear

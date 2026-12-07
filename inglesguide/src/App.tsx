@@ -1,5 +1,5 @@
 import "./styles/app.css";
-import { CalendarCheck, Flame, Library, NotebookPen, NotebookText } from "lucide-react";
+import { CalendarCheck, Flame, Library, NotebookPen, NotebookText, Settings } from "lucide-react";
 import { useNav, type View } from "./nav/navStore";
 import { TimerDisplay } from "./timer/TimerDisplay";
 import { TodayView } from "./today/TodayView";
@@ -9,6 +9,7 @@ import { PdfReader } from "./pdf/PdfReader";
 import { PlayerView } from "./player/PlayerView";
 import { NotebookView } from "./notes/NotebookView";
 import { ProgressView } from "./progress/ProgressView";
+import { SettingsView } from "./settings/SettingsView";
 import { Logo } from "./ui/Logo";
 import { Unavailable } from "./ui/Unavailable";
 import { ThemeToggle } from "./ui/ThemeToggle";
@@ -20,6 +21,7 @@ const TABS = [
   { label: "Biblioteca", view: { name: "library" }, Icon: Library },
   { label: "Cuaderno", view: { name: "notebook" }, Icon: NotebookText },
   { label: "Progreso", view: { name: "progress" }, Icon: Flame },
+  { label: "Configuración", view: { name: "settings" }, Icon: Settings },
 ] satisfies { label: string; view: View; Icon: typeof Library }[];
 
 function CurrentView() {
@@ -39,6 +41,8 @@ function CurrentView() {
       return <NotebookView initialKey={view.key} />;
     case "progress":
       return <ProgressView />;
+    case "settings":
+      return <SettingsView />;
     case "unavailable":
       return <Unavailable reason={view.reason} />;
   }

@@ -9,6 +9,7 @@ export type View =
   | { name: "player"; mediaId?: number; collectionId?: number; at?: number }
   | { name: "notebook"; key?: string }
   | { name: "progress" }
+  | { name: "settings" }
   | { name: "unavailable"; reason: string };
 
 export const useNav = create<{ view: View; prev: View | null; go(v: View): void; back(): void }>()((set) => ({

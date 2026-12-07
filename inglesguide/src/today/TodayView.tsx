@@ -15,6 +15,7 @@ import { fmtMinutes, longDate } from "../ui/format";
 import { TimeByTone } from "../ui/TimeByTone";
 import { getThreshold, loadProgress } from "../progress/progressRepo";
 import { coverInfo, type CoverInfo } from "./coverInfo";
+import { useAppearance } from "../settings/appearance";
 
 const DAY_NAMES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 // Alturas de lomo levemente distintas, como en un estante real.
@@ -42,6 +43,7 @@ export function TodayView() {
   const [streak, setStreak] = useState<number | null>(null);
   const [listToneMap, setListToneMap] = useState<Map<string, Tone>>(new Map());
   const activeEntry = useTimer((s) => s.entryId);
+  const spineStyle = useAppearance((s) => s.spine);
 
   const refresh = useCallback(async () => {
     const db = getDb();
@@ -127,7 +129,7 @@ export function TodayView() {
             {entries.length === 0 ? (
               <EmptyShelf />
             ) : (
-              <ol className="shelf" aria-label="Tareas de hoy">
+              <ol className="shelf" data-spine={spineStyle} aria-label="Tareas de hoy">
                 {entries.map((e, i) => {
                   const tone = toneOfLink(e.link_kind, e.link_target, listToneMap);
                   return e.id === selectedId ? (
@@ -158,7 +160,7 @@ export function TodayView() {
               <p className="muted">Lo que la rutina activa tiene previsto ese día.</p>
             </header>
             {otherBlocks.length ? (
-              <ol className="shelf is-preview" aria-label={`Tareas del ${DAY_NAMES[otherDay]}`}>
+              <ol className="shelf is-preview" data-spine={spineStyle} aria-label={`Tareas del ${DAY_NAMES[otherDay]}`}>
                 {otherBlocks.map((b, i) => {
                   const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, listToneMap);
                   return (

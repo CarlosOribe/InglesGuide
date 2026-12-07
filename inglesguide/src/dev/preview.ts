@@ -183,5 +183,8 @@ export async function startPreview(): Promise<Db> {
   await migrate(db, MIGRATIONS);
   mockTauri(new Set(FILES.filter((x) => x.name === "The Canterville Ghost.pdf").map((x) => x.path)));
   await seed(db);
+  // ?spine=clasico captura Hoy con otro estilo de lomo.
+  const spine = new URLSearchParams(location.search).get("spine");
+  if (spine) await setSetting(db, "spine_style", spine);
   return db;
 }
