@@ -95,3 +95,16 @@ test("la racha se ve en Hoy, se actualiza al completar el día y lleva a Progres
   await userEvent.click(streak);
   expect(useNav.getState().view).toEqual({ name: "progress" });
 });
+
+test("al entrar el libro ya está abierto; al sacar otro del estante, ese se abre con su tapa", async () => {
+  const { container } = render(<TodayView />);
+  await screen.findByRole("heading", { name: "Libro" });
+  expect(container.querySelector(".cover-lid")).toBeNull();
+  expect(container.querySelector(".cover")!.className).not.toContain("is-opening");
+
+  await userEvent.click(screen.getByRole("button", { name: "Ver Diez" }));
+  const cover = (await screen.findByRole("heading", { name: "Diez" })).closest("article")!;
+  expect(cover.className).toContain("is-opening");
+  expect(cover.querySelector(".cover-lid")).toHaveTextContent("Diez");
+  expect(cover.querySelector(".cover-lid")).toHaveAttribute("aria-hidden", "true");
+});

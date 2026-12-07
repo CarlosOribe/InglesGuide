@@ -34,6 +34,8 @@ export function TodayView() {
   const [today, setToday] = useState(localDate);
   const [entries, setEntries] = useState<DailyEntry[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  // El libro que se acaba de sacar del estante: solo ese se anima (al entrar a Hoy ya aparece abierto).
+  const [opening, setOpening] = useState<number | null>(null);
   const [cover, setCover] = useState<CoverInfo | null>(null);
   const [week, setWeek] = useState<PlannedItem[][]>([]);
   const [seconds, setSeconds] = useState<Partial<Record<Activity, number>>>({});
@@ -134,11 +136,18 @@ export function TodayView() {
                   const tone = toneOfLink(e.link_kind, e.link_target, listToneMap);
                   return e.id === selectedId ? (
                     <li key={e.id} className="shelf-slot">
-                      <Cover entry={e} tone={tone} info={cover} active={activeEntry === e.id} onStart={() => start(e)} onToggle={() => toggle(e)} />
+                      <Cover entry={e} tone={tone} info={cover} active={activeEntry === e.id} opening={opening === e.id} onStart={() => start(e)} onToggle={() => toggle(e)} />
                     </li>
                   ) : (
                     <li key={e.id} className={`spine tone-${tone}${e.completed ? " is-done" : ""}`} style={{ marginTop: SPINE_DROP[i % 7] }}>
-                      <button className="spine-face" onClick={() => setSelectedId(e.id)} aria-label={`Ver ${e.title}`}>
+                      <button
+                        className="spine-face"
+                        onClick={() => {
+                          setSelectedId(e.id);
+                          setOpening(e.id);
+                        }}
+                        aria-label={`Ver ${e.title}`}
+                      >
                         <span className="spine-num">{i + 1}</span>
                         <span className="spine-title">{e.title}</span>
                         <span className="spine-meta">{e.time ?? TONES[tone].label}</span>
@@ -248,12 +257,20 @@ export function TodayView() {
   );
 }
 
-function Cover({ entry, tone, info, active, onStart, onToggle }: {
-  entry: DailyEntry; tone: Tone; info: CoverInfo | null; active: boolean; onStart: () => void; onToggle: () => void;
+function Cover({ entry, tone, info, active, opening, onStart, onToggle }: {
+  entry: DailyEntry; tone: Tone; info: CoverInfo | null; active: boolean; opening: boolean; onStart: () => void; onToggle: () => void;
 }) {
   const { Icon, label } = TONES[tone];
   return (
-    <article className={`cover tone-${tone}${entry.completed ? " is-done" : ""}`} aria-labelledby={`cover-${entry.id}`}>
+    <article className={`cover tone-${tone}${entry.completed ? " is-done" : ""}${opening ? " is-opening" : ""}`} aria-labelledby={`cover-${entry.id}`}>
+      {opening && (
+        // La tapa del libro: se abre al sacarlo del estante y deja ver el contenido. Solo decorativa.
+        <div className="cover-lid" aria-hidden>
+          <Icon />
+          <span className="cover-lid-title">{entry.title}</span>
+          <span className="cover-lid-label">{label}</span>
+        </div>
+      )}
       <div className="cover-band" />
       <div className="cover-body">
         <h2 id={`cover-${entry.id}`}>{entry.title}</h2>
