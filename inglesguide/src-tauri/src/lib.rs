@@ -1,4 +1,5 @@
 mod anki;
+mod media;
 mod scan;
 mod subs;
 mod youtube;
@@ -14,6 +15,7 @@ pub fn run() {
             scan::paths_exist,
             scan::allow_asset_path,
             anki::open_anki,
+            media::media_server,
             anki::anki_decks,
             subs::find_subtitles,
             youtube::yt_probe,

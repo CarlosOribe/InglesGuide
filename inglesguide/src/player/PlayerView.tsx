@@ -8,7 +8,7 @@ import { noteKeyFor } from "../notes/notesRepo";
 import { useNotesPanel } from "../notes/useNotesPanel";
 import { useNav } from "../nav/navStore";
 import { TONES, toneOfMedia } from "../ui/activity";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { mediaSrc } from "../lib/localMedia";
 import { getDb } from "../db";
 import { MissingFile } from "../library/MissingFile";
 import { RemovedResource } from "../library/RemovedResource";
@@ -285,7 +285,7 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
     setSetting(getDb(), AUTO_ADVANCE_KEY, v);
   }
 
-  const src = current ? convertFileSrc(current.path) : "";
+  const src = current ? mediaSrc(current.path) : "";
   const common = {
     // Al desmontar (cambio de pista o de vista) guarda la posición del elemento saliente.
     ref: (el: HTMLMediaElement | null) => {

@@ -10,6 +10,7 @@ import { pathsExist } from "./lib/tauriCommands";
 import { flushAllNotes } from "./notes/pendingSaves";
 import { useTimer } from "./timer/timerStore";
 import { loadAppearance } from "./settings/appearance";
+import { initMediaServer } from "./lib/localMedia";
 import { applyTheme, loadThemePref, resolveTheme, systemDark } from "./ui/theme";
 
 // Tema del sistema desde el primer cuadro; la preferencia guardada se aplica al abrir la base.
@@ -21,6 +22,7 @@ const inTauri = "__TAURI_INTERNALS__" in window;
 async function open(): Promise<Db> {
   if (!inTauri && import.meta.env.DEV) return (await import("./dev/preview")).startPreview();
   const db = await openTauriDb();
+  await initMediaServer();
   // Guarda la sesión en curso antes de cerrar la ventana.
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
   (await import("./youtube/downloadsStore")).initDownloads().catch((e) => console.error("Sin eventos de descarga", e));

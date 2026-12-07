@@ -47,6 +47,17 @@ test("ignora mensajes de otros orígenes o de otras ventanas", () => {
   expect(b.getCurrentTime()).toBe(0);
 });
 
+test("con la página puente del servidor local, habla solo con ese origen", () => {
+  const h = handlers();
+  createBridge(iframe, h, "http://127.0.0.1:40123");
+  iframe.dispatchEvent(new Event("load"));
+  expect(posted).toContainEqual([expect.objectContaining({ event: "listening" }), "http://127.0.0.1:40123"]);
+  fromYoutube({ event: "onReady" }); // YouTube directo ya no es el interlocutor
+  expect(h.onReady).not.toHaveBeenCalled();
+  fromYoutube({ event: "onReady" }, "http://127.0.0.1:40123");
+  expect(h.onReady).toHaveBeenCalledTimes(1);
+});
+
 test("lleva el tiempo, la duración, el estado y las velocidades; interpola mientras suena", () => {
   const now = vi.spyOn(performance, "now").mockReturnValue(1000);
   const h = handlers();
