@@ -275,11 +275,11 @@ fn kill_group(child: &mut Child) {
 
 #[tauri::command]
 pub fn yt_cancel() {
-    if let Ok(mut r) = RUNNING.lock() {
-        if let Some(child) = r.as_mut() {
-            CANCELLED.store(true, Ordering::SeqCst);
-            kill_group(child);
-        }
+    if let Ok(mut r) = RUNNING.lock()
+        && let Some(child) = r.as_mut()
+    {
+        CANCELLED.store(true, Ordering::SeqCst);
+        kill_group(child);
     }
 }
 
