@@ -46,3 +46,10 @@ export function cueAt(cues: Cue[], t: number): number {
   }
   return hi >= 0 && t < cues[hi].end ? hi : -1;
 }
+
+/** Palabras de una frase tal como se ven (con su puntuación). */
+export const cueWords = (text: string) => text.split(/\s+/).filter(Boolean);
+
+/** Un tramo de palabras sin la puntuación de los bordes («teacher.» → «teacher»). */
+export const capturedText = (words: string[], from: number, to: number) =>
+  words.slice(from, to + 1).join(" ").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");

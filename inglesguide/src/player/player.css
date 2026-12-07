@@ -108,3 +108,19 @@
 .auto-subs { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; margin-top: 0.75rem; font-size: var(--fs-sm); }
 .auto-subs progress { flex: 1; min-width: 8rem; accent-color: var(--tone); }
 .auto-subs .cover-note { flex-basis: 100%; margin: 0; }
+
+/* Recuadro CC: cada palabra es un botón para capturarla. */
+.sub-box { background: #0f1a2e; }
+.sub-box .sub-line { color: #f4f7fc; }
+.sub-box .cue-actions .btn { color: #c9d6ee; }
+.sub-word { font: inherit; color: inherit; background: none; border: 0; padding: 0 0.12em; margin: 0; border-radius: var(--r-sm); cursor: pointer; }
+.sub-word:hover { background: rgb(255 255 255 / 0.14); text-decoration: underline dotted; }
+.sub-word.is-picked { background: var(--tone); color: var(--on-tone); }
+.cc-toggle.is-on { font-weight: 800; }
+.capture-card { margin: 0 1.5rem 0.75rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 0.9rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); box-shadow: var(--shadow-2); }
+.capture-card .field { display: grid; gap: 0.25rem; font-size: var(--fs-sm); font-weight: 700; }
+.capture-context { grid-column: 1 / -1; margin: 0; font-size: var(--fs-sm); }
+.capture-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.capture-actions select { max-width: 16rem; }
+.capture-card .cover-note { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 720px) { .capture-card { grid-template-columns: 1fr; margin-inline: 1rem; } }

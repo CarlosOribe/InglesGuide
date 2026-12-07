@@ -18,6 +18,7 @@ pub fn run() {
             anki::open_anki,
             media::media_server,
             anki::anki_decks,
+            anki::anki_add_note,
             subs::find_subtitles,
             whisper::subs_model_ready,
             whisper::subs_generate,

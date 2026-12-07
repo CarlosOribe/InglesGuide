@@ -5,13 +5,13 @@ import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import { getMedia, importScan, listMedia, rebuildFolderCollections, setProgress, setSetting } from "../library/libraryRepo";
 import { PlayerView } from "./PlayerView";
-import { findSubtitles } from "../lib/tauriCommands";
+import { ankiAddNote, findSubtitles } from "../lib/tauriCommands";
 import { within } from "@testing-library/react";
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}` }));
 const bridge = vi.hoisted(() => ({ make: null as null | ((iframe: HTMLIFrameElement, h: { onReady(): void }) => unknown) }));
 vi.mock("./ytBridge", async (orig) => ({ ...(await orig<object>()), createBridge: (i: HTMLIFrameElement, h: { onReady(): void }) => bridge.make!(i, h) }));
-vi.mock("../lib/tauriCommands", async (orig) => ({ ...(await orig<object>()), findSubtitles: vi.fn(async () => null), subsModelReady: vi.fn(async () => true) }));
+vi.mock("../lib/tauriCommands", async (orig) => ({ ...(await orig<object>()), findSubtitles: vi.fn(async () => null), subsModelReady: vi.fn(async () => true), ankiDecks: vi.fn(async () => ["Inglés", "Inglés::Phrasal verbs"]), ankiAddNote: vi.fn(async () => 1) }));
 
 let db: Db;
 let id: number;
@@ -173,7 +173,7 @@ Third one`;
   test("se pueden ocultar (botón y tecla S) y se recuerda", async () => {
     const { audio, container, unmount } = await openAudio();
     at(audio, 1.5);
-    fireEvent.click(screen.getByRole("button", { name: "Ocultar subtítulos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar subtítulos (CC)" }));
     expect(container.querySelector(".sub-line")).toBeNull();
     fireEvent.keyDown(window, { key: "s" });
     expect(container.querySelector(".sub-line")).not.toBeNull();
@@ -181,7 +181,7 @@ Third one`;
     await vi.waitFor(async () => expect((await db.select<{ value: string }>("SELECT value FROM app_settings WHERE key = 'subs_visible'"))[0]?.value).toBe("false"));
     unmount();
     await openAudio();
-    expect(await screen.findByRole("button", { name: "Mostrar subtítulos" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Mostrar subtítulos (CC)" })).toBeInTheDocument();
   });
 
   test("clic en una frase de la transcripción salta a su inicio", async () => {
@@ -209,6 +209,48 @@ Third one`;
     fireEvent.click(within(list).getAllByRole("button", { name: "A notas" })[1]);
     const note = await screen.findByRole("textbox", { name: "Nota" });
     await vi.waitFor(() => expect((note as HTMLTextAreaElement).value).toMatch(/\[01:05\] Come up with an idea $/));
+  });
+
+  test("clic en una palabra pausa y la captura; otro clic marca el tramo", async () => {
+    const { audio } = await openAudio();
+    at(audio, 65.5);
+    const cc = screen.getByRole("group", { name: "Subtítulos (CC)" });
+    fireEvent.click(within(cc).getByRole("button", { name: "up" }));
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+    const card = screen.getByRole("form", { name: "Capturar" });
+    expect(within(card).getByRole("textbox", { name: "Frente" })).toHaveValue("up");
+    fireEvent.click(within(cc).getByRole("button", { name: "with" }));
+    expect(within(card).getByRole("textbox", { name: "Frente" })).toHaveValue("up with");
+    // La frase capturada se queda aunque el audio siga.
+    at(audio, 70.5);
+    expect(screen.getByRole("group", { name: "Subtítulos (CC)" })).toHaveTextContent("Come up with an idea");
+    expect(card).toHaveTextContent("«Come up with an idea» · ep4, 1:05");
+  });
+
+  test("lo capturado va a notas con su marca y la frase", async () => {
+    const { audio } = await openAudio();
+    at(audio, 65.5);
+    fireEvent.click(within(screen.getByRole("group", { name: "Subtítulos (CC)" })).getByRole("button", { name: "idea" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Reverso" }), { target: { value: "ocurrírsele algo" } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Capturar" })).getByRole("button", { name: "A notas" }));
+    const note = await screen.findByRole("textbox", { name: "Nota" });
+    await vi.waitFor(() => expect((note as HTMLTextAreaElement).value).toMatch(/\[01:05\] idea — ocurrírsele algo \(«Come up with an idea»\) $/));
+    expect(screen.queryByRole("form", { name: "Capturar" })).toBeNull();
+  });
+
+  test("Capturar frase la manda a Anki con el contexto, y avisa si Anki está cerrado", async () => {
+    const { audio } = await openAudio();
+    at(audio, 65.5);
+    fireEvent.click(within(screen.getByRole("group", { name: "Subtítulos (CC)" })).getByRole("button", { name: "Capturar frase" }));
+    const card = screen.getByRole("form", { name: "Capturar" });
+    const deck = await within(card).findByRole("combobox", { name: "Mazo de Anki" });
+    fireEvent.change(deck, { target: { value: "Inglés::Phrasal verbs" } });
+    vi.mocked(ankiAddNote).mockRejectedValueOnce("anki-cerrado");
+    fireEvent.click(within(card).getByRole("button", { name: "A Anki" }));
+    expect(await within(card).findByRole("alert")).toHaveTextContent("Abre Anki");
+    fireEvent.click(within(card).getByRole("button", { name: "A Anki" }));
+    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Capturar" })).toBeNull());
+    expect(ankiAddNote).toHaveBeenLastCalledWith("Inglés::Phrasal verbs", "Come up with an idea", "<small>«Come up with an idea» · ep4, 1:05</small>");
   });
 
   test("sin subtítulos no aparece nada", async () => {

@@ -1,20 +1,28 @@
-import { memo, useEffect, useRef } from "react";
-import { NotebookPen, Repeat } from "lucide-react";
+import { Fragment, memo, useEffect, useRef } from "react";
+import { BookmarkPlus, NotebookPen, Repeat } from "lucide-react";
 import { fmtClock } from "../ui/format";
 import { usePlayer } from "./playerStore";
-import { cueAt, type Cue } from "./subtitles";
+import { cueAt, cueWords, type Cue } from "./subtitles";
 
 export interface CueActions {
   onJump(i: number): void;
   onRepeat(i: number): void;
   onToNotes(i: number): void;
+  /** Marca palabras de la frase `i` (de `from` a `to`; sin ellas, la frase entera) para capturarlas. */
+  onCapture(i: number, from?: number, to?: number): void;
 }
+
+/** Lo marcado para capturar: frase y tramo de palabras. */
+export type Capture = { cue: number; from: number; to: number };
 
 function CueButtons({ i, actions }: { i: number; actions: CueActions }) {
   return (
     <span className="cue-actions">
       <button className="btn ghost icon" aria-label="Repetir" title="Repetir esta frase en bucle (R)" onClick={() => actions.onRepeat(i)}>
         <Repeat aria-hidden />
+      </button>
+      <button className="btn ghost icon" aria-label="Capturar frase" title="Capturar la frase para tus notas o Anki" onClick={() => actions.onCapture(i)}>
+        <BookmarkPlus aria-hidden />
       </button>
       <button className="btn ghost icon" aria-label="A notas" title="Copiar la frase a tus notas con su marca" onClick={() => actions.onToNotes(i)}>
         <NotebookPen aria-hidden />
@@ -23,12 +31,29 @@ function CueButtons({ i, actions }: { i: number; actions: CueActions }) {
   );
 }
 
-/** La frase que suena, grande, con sus acciones. */
-export function SubLine({ cues, actions }: { cues: Cue[]; actions: CueActions }) {
-  const i = usePlayer((s) => cueAt(cues, s.activeMediaTimeSec));
+/** El recuadro CC: la frase que suena, con cada palabra como botón para capturarla. */
+export function SubLine({ cues, actions, capture }: { cues: Cue[]; actions: CueActions; capture: Capture | null }) {
+  const live = usePlayer((s) => cueAt(cues, s.activeMediaTimeSec));
+  const i = capture?.cue ?? live; // mientras se captura, la frase no cambia
+  const pick = (k: number) => {
+    // Un segundo clic en la misma frase marca el tramo entre las dos palabras.
+    if (capture?.cue === i && capture.from === capture.to && k !== capture.from) actions.onCapture(i, Math.min(k, capture.from), Math.max(k, capture.from));
+    else actions.onCapture(i, k, k);
+  };
   return (
-    <div className="sub-box">
-      <p className="sub-line">{i >= 0 ? cues[i].text : " "}</p>
+    <div className="sub-box" role="group" aria-label="Subtítulos (CC)">
+      <p className="sub-line">
+        {i >= 0
+          ? cueWords(cues[i].text).map((w, k) => (
+              <Fragment key={k}>
+                {k > 0 && " "}
+                <button className={`sub-word${capture?.cue === i && k >= capture.from && k <= capture.to ? " is-picked" : ""}`} onClick={() => pick(k)}>
+                  {w}
+                </button>
+              </Fragment>
+            ))
+          : "\u00a0"}
+      </p>
       {i >= 0 && <CueButtons i={i} actions={actions} />}
     </div>
   );
