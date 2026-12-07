@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { cueAt, parseSubtitles } from "./subtitles";
+import { cueAt, parseSubtitles, wordAt } from "./subtitles";
 
 test("VTT con cabecera, NOTE y ajustes de posición", () => {
   const vtt = `WEBVTT
@@ -56,4 +56,13 @@ test("cueAt encuentra la frase activa o -1 en los huecos", () => {
   expect(cueAt([], 1)).toBe(-1);
   const many = Array.from({ length: 2000 }, (_, i) => ({ start: i, end: i + 0.9, text: String(i) }));
   expect(cueAt(many, 1234.5)).toBe(1234);
+});
+
+test("wordAt reparte la frase según el largo de cada palabra", () => {
+  const cue = { start: 10, end: 12, text: "Come up with an idea" };
+  expect(wordAt(cue, 9.9)).toBe(-1);
+  expect(wordAt(cue, 10)).toBe(0);
+  expect(wordAt(cue, 10.5)).toBe(1);
+  expect(wordAt(cue, 11.95)).toBe(4);
+  expect(wordAt(cue, 12)).toBe(-1);
 });
