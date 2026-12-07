@@ -53,7 +53,16 @@ test("autocompletado inserta el enlace", async () => {
   const editor = await screen.findByLabelText<HTMLTextAreaElement>("Rutina (Markdown)");
   await userEvent.type(editor, "Leer @gra");
   await userEvent.click(await screen.findByRole("option", { name: /Gramática/ }));
-  expect(editor.value).toBe("Leer @pdf:1#last ");
+  expect(editor.value).toBe('Leer @seccion:pdfs:"Gramática" ');
+});
+
+test("autocompletado por nombre sigue mientras se escribe un nombre con espacios", async () => {
+  await importScan(db, [{ path: "/l/Gimnasia Gramatical.pdf", folder: "/l", name: "Gimnasia Gramatical.pdf", kind: "pdf" }]);
+  render(<RoutineView />);
+  const editor = await screen.findByLabelText<HTMLTextAreaElement>("Rutina (Markdown)");
+  await userEvent.type(editor, 'Leer @seccion:pdfs:"gimnasia gra');
+  await userEvent.click(await screen.findByRole("option", { name: /Gimnasia Gramatical/ }));
+  expect(editor.value).toBe('Leer @seccion:pdfs:"Gimnasia Gramatical" ');
 });
 
 test("al salir de la vista se guardan los cambios sin guardar", async () => {

@@ -94,8 +94,8 @@ export function TodayView() {
       }
       return refresh();
     }
-    // Un estante de PDFs no se abre en el reproductor: coverInfo sabe qué libro sigue.
-    const target = link?.kind === "playlist" ? (await coverInfo(getDb(), link)).target : undefined;
+    // coverInfo sabe adónde va cuando no basta el enlace: el libro que sigue de un estante, o un recurso por su nombre.
+    const target = link?.kind === "playlist" || link?.kind === "seccion" ? (await coverInfo(getDb(), link)).target : undefined;
     const view = target ?? (link ? resolveLink(link) : null);
     if (view) useNav.getState().go(view);
     else await refresh();

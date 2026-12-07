@@ -151,6 +151,15 @@ export async function collectionOf(db: Db, mediaId: number): Promise<number | nu
   return row?.id ?? null;
 }
 
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+/** Recurso de una sección por su título, sin mayúsculas ni tildes; con títulos repetidos, el primero que se agregó. */
+export async function findMediaByTitle(db: Db, kind: "pdf" | "av", title: string): Promise<MediaItem | null> {
+  const key = fold(title);
+  const hits = (await listMedia(db, { kind })).filter((m) => fold(m.title) === key);
+  return hits.sort((a, b) => a.id - b.id)[0] ?? null;
+}
+
 export async function getMedia(db: Db, id: number): Promise<MediaItem | null> {
   return (await db.select<MediaItem>("SELECT * FROM media_items WHERE id = ?", [id]))[0] ?? null;
 }

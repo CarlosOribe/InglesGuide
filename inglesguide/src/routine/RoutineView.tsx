@@ -128,7 +128,8 @@ export function RoutineView() {
     el.setSelectionRange(start, end === -1 ? el.value.length : end);
   }
 
-  const wordAtCaret = (el: HTMLTextAreaElement) => /@\S*$/.exec(el.value.slice(0, el.selectionStart))?.[0] ?? "";
+  // El enlace bajo el cursor; un nombre entre comillas todavía abiertas puede tener espacios (@seccion:pdfs:"gimnasia gra).
+  const wordAtCaret = (el: HTMLTextAreaElement) => /@(?:[^\s"]|"[^"]*")*(?:"[^"]*)?$/.exec(el.value.slice(0, el.selectionStart))?.[0] ?? "";
 
   function onChange(ev: React.ChangeEvent<HTMLTextAreaElement>) {
     setText(ev.target.value);
@@ -286,12 +287,25 @@ export function RoutineView() {
             <dd>Días de las tareas que siguen: un día, un rango, una lista con comas o <code>Lun–Dom</code>.</dd>
             <dt><code>- [ ] 09:30 Título @enlace</code></dt>
             <dd>Una tarea: hora opcional, título y un enlace opcional al final.</dd>
+            <dt><code>@seccion:pdfs</code> · <code>@seccion:videos</code></dt>
+            <dd>Abre esa sección de la Biblioteca, para elegir ahí qué leer, ver o escuchar.</dd>
+            <dt><code>@seccion:pdfs:"Nombre del libro"</code></dt>
+            <dd>Un PDF por su nombre: se abre en la última página que leíste. Si cambias el nombre del archivo, la tarea avisa y te lleva a la sección.</dd>
+            <dt><code>@seccion:videos:"Nombre"</code></dt>
+            <dd>Un audio o video (también de YouTube) por su nombre: sigue desde donde lo dejaste.</dd>
             <dt><code>@pdf:12#last</code> · <code>@pdf:12#p29</code></dt>
-            <dd>Un PDF en la última página leída o en una página fija.</dd>
+            <dd>Un PDF por su número, en la última página leída o en una página fija (<code>#p29</code>).</dd>
             <dt><code>@audio:5</code> · <code>@video:4</code> · <code>@playlist:3</code></dt>
-            <dd>Un archivo o una lista por carpeta.</dd>
-            <dt><code>@anki:"Mazo"</code> · <code>@seccion:pdfs</code> · <code>@libre</code></dt>
-            <dd>Un mazo de Anki, una sección de la biblioteca o una tarea sin recurso. Escribe <code>@</code> para ver sugerencias; con Anki abierto aparecen tus mazos.</dd>
+            <dd>Un archivo por su número, o una lista o carpeta entera (sigue con lo que no terminaste).</dd>
+            <dt><code>@anki:"Mazo"</code></dt>
+            <dd>Abre ese mazo en Anki. Con Anki abierto, tus mazos aparecen en las sugerencias.</dd>
+            <dt><code>@libre</code></dt>
+            <dd>Una tarea sin recurso; también vale no poner enlace.</dd>
+            <dt>Autocompletado</dt>
+            <dd>
+              Escribe <code>@</code> y elige de la lista, o ve por pasos: <code>@seccion:</code> → <code>pdfs</code> o <code>videos</code> → <code>:</code> y
+              las primeras letras del nombre. Enter o clic completa el enlace; ↑ ↓ para moverte y Esc para cerrar.
+            </dd>
           </dl>
         </details>
       </section>

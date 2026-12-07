@@ -18,6 +18,15 @@ describe("parseLink", () => {
   test("target entre comillas", () => {
     expect(parseLink('@anki:"Inglés::Phrasal verbs"')).toEqual({ kind: "anki", target: "Inglés::Phrasal verbs", anchor: null });
   });
+  test("recurso de una sección por su nombre", () => {
+    expect(parseLink('@seccion:pdfs:"Gimnasia Gramatical (Básico)"')).toEqual({ kind: "seccion", target: "pdfs", anchor: "Gimnasia Gramatical (Básico)" });
+    expect(parseLink("@seccion:pdfs")).toEqual({ kind: "seccion", target: "pdfs", anchor: null });
+    expect(parseLink('@seccion:otra:"X"')).toBeNull();
+    expect(parseLink('@pdf:1:"X"')).toBeNull();
+    const r = parseRoutine('## Lun\n- [ ] Lectura específica @seccion:pdfs:"Gimnasia Gramatical (Básico)"');
+    expect(r.errors).toEqual([]);
+    expect(r.blocks[0]).toMatchObject({ title: "Lectura específica", link: { kind: "seccion", target: "pdfs", anchor: "Gimnasia Gramatical (Básico)" } });
+  });
   test("libre sin target", () => {
     expect(parseLink("@libre")).toEqual({ kind: "libre", target: null, anchor: null });
   });
