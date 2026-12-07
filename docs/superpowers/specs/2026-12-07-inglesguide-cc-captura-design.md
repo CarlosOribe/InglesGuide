@@ -47,3 +47,10 @@ Que mientras escuchas, la frase que se dice aparezca debajo del video o del audi
 ## Enfoques
 - **Elegido:** ampliar el `SubLine` actual (la frase de debajo) con palabras como botones, y sumar una tarjeta de captura en el mismo `PlayerView`. Anki se agrega como un comando `anki_add_note` en `anki.rs`, reutilizando el cliente de AnkiConnect que ya existe.
 - **Descartado:** subtítulos encima del video (estilo Netflix). El usuario los quiere debajo, y además los audios no tienen imagen.
+
+## Parte 2: cómo quedó (2026-12-07)
+- whisper corre con `--dtw small.en -nfa` y salida JSON. Cada palabra va al VTT como marca de karaoke (`<00:00:05.680>`).
+- Medido con una pista del Cd3, los tiempos normales de whisper iban más de 1 s adelantados respecto de la voz; con DTW quedan dentro de unos 0,2 s.
+- Genera más lento (66 s de audio en 27 s, antes 15 s). También transcribe las frases en español del curso, en vez de marcarlas como `[speaking Spanish]`.
+- El lector toma esas marcas, y también las de los subtítulos automáticos de YouTube. Sin marcas, sigue estimando por el largo de cada palabra.
+- Los subtítulos generados antes se ofrecen para regenerar, uno por uno o con el botón de la lista.

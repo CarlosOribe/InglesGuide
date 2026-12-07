@@ -279,6 +279,12 @@ Third one`;
     expect(await within(card).findByRole("combobox", { name: "Mazo de Anki" }, { timeout: 4000 })).toHaveValue("Inglés");
   });
 
+  test("subtítulos automáticos de antes (sin hora por palabra) ofrecen regenerarse", async () => {
+    vi.mocked(findSubtitles).mockResolvedValue(`WEBVTT\n\nNOTE InglesGuide: subtítulos automáticos\n\n00:00:01.000 --> 00:00:02.000\nFirst line\n`);
+    await openAudio();
+    expect(await screen.findByRole("button", { name: "Regenerar palabra por palabra" })).toBeInTheDocument();
+  });
+
   test("sin subtítulos no aparece nada", async () => {
     vi.mocked(findSubtitles).mockResolvedValue(null);
     const { container } = render(<PlayerView mediaId={id} />);

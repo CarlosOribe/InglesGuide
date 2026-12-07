@@ -49,21 +49,58 @@ pub fn auto_subtitle(app: &AppHandle, media_path: &str) -> Option<PathBuf> {
     Some(data_dir(app, "subtitulos")?.join(auto_name(media_path))).filter(|p| p.is_file())
 }
 
-/// Quita los bloques que no son habla («[speaking Spanish]», «(music)») y marca el archivo como automático.
-pub fn clean_vtt(vtt: &str) -> String {
-    let mut out = format!("WEBVTT\n\n{AUTO_MARK}\n");
-    for block in vtt.replace('\r', "").split("\n\n") {
-        let lines: Vec<&str> = block.lines().collect();
-        let Some(at) = lines.iter().position(|l| l.contains("-->")) else { continue };
-        let text: Vec<&str> = lines[at + 1..].iter().map(|l| l.trim()).filter(|l| !l.is_empty()).collect();
-        let joined = text.join(" ");
-        let noise = (joined.starts_with('[') && joined.ends_with(']')) || (joined.starts_with('(') && joined.ends_with(')'));
+/// Los subtítulos con hora por palabra llevan esta marca; los de antes (solo por frase) no, y se ofrecen para regenerar.
+pub const WORDS_MARK: &str = "NOTE InglesGuide: subtítulos automáticos, palabra por palabra";
+/// Cuánto queda la frase en pantalla después de su última palabra, si la siguiente tarda.
+const TAIL_MS: i64 = 1500;
+
+fn stamp(ms: i64) -> String {
+    let ms = ms.max(0);
+    format!("{:02}:{:02}:{:02}.{:03}", ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000)
+}
+
+/// VTT desde la salida JSON de `whisper-cli -ojf --dtw`: una frase por segmento y la hora de cada
+/// palabra como marca de karaoke de WebVTT (`<00:00:05.580>`). Sin los bloques que no son habla
+/// («[speaking Spanish]», «(music)»).
+pub fn json_to_vtt(json: &str) -> Result<String, String> {
+    let v: serde_json::Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    /// (inicio, fin si no sigue nada, palabras con su hora), en ms.
+    type Phrase = (i64, i64, Vec<(i64, String)>);
+    let mut cues: Vec<Phrase> = Vec::new();
+    for seg in v["transcription"].as_array().ok_or("JSON de whisper sin transcripción")? {
+        let text = seg["text"].as_str().unwrap_or_default().trim();
+        let noise = (text.starts_with('[') && text.ends_with(']')) || (text.starts_with('(') && text.ends_with(')'));
         if text.is_empty() || noise {
             continue;
         }
-        out.push_str(&format!("\n{}\n{}\n", lines[at], text.join("\n")));
+        let mut words: Vec<(i64, String)> = Vec::new();
+        let mut last = 0;
+        for tok in seg["tokens"].as_array().into_iter().flatten() {
+            let t = tok["text"].as_str().unwrap_or_default();
+            if t.starts_with("[_") {
+                continue; // marcas internas de whisper
+            }
+            // t_dtw (centésimas) es la hora alineada; sin DTW, la del token.
+            let ms = tok["t_dtw"].as_i64().filter(|&c| c >= 0).map(|c| c * 10).or_else(|| tok["offsets"]["from"].as_i64()).unwrap_or(0);
+            last = ms;
+            match words.last_mut() {
+                Some(w) if !t.starts_with(' ') => w.1.push_str(t),
+                _ if t.trim().is_empty() => {}
+                _ => words.push((ms, t.trim().to_string())),
+            }
+        }
+        if let Some(&(start, _)) = words.first() {
+            cues.push((start, last.max(start) + TAIL_MS, words));
+        }
     }
-    out
+    let mut out = format!("WEBVTT\n\n{AUTO_MARK}\n\n{WORDS_MARK}\n");
+    for i in 0..cues.len() {
+        let (start, tail, words) = &cues[i];
+        let end = cues.get(i + 1).map_or(*tail, |n| n.0.min(*tail)).max(start + 1);
+        let line: Vec<String> = words.iter().enumerate().map(|(k, (ms, w))| if k == 0 { w.clone() } else { format!("<{}>{w}", stamp(*ms)) }).collect();
+        out.push_str(&format!("\n{} --> {}\n{}\n", stamp(*start), stamp(end), line.join(" ")));
+    }
+    Ok(out)
 }
 
 /// Avance de `whisper-cli -pp`: «whisper_print_progress_callback: progress =  42%».
@@ -115,7 +152,7 @@ fn generate(app: &AppHandle, media_path: &str) -> Result<(), String> {
 
     let stem = tmp.join(auto_name(media_path).trim_end_matches(".vtt"));
     let wav = stem.with_extension("wav");
-    let vtt = stem.with_extension("vtt");
+    let json = stem.with_extension("json");
     let result = (|| {
         progress("audio", 0);
         let mut ffmpeg = Command::new("ffmpeg");
@@ -125,20 +162,22 @@ fn generate(app: &AppHandle, media_path: &str) -> Result<(), String> {
         progress("texto", 0);
         let threads = std::thread::available_parallelism().map(|n| n.get().saturating_sub(2).max(1)).unwrap_or(4);
         let mut whisper = Command::new("whisper-cli");
-        whisper.arg("-m").arg(&model).arg("-f").arg(&wav).args(["-l", "en", "-t", &threads.to_string(), "-pp", "-np", "-ovtt", "-of"]).arg(&stem);
+        whisper.arg("-m").arg(&model).arg("-f").arg(&wav).args(["-l", "en", "-t", &threads.to_string(), "-pp", "-np", "-ojf", "-of"]).arg(&stem);
+        // Hora exacta de cada palabra (DTW); necesita la atención sin «flash».
+        whisper.args(["--dtw", "small.en", "-nfa"]);
         run(whisper, "whisper-no-instalado", |line| {
             if let Some(p) = parse_percent(line) {
                 progress("texto", p);
             }
         })?;
-        let text = std::fs::read_to_string(&vtt).map_err(|e| e.to_string())?;
+        let text = json_to_vtt(&std::fs::read_to_string(&json).map_err(|e| e.to_string())?)?;
         // Se escribe aparte y se renombra: nunca queda un subtítulo a medias.
         let part = out_dir.join(format!("{}.part", auto_name(media_path)));
-        std::fs::write(&part, clean_vtt(&text)).map_err(|e| e.to_string())?;
+        std::fs::write(&part, text).map_err(|e| e.to_string())?;
         std::fs::rename(&part, out_dir.join(auto_name(media_path))).map_err(|e| e.to_string())
     })();
     let _ = std::fs::remove_file(&wav);
-    let _ = std::fs::remove_file(&vtt);
+    let _ = std::fs::remove_file(&json);
     result
 }
 
@@ -235,13 +274,21 @@ mod tests {
     }
 
     #[test]
-    fn limpia_lo_que_no_es_habla() {
-        let vtt = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\n List 2\n\n00:00:02.000 --> 00:00:04.000\n [speaking Spanish]\n\n00:00:04.000 --> 00:00:06.000\n (speaks in foreign language)\n\n00:00:06.000 --> 00:00:08.000\n She's a teacher.\n";
-        let out = clean_vtt(vtt);
-        assert!(out.starts_with("WEBVTT\n\n") && out.contains(AUTO_MARK));
-        assert!(out.contains("00:00:00.000 --> 00:00:02.000\nList 2\n"));
-        assert!(out.contains("00:00:06.000 --> 00:00:08.000\nShe's a teacher.\n"));
-        assert!(!out.contains("Spanish") && !out.contains("foreign"));
+    fn arma_el_vtt_con_la_hora_de_cada_palabra() {
+        let tok = |t: &str, dtw: i64, from: i64| serde_json::json!({ "text": t, "t_dtw": dtw, "offsets": { "from": from } });
+        let json = serde_json::json!({ "transcription": [
+            { "text": " [speaking Spanish]", "tokens": [tok(" [speaking", 100, 0), tok(" Spanish]", 150, 0)] },
+            { "text": " She's a teacher.", "tokens": [tok("[_BEG_]", -1, 4000), tok(" She", 546, 4090), tok("'s", 558, 4460), tok(" a", 568, 4750), tok(" teacher", 606, 5080), tok(".", 708, 6000)] },
+            { "text": " He's a student.", "tokens": [tok(" He", 958, 8090), tok("'s", -1, 8260), tok(" student", 1024, 9080)] },
+        ]})
+        .to_string();
+        let out = json_to_vtt(&json).unwrap();
+        assert!(out.starts_with("WEBVTT\n\n") && out.contains(AUTO_MARK) && out.contains(WORDS_MARK));
+        assert!(!out.contains("Spanish"));
+        // La frase dura hasta la siguiente; cada palabra lleva su hora salvo la primera (es el inicio).
+        assert!(out.contains("\n00:00:05.460 --> 00:00:08.580\nShe's <00:00:05.680>a <00:00:06.060>teacher.\n"), "{out}");
+        assert!(out.contains("\n00:00:09.580 --> 00:00:11.740\nHe's <00:00:10.240>student\n"), "{out}");
+        assert!(json_to_vtt("basura").is_err());
     }
 
     #[test]

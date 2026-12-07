@@ -61,7 +61,8 @@ pub async fn find_subtitles(app: AppHandle, media_path: String) -> Option<String
     .flatten()
 }
 
-/// Qué archivos locales ya tienen subtítulos (junto al archivo o generados). Solo mira, no lee.
+/// Qué archivos locales ya tienen subtítulos: junto al archivo, o generados con la hora de cada palabra
+/// (los generados antes, solo por frase, cuentan como pendientes para regenerarlos).
 #[tauri::command]
 pub async fn has_subtitles(app: AppHandle, paths: Vec<String>) -> Vec<bool> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -72,7 +73,9 @@ pub async fn has_subtitles(app: AppHandle, paths: Vec<String>) -> Vec<bool> {
                 let p = Path::new(path);
                 let (Some(dir), Some(stem)) = (p.parent(), p.file_stem()) else { return false };
                 let names = dirs.entry(dir.to_path_buf()).or_insert_with(|| names_in(dir));
-                pick_subtitle(names, &stem.to_string_lossy()).is_some() || crate::whisper::auto_subtitle(&app, path).is_some()
+                pick_subtitle(names, &stem.to_string_lossy()).is_some() || crate::whisper::auto_subtitle(&app, path)
+                        .and_then(|f| std::fs::read_to_string(f).ok())
+                        .is_some_and(|t| t.contains(crate::whisper::WORDS_MARK))
             })
             .collect()
     })
