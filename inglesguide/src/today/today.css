@@ -95,8 +95,13 @@
 .week-day:hover { background: var(--shelf); color: var(--ink); }
 .week-day[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
 .week-day.is-today { color: var(--ink); font-weight: 900; }
-.week-bar { position: relative; width: 1.6rem; height: 4.5rem; border-radius: var(--r-sm); background: var(--shelf-2); overflow: hidden; }
-.week-bar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink); transition: height 300ms var(--ease-out); }
+/* Estante en miniatura: un lomo por tarea, en el color de su actividad. */
+.mini-shelf {
+  display: flex; align-items: flex-end; justify-content: center; gap: 2px;
+  width: 100%; height: 4.5rem; padding: 0 3px; border-bottom: 3px solid var(--plank);
+}
+.mini-shelf i { flex: 0 1 7px; min-width: 2px; align-self: stretch; border-radius: 1px 1px 0 0; background: var(--tone); }
+.mini-shelf i.is-done { filter: saturate(0.25) brightness(1.04); }
 
 .quick { display: grid; gap: 0.4rem; }
 .quick-row { display: flex; gap: 0.5rem; }

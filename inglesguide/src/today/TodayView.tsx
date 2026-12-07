@@ -4,7 +4,7 @@ import { ArrowLeft, Check, Flame, Plus, TriangleAlert } from "lucide-react";
 import { getDb } from "../db";
 import { DAY_LABELS, dayOfWeek, localDate } from "../routine/dates";
 import type { ParsedBlock, StudyLink } from "../routine/parseRoutine";
-import { addQuickTask, blocksForDay, dayStats, entriesFor, materializeDay, setCompleted, type DailyEntry } from "../routine/routineRepo";
+import { addQuickTask, blocksForDay, entriesFor, materializeDay, setCompleted, weekPlan, type DailyEntry, type PlannedItem } from "../routine/routineRepo";
 import { useNav } from "../nav/navStore";
 import { resolveLink } from "../nav/resolveLink";
 import { openAnki } from "../lib/tauriCommands";
@@ -34,7 +34,7 @@ export function TodayView() {
   const [entries, setEntries] = useState<DailyEntry[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [cover, setCover] = useState<CoverInfo | null>(null);
-  const [week, setWeek] = useState<{ date: string; total: number; done: number }[]>([]);
+  const [week, setWeek] = useState<PlannedItem[][]>([]);
   const [seconds, setSeconds] = useState<Partial<Record<Activity, number>>>({});
   const [otherDay, setOtherDay] = useState<number | null>(null);
   const [otherBlocks, setOtherBlocks] = useState<ParsedBlock[]>([]);
@@ -51,7 +51,7 @@ export function TodayView() {
     const list = await entriesFor(db, date);
     setEntries(list);
     setSelectedId((cur) => (list.some((e) => e.id === cur) ? cur : (list.find((e) => !e.completed) ?? list[0])?.id ?? null));
-    setWeek(await dayStats(db, weekDates(date)));
+    setWeek(await weekPlan(db, weekDates(date)));
     setSeconds(await secondsByActivity(db, date));
     setStreak((await loadProgress(db, date, await getThreshold(db))).current);
     setListToneMap(await listTones(db));
@@ -186,25 +186,31 @@ export function TodayView() {
         <section aria-labelledby="week-title">
           <h2 id="week-title" className="section-title">Semana</h2>
           <ol className="week">
-            {week.map((w, i) => {
+            {week.map((items, i) => {
               const isToday = i === todayDow;
               const viewing = (otherDay ?? todayDow) === i;
-              const ratio = w.total ? w.done / w.total : 0;
+              const doneCount = items.filter((x) => x.completed).length;
               return (
-                <li key={w.date}>
+                <li key={i}>
                   <button
                     className={`week-day${isToday ? " is-today" : ""}`}
                     aria-pressed={viewing}
                     aria-describedby={`week-${i}`}
                     onClick={() => setOtherDay(isToday ? null : i)}
                   >
-                    <span className="week-bar">
-                      <i style={{ height: `${Math.round(ratio * 100)}%` }} />
+                    <span className="mini-shelf" aria-hidden>
+                      {items.map((x, j) => (
+                        <i
+                          key={j}
+                          className={`tone-${toneOfLink(x.link?.kind ?? null, x.link?.target ?? null, listToneMap)}${x.completed ? " is-done" : ""}`}
+                          style={{ marginTop: SPINE_DROP[j % 7] / 6 }}
+                        />
+                      ))}
                     </span>
                     {DAY_LABELS[i]}
                   </button>
                   <span id={`week-${i}`} className="sr-only">
-                    {w.total ? `${w.done} de ${w.total} hechas` : "sin registro"}
+                    {items.length ? `${doneCount} de ${items.length} hechas` : "sin tareas"}
                   </span>
                 </li>
               );

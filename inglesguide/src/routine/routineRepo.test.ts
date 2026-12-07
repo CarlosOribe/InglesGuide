@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import {
-  activateTemplate, addQuickTask, blocksForDay, createTemplate, dayStats, entriesFor, listTemplates,
+  activateTemplate, addQuickTask, blocksForDay, createTemplate, entriesFor, weekPlan, listTemplates,
   materializeDay, saveTemplate, setCompleted,
 } from "./routineRepo";
 
@@ -124,13 +124,13 @@ describe("routineRepo", () => {
     expect((await entriesFor(db, LUNES)).find((e) => e.id === id)).toMatchObject({ source: "quick", link_kind: "video", link_target: "4" });
   });
 
-  test("dayStats cuenta hechas y totales por fecha, con ceros donde no hay entradas", async () => {
-    await activeWith("A", "## Lun\n- [ ] A\n- [ ] B");
+  test("weekPlan usa lo guardado y, en días sin abrir, lo que prevé la rutina", async () => {
+    await activeWith("A", "## Lun\n- [ ] A\n- [ ] B\n## Mar\n- [ ] C @libre");
     const [a] = await entriesFor(db, LUNES);
     await setCompleted(db, a.id, true);
-    expect(await dayStats(db, [LUNES, "2026-12-08"])).toEqual([
-      { date: LUNES, total: 2, done: 1 },
-      { date: "2026-12-08", total: 0, done: 0 },
-    ]);
+    const [lun, mar, mie] = await weekPlan(db, [LUNES, "2026-12-08", "2026-12-09"]);
+    expect(lun.map((x) => x.completed)).toEqual([true, false]);
+    expect(mar).toEqual([{ link: { kind: "libre", target: null, anchor: null }, completed: false }]);
+    expect(mie).toEqual([]);
   });
 });

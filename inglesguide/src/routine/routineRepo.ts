@@ -156,14 +156,19 @@ export async function setCompleted(db: Db, entryId: number, completed: boolean):
   ]);
 }
 
-export async function dayStats(db: Db, dates: string[]): Promise<{ date: string; total: number; done: number }[]> {
-  if (!dates.length) return [];
-  const rows = await db.select<{ date: string; total: number; done: number }>(
-    `SELECT date, COUNT(*) AS total, SUM(completed) AS done FROM daily_entries WHERE date IN (${dates.map(() => "?").join(",")}) GROUP BY date`,
-    dates,
+export interface PlannedItem {
+  link: StudyLink | null;
+  completed: boolean;
+}
+
+/** Tareas de cada fecha: las guardadas o, si ese día todavía no se abrió, las que prevé la rutina activa. */
+export async function weekPlan(db: Db, dates: string[]): Promise<PlannedItem[][]> {
+  return Promise.all(
+    dates.map(async (date) => {
+      const saved = await entriesFor(db, date);
+      if (saved.length)
+        return saved.map((e) => ({ link: e.link_kind ? { kind: e.link_kind, target: e.link_target, anchor: e.link_anchor } : null, completed: !!e.completed }));
+      return (await blocksForDay(db, dayOfWeek(date))).map((b) => ({ link: b.link, completed: false }));
+    }),
   );
-  return dates.map((date) => {
-    const r = rows.find((x) => x.date === date);
-    return { date, total: Number(r?.total ?? 0), done: Number(r?.done ?? 0) };
-  });
 }
