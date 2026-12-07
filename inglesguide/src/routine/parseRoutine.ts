@@ -31,9 +31,10 @@ const DAY_NAMES = [
   ["dom", "domingo"],
 ];
 
-const LINK_RE = /^@(\w+)(?::(?:"([^"]+)"|([^\s#"]+)))?(?:#(\S+))?$/;
+// @tipo:destino#ancla, o @seccion:pdfs:"Nombre" (un recurso de esa sección por su título).
+const LINK_RE = /^@(\w+)(?::(?:"([^"]+)"|([^\s#"]+)))?(?::"([^"]+)")?(?:#(\S+))?$/;
 // El enlace es el último token de la línea; admite target entre comillas con espacios.
-const TRAILING_LINK_RE = /(?:^|\s)(@\w+(?::(?:"[^"]*"|[^\s#"]+))?(?:#\S+)?)\s*$/;
+const TRAILING_LINK_RE = /(?:^|\s)(@\w+(?::(?:"[^"]*"|[^\s#"]+))?(?::"[^"]*")?(?:#\S+)?)\s*$/;
 const TASK_RE = /^\s*-\s*\[[ xX]\]\s+(.*)$/;
 const TIME_RE = /^(\d{1,2}):(\d{2})\s+(.*)$/;
 const HEADER_RE = /^\s*##\s+(.*?)\s*$/;
@@ -44,7 +45,7 @@ const MISSING_TARGET: Partial<Record<LinkKind, string>> = {
   video: "Falta el recurso: @video:<número>",
   audio: "Falta el recurso: @audio:<número>",
   playlist: "Falta la lista: @playlist:<número>",
-  seccion: "Falta la sección: @seccion:pdfs o @seccion:videos",
+  seccion: 'Falta la sección: @seccion:pdfs, @seccion:videos o @seccion:pdfs:"Nombre del libro"',
 };
 
 /** Mensaje para un enlace inválido: si solo le falta el destino, dice cuál. */
@@ -59,7 +60,10 @@ export function parseLink(token: string): StudyLink | null {
   const kind = m[1] as LinkKind;
   const target = m[2] ?? m[3] ?? null;
   if ((kind === "libre") !== (target === null)) return null;
-  return { kind, target, anchor: m[4] ?? null };
+  // En una sección, el ancla es el nombre del recurso; sin nombre, lleva a la sección.
+  if (kind === "seccion") return target === "pdfs" || target === "videos" ? (m[5] ? null : { kind, target, anchor: m[4] ?? null }) : null;
+  if (m[4]) return null;
+  return { kind, target, anchor: m[5] ?? null };
 }
 
 const dayIndex = (label: string) => {

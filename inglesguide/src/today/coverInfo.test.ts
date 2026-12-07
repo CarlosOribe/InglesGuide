@@ -63,6 +63,19 @@ test("anki, sección y libre", async () => {
   expect(await coverInfo(db, null)).toMatchObject({ resource: null, progress: null, verb: "Empezar" });
 });
 
+test("recurso de una sección por su nombre: abre donde quedó, o avisa y lleva a la sección", async () => {
+  const id = await idOf("Grammar");
+  await setProgress(db, id, 14, 65);
+  expect(await coverInfo(db, { kind: "seccion", target: "pdfs", anchor: "grammar" })).toMatchObject({
+    resource: "Grammar", progress: { value: "p. 14", of: "65" }, verb: "Continuar leyendo", target: { name: "pdf", mediaId: id, page: "last" },
+  });
+  const clip = await idOf("clip");
+  expect(await coverInfo(db, { kind: "seccion", target: "videos", anchor: "Clip" })).toMatchObject({ resource: "clip", target: { name: "player", mediaId: clip } });
+  expect(await coverInfo(db, { kind: "seccion", target: "pdfs", anchor: "clip" })).toMatchObject({
+    missing: true, note: 'No encuentro "clip" en la Biblioteca.', verb: "Abrir la sección", target: { name: "library", kind: "pdf" },
+  });
+});
+
 test("recurso quitado de la biblioteca", async () => {
   const id = await idOf("Grammar");
   await db.execute("UPDATE media_items SET removed = 1 WHERE id = ?", [id]);

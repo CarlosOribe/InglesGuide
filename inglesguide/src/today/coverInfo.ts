@@ -1,5 +1,5 @@
 import type { Db } from "../db/db";
-import { collectionItems, getMedia, isPdfShelf, listCollections, type MediaItem } from "../library/libraryRepo";
+import { collectionItems, findMediaByTitle, getMedia, isPdfShelf, listCollections, type MediaItem } from "../library/libraryRepo";
 import type { View } from "../nav/navStore";
 import type { StudyLink } from "../routine/parseRoutine";
 import { fmtClock } from "../ui/format";
@@ -35,7 +35,12 @@ export async function coverInfo(db: Db, link: StudyLink | null): Promise<CoverIn
   if (!link || link.kind === "libre") return base;
   if (link.kind === "anki") return { ...base, resource: link.target, verb: "Abrir en Anki" };
   if (link.kind === "seccion") {
-    return { ...base, resource: `Biblioteca · ${link.target === "pdfs" ? "PDFs" : "Videos y audios"}`, verb: "Abrir la sección" };
+    const pdfs = link.target === "pdfs";
+    const section = { ...base, resource: `Biblioteca · ${pdfs ? "PDFs" : "Videos y audios"}`, verb: "Abrir la sección" };
+    if (!link.anchor) return section;
+    const m = await findMediaByTitle(db, pdfs ? "pdf" : "av", link.anchor);
+    if (!m) return { ...section, missing: true, note: `No encuentro "${link.anchor}" en la Biblioteca.`, target: { name: "library", kind: pdfs ? "pdf" : "av" } };
+    return { ...mediaCover(m, null), target: m.kind === "pdf" ? { name: "pdf", mediaId: m.id, page: "last" } : { name: "player", mediaId: m.id } };
   }
 
   const id = toId(link.target);
@@ -69,10 +74,14 @@ export async function coverInfo(db: Db, link: StudyLink | null): Promise<CoverIn
 
   const m = id === null ? null : await getMedia(db, id);
   if (!m) return { ...base, note: GONE };
+  return mediaCover(m, link.kind === "pdf" && link.anchor && /^p\d+$/.test(link.anchor) ? Number(link.anchor.slice(1)) : null);
+}
+
+/** Tapa de un archivo de la biblioteca; `fixed`: página fija de un enlace @pdf:<id>#p<n>. */
+function mediaCover(m: MediaItem, fixed: number | null): CoverInfo {
   if (m.removed) return { ...base, resource: m.title, removed: true, verb: "Ver en Biblioteca", note: "Quitado de la biblioteca: vuelve a agregar su carpeta." };
   if (m.is_missing) return { ...base, resource: m.title, missing: true, verb: "Relocalizar", note: "El archivo se movió o se borró del disco." };
   const progress = mediaProgress(m);
-  const fixed = link.kind === "pdf" && link.anchor && /^p\d+$/.test(link.anchor) ? Number(link.anchor.slice(1)) : null;
   const verb =
     m.kind === "pdf"
       ? fixed

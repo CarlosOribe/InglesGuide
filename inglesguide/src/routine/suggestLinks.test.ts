@@ -10,12 +10,14 @@ const cols: Collection[] = [{ id: 7, name: "Podcast", kind: "folder", descriptio
 
 test("'@' sugiere todo tipo de enlace", () => {
   const inserts = suggestLinks("@", media, cols).map((s) => s.insert);
-  expect(inserts).toEqual(expect.arrayContaining(["@libre", "@seccion:pdfs", "@seccion:videos", "@pdf:1#last", "@video:2", "@audio:3", "@playlist:7"]));
+  expect(inserts).toEqual(expect.arrayContaining(["@libre", "@seccion:pdfs", "@seccion:videos", "@playlist:7",
+    '@seccion:pdfs:"Gramática Unidad 14"', '@seccion:videos:"Friends 1"', '@seccion:videos:"ep1"',
+  ]));
 });
 
 test("filtra por título sin mayúsculas ni acentos", () => {
-  expect(suggestLinks("@gram", media, cols).map((s) => s.insert)).toEqual(["@pdf:1#last"]);
-  expect(suggestLinks("@GRAMATICA", media, cols).map((s) => s.insert)).toEqual(["@pdf:1#last"]);
+  expect(suggestLinks("@gram", media, cols).map((s) => s.insert)).toEqual(['@seccion:pdfs:"Gramática Unidad 14"']);
+  expect(suggestLinks("@GRAMATICA", media, cols).map((s) => s.insert)).toEqual(['@seccion:pdfs:"Gramática Unidad 14"']);
 });
 
 test("máximo 20", () => {
@@ -41,5 +43,24 @@ test("sugiere los mazos de Anki, siempre entre comillas", () => {
 });
 
 test("un enlace de YouTube se sugiere como video", () => {
-  expect(suggestLinks("@zoo", [m(9, "youtube", "Me at the zoo")], [])).toEqual([{ label: "Video · Me at the zoo", insert: "@video:9" }]);
+  expect(suggestLinks("@zoo", [m(9, "youtube", "Me at the zoo")], [])).toEqual([{ label: "Video · Me at the zoo", insert: '@seccion:videos:"Me at the zoo"' }]);
+});
+
+test("por pasos: @seccion: ofrece solo las dos secciones", () => {
+  expect(suggestLinks("@seccion:", media, cols).map((s) => s.insert)).toEqual(["@seccion:pdfs", "@seccion:videos"]);
+  expect(suggestLinks("@seccion:v", media, cols).map((s) => s.insert)).toEqual(["@seccion:videos"]);
+});
+
+test("por pasos: @seccion:pdfs: lista solo PDFs y filtra por título con espacios y sin tildes", () => {
+  const pdfs = [...media, m(4, "pdf", "Gimnasia Gramatical (Básico)"), m(5, "pdf", "Vocabulario Time")];
+  expect(suggestLinks("@seccion:pdfs:", pdfs, cols).map((s) => s.label)).toEqual(["PDF · Gramática Unidad 14", "PDF · Gimnasia Gramatical (Básico)", "PDF · Vocabulario Time"]);
+  expect(suggestLinks('@seccion:pdfs:"gimnasia gramatical (basico', pdfs, cols)).toEqual([
+    { label: "PDF · Gimnasia Gramatical (Básico)", insert: '@seccion:pdfs:"Gimnasia Gramatical (Básico)"' },
+  ]);
+  expect(suggestLinks("@seccion:videos:ep", pdfs, cols).map((s) => s.insert)).toEqual(['@seccion:videos:"ep1"']);
+  expect(suggestLinks('@seccion:pdfs:"Vocabulario Time"', pdfs, cols)).toEqual([]);
+});
+
+test("un título con comillas no cabe por nombre y se enlaza por número", () => {
+  expect(suggestLinks("@dice", [m(6, "pdf", 'Él dice "hola"')], []).map((s) => s.insert)).toEqual(["@pdf:6#last"]);
 });
