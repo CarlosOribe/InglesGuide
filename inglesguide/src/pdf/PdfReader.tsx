@@ -5,7 +5,7 @@ import { NotesPanel } from "../notes/NotesPanel";
 import { noteKeyFor } from "../notes/notesRepo";
 import { useNotesPanel } from "../notes/useNotesPanel";
 import { useNav } from "../nav/navStore";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { mediaSrc } from "../lib/localMedia";
 import type { RenderTask } from "pdfjs-dist";
 import { getDb } from "../db";
 import { MissingFile } from "../library/MissingFile";
@@ -23,7 +23,7 @@ const ZOOM_STEP = 0.1;
 
 export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | number }) {
   const [item, setItem] = useState<MediaItem | null | undefined>(undefined);
-  const { doc, error } = usePdfDocument(item && !item.is_missing && !item.removed ? convertFileSrc(item.path) : null);
+  const { doc, error } = usePdfDocument(item && !item.is_missing && !item.removed ? mediaSrc(item.path) : null);
   const [current, setCurrent] = useState(1);
   const [zoom, setZoom] = useState(1);
   const [pageSize, setPageSize] = useState<{ w: number; h: number } | null>(null);

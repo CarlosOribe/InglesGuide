@@ -4,6 +4,8 @@
 //! audio y el video por `asset://` fallan; y un iframe cargado desde `tauri://` no manda Referer, así
 //! que YouTube responde "Error 153". Aquí se sirven los archivos de audio/video (con Range, que
 //! WebKit exige) y una página puente que aloja el reproductor de YouTube con un origen http.
+//! También los PDF: por `asset://` pdf.js no pide trozos y baja el archivo entero antes de mostrar
+//! nada (8 s con uno de 139 MB); por aquí, con Range, la primera página sale en menos de 1 s.
 //! Cada URL lleva un token aleatorio de la sesión: otra página del equipo no puede adivinarla.
 
 use serde::Serialize;
@@ -134,16 +136,23 @@ fn handle(mut stream: TcpStream, info: &ServerInfo) -> io::Result<()> {
     let mut parts = line.split_whitespace();
     let (method, target) = (parts.next().unwrap_or_default().to_string(), parts.next().unwrap_or_default().to_string());
     let mut range = None;
+    let mut origin = None;
     for _ in 0..100 {
         let mut h = String::new();
         if reader.read_line(&mut h)? == 0 || h.trim().is_empty() {
             break;
         }
-        if let Some((k, v)) = h.split_once(':')
-            && k.trim().eq_ignore_ascii_case("range")
-        {
-            range = Some(v.trim().to_string());
+        if let Some((k, v)) = h.split_once(':') {
+            if k.trim().eq_ignore_ascii_case("range") {
+                range = Some(v.trim().to_string());
+            } else if k.trim().eq_ignore_ascii_case("origin") {
+                origin = Some(v.trim().to_string());
+            }
         }
+    }
+    let cors = cors_headers(origin.as_deref());
+    if method == "OPTIONS" {
+        return respond(&mut stream, "204 No Content", &cors, b"");
     }
     if method != "GET" && method != "HEAD" {
         return respond(&mut stream, "405 Method Not Allowed", &[], b"");
@@ -153,15 +162,32 @@ fn handle(mut stream: TcpStream, info: &ServerInfo) -> io::Result<()> {
         return respond(&mut stream, "404 Not Found", &[], b"");
     };
     match route {
-        "/media" => serve_media(&mut stream, query_param(query, "path"), range, method == "HEAD"),
+        "/media" => serve_media(&mut stream, query_param(query, "path"), range, method == "HEAD", cors),
         "/yt" => serve_youtube(&mut stream, query_param(query, "v"), info.port),
         _ => respond(&mut stream, "404 Not Found", &[], b""),
     }
 }
 
-fn serve_media(out: &mut TcpStream, path: Option<String>, range: Option<String>, head: bool) -> io::Result<()> {
-    // Solo audio y video: el servidor nunca entrega otro tipo de archivo, aunque se conozca el token.
-    let Some((path, mime)) = path.as_deref().and_then(|p| Some((p, content_type(p)?))) else {
+/// pdf.js lee el PDF con fetch desde la app: solo el origen de la app recibe permiso (CORS).
+fn cors_headers(origin: Option<&str>) -> Vec<(&'static str, String)> {
+    match origin {
+        Some(o) if o.starts_with("tauri://") || o == "http://tauri.localhost" => vec![
+            ("Access-Control-Allow-Origin", o.to_string()),
+            ("Access-Control-Allow-Headers", "Range".into()),
+            ("Access-Control-Expose-Headers", "Accept-Ranges, Content-Range, Content-Length".into()),
+            ("Vary", "Origin".into()),
+        ],
+        _ => vec![],
+    }
+}
+
+fn served_type(path: &str) -> Option<&'static str> {
+    content_type(path).or_else(|| path.to_ascii_lowercase().ends_with(".pdf").then_some("application/pdf"))
+}
+
+fn serve_media(out: &mut TcpStream, path: Option<String>, range: Option<String>, head: bool, cors: Vec<(&'static str, String)>) -> io::Result<()> {
+    // Solo audio, video y PDF: el servidor nunca entrega otro tipo de archivo, aunque se conozca el token.
+    let Some((path, mime)) = path.as_deref().and_then(|p| Some((p, served_type(p)?))) else {
         return respond(out, "403 Forbidden", &[], b"");
     };
     let Ok(mut file) = File::open(path) else { return respond(out, "404 Not Found", &[], b"") };
@@ -175,6 +201,7 @@ fn serve_media(out: &mut TcpStream, path: Option<String>, range: Option<String>,
     };
     let len = if size == 0 { 0 } else { end - start + 1 };
     let mut headers = vec![("Content-Type", mime.to_string()), ("Accept-Ranges", "bytes".into()), ("Content-Length", len.to_string())];
+    headers.extend(cors);
     if status.starts_with("206") {
         headers.push(("Content-Range", format!("bytes {start}-{end}/{size}")));
     }
@@ -245,6 +272,30 @@ mod tests {
     }
 
     #[test]
+    fn sirve_pdf_por_trozos_solo_al_origen_de_la_app() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf = dir.path().join("Guía (Básico).pdf");
+        std::fs::write(&pdf, b"%PDF-1.4 cuerpo").unwrap();
+        let info = start().unwrap();
+        let target = format!("/{}/media?path={}", info.token, pdf.to_str().unwrap().bytes().map(|b| format!("%{b:02X}")).collect::<String>());
+        let ask = |extra: &str, method: &str| {
+            let mut s = TcpStream::connect(("127.0.0.1", info.port)).unwrap();
+            write!(s, "{method} {target} HTTP/1.1\r\nHost: x\r\n{extra}\r\n").unwrap();
+            let mut buf = String::new();
+            s.read_to_string(&mut buf).unwrap();
+            buf
+        };
+        let r = ask("Origin: tauri://localhost\r\nRange: bytes=0-3\r\n", "GET");
+        assert!(r.starts_with("HTTP/1.1 206") && r.contains("Content-Type: application/pdf") && r.ends_with("%PDF"), "{r}");
+        assert!(r.contains("Access-Control-Allow-Origin: tauri://localhost") && r.contains("Access-Control-Expose-Headers: Accept-Ranges, Content-Range"), "{r}");
+        let pre = ask("Origin: tauri://localhost\r\nAccess-Control-Request-Headers: range\r\n", "OPTIONS");
+        assert!(pre.starts_with("HTTP/1.1 204") && pre.contains("Access-Control-Allow-Headers: Range"), "{pre}");
+        assert!(!ask("Origin: https://example.com\r\n", "GET").contains("Access-Control"));
+        // whisper sigue sin aceptar PDF.
+        assert!(content_type(pdf.to_str().unwrap()).is_none());
+    }
+
+    #[test]
     fn sirve_audio_con_rangos_y_rechaza_lo_demas() {
         let dir = tempfile::tempdir().unwrap();
         let audio = dir.path().join("Clase 1 (Básico).mp3");
@@ -264,6 +315,7 @@ mod tests {
         assert_eq!(body, b"0123456789");
 
         assert!(get(&info, &format!("/{t}/media?path={}", enc(&dir.path().join("notas.txt"))), None).0.starts_with("HTTP/1.1 403"));
+        assert!(!h.contains("Access-Control"), "sin Origin de la app no hay CORS: {h}");
         assert!(get(&info, &format!("/otro-token/media?path={}", enc(&audio)), None).0.starts_with("HTTP/1.1 404"));
         assert!(get(&info, &format!("/{t}/media?path={}", enc(&audio)), Some("bytes=50-")).0.starts_with("HTTP/1.1 416"));
     }
