@@ -50,6 +50,45 @@
 /* Una tarea hecha vuelve al estante atenuada. */
 .spine.is-done { filter: saturate(0.25) brightness(1.04); }
 
+/* ---------- Estilos de lomo (Configuración → Lomos). "liso" es el de arriba. ---------- */
+/* Tela o cuero: trama cruzada y costados redondeados con volumen. */
+.shelf[data-spine="tela"] .spine {
+  background-color: var(--tone);
+  background-image:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.07) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 4px);
+  border-radius: 0.55rem 0.55rem 0.2rem 0.2rem;
+  box-shadow: inset 9px 0 10px -7px rgb(0 0 0 / 0.4), inset -9px 0 10px -7px rgb(0 0 0 / 0.4), inset 0 2px 0 rgb(255 255 255 / 0.16);
+}
+
+/* Encuadernado clásico: nervios dorados y título en etiqueta (solo con los libros de pie). */
+@media (min-width: 761px) {
+  .shelf[data-spine="clasico"] .spine {
+    --gilt: color-mix(in srgb, #d9b44a 82%, var(--tone));
+    background:
+      linear-gradient(to bottom, transparent 0.5rem, var(--gilt) 0.5rem 0.7rem, transparent 0.7rem 0.95rem, var(--gilt) 0.95rem 1.1rem, transparent 1.1rem),
+      linear-gradient(to top, transparent 0.35rem, var(--gilt) 0.35rem 0.5rem, transparent 0.5rem 0.75rem, var(--gilt) 0.75rem 0.95rem, transparent 0.95rem),
+      var(--tone);
+    box-shadow: inset -5px 0 0 rgb(0 0 0 / 0.1), inset 2px 0 0 rgb(255 255 255 / 0.15);
+  }
+  .shelf[data-spine="clasico"] .spine.tone-anki { --gilt: #8a6a10; } /* el dorado no se ve sobre amarillo */
+  .shelf[data-spine="clasico"] .spine-face { padding-top: 1.55rem; padding-bottom: 3.6rem; }
+  .shelf.is-preview[data-spine="clasico"] .spine-face { padding-bottom: 1.4rem; }
+  .shelf[data-spine="clasico"] .spine-num { font-size: 1.35rem; }
+  .shelf[data-spine="clasico"] .spine-title {
+    flex: 0 1 auto; margin: auto 0; padding: 0.7rem 0.3rem;
+    background: color-mix(in srgb, var(--tone) 12%, #fbf6e9); color: #1b2333;
+    border-radius: 2px; box-shadow: 0 0 0 2px var(--gilt);
+  }
+  .shelf[data-spine="clasico"] .spine-check { bottom: 1.25rem; }
+
+  /* Minimalista: angostos y sin número. */
+  .shelf[data-spine="minimal"] .spine { flex: 0 0 3.75rem; max-width: 3.75rem; box-shadow: none; border-radius: 3px 3px 0 0; }
+  .shelf[data-spine="minimal"] .spine-num { display: none; }
+  .shelf[data-spine="minimal"] .spine-title { font-size: var(--fs-md); }
+  .shelf[data-spine="minimal"] .spine-meta { font-size: 0.65rem; }
+}
+
 /* ---------- Tapa (la tarea sacada del estante) ---------- */
 .shelf-slot { flex: 0 0 auto; align-self: stretch; display: flex; padding-bottom: 0.4rem; }
 .cover {

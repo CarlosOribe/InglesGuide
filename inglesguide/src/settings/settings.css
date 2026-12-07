@@ -1,0 +1,28 @@
+.settings { display: grid; gap: 2.5rem; max-width: 64rem; }
+.settings-head h1 { font-size: var(--fs-3xl); font-weight: 900; line-height: 1.1; }
+.settings-head p { margin-top: 0.35rem; }
+.settings-note { margin-top: 0.6rem; font-size: var(--fs-sm); }
+
+/* Cada opción de lomo es una tarjeta con un estante de muestra a media escala. */
+.spine-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; }
+.spine-option {
+  position: relative; display: grid; gap: 0.3rem; padding: 1rem 1rem 0.9rem; cursor: pointer;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md);
+}
+.spine-option:hover { border-color: var(--line-strong); }
+.spine-option.is-on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.spine-option input { position: absolute; opacity: 0; pointer-events: none; }
+.spine-option:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.spine-option-label { font-weight: 800; }
+.spine-option-hint { font-size: var(--fs-sm); line-height: 1.35; }
+/* zoom (no transform) para que la muestra ocupe su tamaño real en el layout. */
+.shelf.spine-sample { zoom: 0.5; min-height: 26rem; margin: 0 0 1.5rem; overflow: hidden; justify-content: center; }
+.spine-sample .spine { flex-grow: 0; }
+.spine-sample .spine:hover { transform: none; }
+
+.segmented { display: inline-flex; padding: 3px; gap: 3px; background: var(--shelf-2); border-radius: var(--r-md); }
+.segmented label { position: relative; padding: 0.5rem 0.9rem; font-weight: 600; color: var(--muted); border-radius: calc(var(--r-md) - 2px); cursor: pointer; }
+.segmented label:hover { color: var(--ink); }
+.segmented label.is-on { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-1, 0 1px 2px rgb(0 0 0 / 0.12)); }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
