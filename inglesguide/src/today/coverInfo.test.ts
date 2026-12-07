@@ -22,7 +22,7 @@ test("pdf con progreso", async () => {
   const id = await idOf("Grammar");
   await setProgress(db, id, 29, 120);
   expect(await coverInfo(db, { kind: "pdf", target: String(id), anchor: "last" })).toEqual({
-    resource: "Grammar", progress: { value: "p. 29", of: "120", ratio: 29 / 120 }, verb: "Continuar leyendo", missing: false, removed: false, note: null,
+    resource: "Grammar", progress: { value: "p. 29", of: "120", ratio: 29 / 120 }, verb: "Continuar leyendo", missing: false, removed: false, note: null, art: "/l/Grammar.pdf",
   });
 });
 
@@ -106,4 +106,26 @@ test("estante de PDFs con todo terminado abre el primero", async () => {
   expect(await coverInfo(db, { kind: "playlist", target: String(shelf.id), anchor: null })).toMatchObject({
     target: { name: "pdf", mediaId: await idOf("Grammar"), page: "last" },
   });
+});
+
+test("la portada sale del archivo enlazado, del libro que sigue o del episodio que sigue; no de lo que falta", async () => {
+  const db = await openMemoryDb();
+  await importScan(db, [
+    { path: "/l/A.pdf", folder: "/l", name: "A.pdf", kind: "pdf" },
+    { path: "/l/B.pdf", folder: "/l", name: "B.pdf", kind: "pdf" },
+    { path: "/v/ep1.mp4", folder: "/v", name: "ep1.mp4", kind: "video_local" },
+    { path: "/v/ep2.mp4", folder: "/v", name: "ep2.mp4", kind: "video_local" },
+  ]);
+  await rebuildFolderCollections(db);
+  const media = await listMedia(db);
+  const id = (t: string) => media.find((m) => m.title === t)!.id;
+  expect((await coverInfo(db, { kind: "pdf", target: String(id("B")), anchor: null })).art).toBe("/l/B.pdf");
+  await setProgress(db, id("ep1"), 100, 100);
+  const cols = await listCollections(db);
+  const col = (n: string) => String(cols.find((c) => c.name === n)!.id);
+  expect((await coverInfo(db, { kind: "playlist", target: col("v"), anchor: null })).art).toBe("/v/ep2.mp4");
+  expect((await coverInfo(db, { kind: "playlist", target: col("l"), anchor: null })).art).toBe("/l/A.pdf");
+  await db.execute("UPDATE media_items SET is_missing = 1 WHERE id = ?", [id("A")]);
+  expect((await coverInfo(db, { kind: "pdf", target: String(id("A")), anchor: null })).art).toBeUndefined();
+  expect((await coverInfo(db, { kind: "anki", target: "Inglés", anchor: null })).art).toBeUndefined();
 });
