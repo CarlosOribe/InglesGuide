@@ -66,3 +66,32 @@ test("wordAt reparte la frase según el largo de cada palabra", () => {
   expect(wordAt(cue, 11.95)).toBe(4);
   expect(wordAt(cue, 12)).toBe(-1);
 });
+
+test("lee la hora de cada palabra (whisper con DTW y automáticos de YouTube)", () => {
+  const ours = parseSubtitles(`WEBVTT
+
+00:00:05.460 --> 00:00:07.360
+She's <00:00:05.680>a <00:00:06.060>teacher.
+`);
+  expect(ours).toEqual([{ start: 5.46, end: 7.36, text: "She's a teacher.", words: [5.46, 5.68, 6.06] }]);
+  expect([5.5, 5.7, 6.1, 7.3].map((t) => wordAt(ours[0], t))).toEqual([0, 1, 2, 2]);
+
+  // YouTube repite la línea anterior y marca cada palabra con <c>.
+  const yt = parseSubtitles(`WEBVTT
+
+00:00:01.000 --> 00:00:03.000
+hello<00:00:01.500><c> there</c>
+
+00:00:03.000 --> 00:00:05.000
+hello there
+come<00:00:03.400><c> on</c><00:00:03.900><c> in</c>
+`);
+  expect(yt.map((c) => c.words)).toEqual([[1, 1.5], [3, 3.4, 3.9]]);
+  expect(yt[1].text).toBe("come on in");
+});
+
+test("sin marcas por palabra no hay words y se estima", () => {
+  const [c] = parseSubtitles("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nFirst line\n");
+  expect(c.words).toBeUndefined();
+  expect(wordAt(c, 1.9)).toBe(1);
+});

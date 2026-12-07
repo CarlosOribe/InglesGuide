@@ -1,4 +1,10 @@
-export type Cue = { start: number; end: number; text: string };
+export type Cue = {
+  start: number;
+  end: number;
+  text: string;
+  /** Hora de inicio de cada palabra de `text` (marcas de karaoke `<00:00:05.580>`), si el archivo las trae. */
+  words?: number[];
+};
 
 const TIME_LINE = /^\s*((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})/;
 const MIN_CUE = 0.05;
@@ -24,15 +30,31 @@ export function parseSubtitles(text: string): Cue[] {
     const at = lines.findIndex((l) => TIME_LINE.test(l));
     if (at < 0) continue;
     const [, a, b] = TIME_LINE.exec(lines[at])!;
-    const body = lines.slice(at + 1).map(clean).filter(Boolean);
-    const fresh = body.filter((l) => !prev.has(l));
-    prev = new Set(body);
     const start = seconds(a);
     const end = seconds(b);
+    const body = lines.slice(at + 1).map((raw) => ({ text: clean(raw), times: wordTimes(raw, start) })).filter((l) => l.text);
+    const fresh = body.filter((l) => !prev.has(l.text));
+    prev = new Set(body.map((l) => l.text));
     if (!fresh.length || end - start < MIN_CUE) continue;
-    cues.push({ start, end, text: fresh.join(" ") });
+    const text = fresh.map((l) => l.text).join(" ");
+    const timed = fresh.every((l) => l.times) ? fresh.flatMap((l) => l.times!) : undefined;
+    cues.push({ start, end, text, ...(timed && timed.length === cueWords(text).length && { words: timed }) });
   }
   return cues;
+}
+
+const INLINE_STAMP = /<((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})>/;
+
+/** Hora de cada palabra de una línea con marcas de karaoke; undefined si la línea no trae marcas. */
+function wordTimes(raw: string, start: number): number[] | undefined {
+  const parts = raw.split(INLINE_STAMP); // texto, hora, texto, hora, texto…
+  if (parts.length < 3) return undefined;
+  const times: number[] = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    const at = i === 0 ? start : seconds(parts[i - 1]);
+    for (const _ of clean(parts[i]).split(/\s+/).filter(Boolean)) times.push(at);
+  }
+  return times;
 }
 
 /** Índice de la frase activa en `t` (búsqueda binaria), o -1 si `t` cae en un hueco. */
@@ -58,13 +80,19 @@ export const capturedText = (words: string[], from: number, to: number) =>
 export const CAPTURE_PAUSE_KEY = "capture_pause";
 
 /**
- * Palabra que se está diciendo en `t`. Los subtítulos solo traen el tiempo de la frase: se reparte
- * según el largo de cada palabra. shortcut: es una estimación; usar tiempos por palabra de whisper si no alcanza.
+ * Palabra que se está diciendo en `t`: con la hora de cada palabra si el archivo la trae (whisper con
+ * DTW, automáticos de YouTube); si no, repartiendo el tiempo de la frase según el largo de cada palabra.
  */
 export function wordAt(cue: Cue, t: number): number {
+  if (t < cue.start || t >= cue.end) return -1;
+  if (cue.words) {
+    let k = -1;
+    while (k + 1 < cue.words.length && cue.words[k + 1] <= t) k++;
+    return k;
+  }
   const words = cueWords(cue.text);
   const f = (t - cue.start) / Math.max(cue.end - cue.start, 0.001);
-  if (f < 0 || f >= 1 || !words.length) return -1;
+  if (!words.length) return -1;
   const total = words.reduce((n, w) => n + w.length + 1, 0);
   let acc = 0;
   for (let k = 0; k < words.length; k++) {

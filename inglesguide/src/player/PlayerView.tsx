@@ -432,7 +432,9 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
               ) : (
                 <audio key={current.id} {...common} />
               )}
-              {cues.length === 0 && current.kind !== "youtube" && <AutoSubs path={current.path} />}
+              {current.kind !== "youtube" && (cues.length === 0 || (autoCues && !cues.some((c) => c.words))) && (
+                <AutoSubs path={current.path} regenerate={cues.length > 0} />
+              )}
               <PlayerBar
                 engineRef={engine}
                 duration={duration}
