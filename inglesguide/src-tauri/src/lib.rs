@@ -1,4 +1,5 @@
 mod anki;
+mod covers;
 mod media;
 mod scan;
 mod subs;
@@ -21,6 +22,7 @@ pub fn run() {
             anki::anki_add_note,
             subs::find_subtitles,
             subs::has_subtitles,
+            covers::cover_art,
             whisper::subs_model_ready,
             whisper::subs_generate,
             whisper::subs_cancel,

@@ -137,7 +137,7 @@
 .cover-note svg { width: 1.1rem; height: 1.1rem; flex: none; margin-top: 0.15rem; }
 .cover-progress + .cover-note { margin-top: 0; }
 .cover-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.4rem; }
-.cover-body > :nth-child(3):is(.cover-actions) { margin-top: auto; }
+.cover-body > .cover-head + .cover-actions { margin-top: auto; }
 .cover.is-done .cover-band { filter: saturate(0.25) brightness(1.04); }
 .cover-time { font-size: var(--fs-sm); }
 .check { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; cursor: pointer; }
@@ -202,3 +202,11 @@
 }
 .streak-link svg { width: 1rem; height: 1rem; color: var(--c-pdf); }
 .streak-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Portadas: miniatura junto al título y, en la tapa que se abre, la imagen entera. */
+.cover-head { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: start; }
+.cover-head > div { display: grid; gap: 0.9rem; min-width: 0; }
+.cover-thumb { width: 6.5rem; max-height: 9rem; object-fit: cover; object-position: top; border-radius: var(--r-sm); box-shadow: var(--shadow-2); border: 1px solid var(--line); }
+.cover-lid-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: inherit; z-index: -1; }
+.cover-lid.has-art { justify-content: flex-end; isolation: isolate; color: #fff; }
+.cover-lid.has-art::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(to top, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0) 60%); }

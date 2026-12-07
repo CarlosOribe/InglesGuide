@@ -17,6 +17,8 @@ export interface CoverInfo {
   note: string | null;
   /** Adónde lleva el botón cuando no basta con el enlace (estante de PDFs → el libro que sigue). */
   target?: View;
+  /** Archivo o enlace del que sale la portada (primera página, cuadro, carátula o miniatura). */
+  art?: string;
 }
 
 const base: CoverInfo = { resource: null, progress: null, verb: "Empezar", missing: false, removed: false, note: null };
@@ -60,6 +62,7 @@ export async function coverInfo(db: Db, link: StudyLink | null): Promise<CoverIn
         progress: book ? { value: book.title, of: `${items.indexOf(book) + 1} de ${items.length}`, ratio: items.length ? done / items.length : null } : null,
         verb: started ? "Seguir leyendo" : "Empezar a leer",
         target: book ? { name: "pdf", mediaId: book.id, page: "last" } : undefined,
+        art: book && artOf(book),
       };
     }
     const audio = next?.kind === "audio_local";
@@ -69,6 +72,7 @@ export async function coverInfo(db: Db, link: StudyLink | null): Promise<CoverIn
       resource: col.name,
       progress: next ? { value: next.title, of: `${nextIdx + 1} de ${items.length}`, ratio: items.length ? done / items.length : null } : null,
       verb: audio ? (started ? "Seguir escuchando" : "Escuchar") : started ? "Seguir viendo" : "Ver",
+      art: next && artOf(next),
     };
   }
 
@@ -92,5 +96,7 @@ function mediaCover(m: MediaItem, fixed: number | null): CoverInfo {
       : m.kind === "audio_local"
         ? progress ? "Seguir escuchando" : "Escuchar"
         : progress ? "Seguir viendo" : "Ver";
-  return { ...base, resource: m.title, progress, verb };
+  return { ...base, resource: m.title, progress, verb, art: artOf(m) };
 }
+
+const artOf = (m: MediaItem) => (m.removed || m.is_missing ? undefined : m.path);

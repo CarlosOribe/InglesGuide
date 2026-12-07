@@ -1,4 +1,5 @@
 import "./today.css";
+import { useCoverArt } from "./coverArt";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Check, Flame, Plus, TriangleAlert } from "lucide-react";
 import { getDb } from "../db";
@@ -261,11 +262,13 @@ function Cover({ entry, tone, info, active, opening, onStart, onToggle }: {
   entry: DailyEntry; tone: Tone; info: CoverInfo | null; active: boolean; opening: boolean; onStart: () => void; onToggle: () => void;
 }) {
   const { Icon, label } = TONES[tone];
+  const art = useCoverArt(info?.art);
   return (
     <article className={`cover tone-${tone}${entry.completed ? " is-done" : ""}${opening ? " is-opening" : ""}`} aria-labelledby={`cover-${entry.id}`}>
       {opening && (
         // La tapa del libro: se abre al sacarlo del estante y deja ver el contenido. Solo decorativa.
-        <div className="cover-lid" aria-hidden>
+        <div className={`cover-lid${art ? " has-art" : ""}`} aria-hidden>
+          {art && <img className="cover-lid-art" src={art} alt="" />}
           <Icon />
           <span className="cover-lid-title">{entry.title}</span>
           <span className="cover-lid-label">{label}</span>
@@ -273,12 +276,17 @@ function Cover({ entry, tone, info, active, opening, onStart, onToggle }: {
       )}
       <div className="cover-band" />
       <div className="cover-body">
-        <h2 id={`cover-${entry.id}`}>{entry.title}</h2>
-        <p className="cover-meta">
-          <Icon aria-hidden /> {label}
-          {entry.time && <> · {entry.time}</>}
-          {info?.resource && <> · {info.resource}</>}
-        </p>
+        <div className="cover-head">
+          <div>
+            <h2 id={`cover-${entry.id}`}>{entry.title}</h2>
+            <p className="cover-meta">
+              <Icon aria-hidden /> {label}
+              {entry.time && <> · {entry.time}</>}
+              {info?.resource && <> · {info.resource}</>}
+            </p>
+          </div>
+          {art && <img className="cover-thumb" src={art} alt={`Portada de ${info?.resource ?? entry.title}`} />}
+        </div>
 
         {info?.progress && (
           <div className="cover-progress">

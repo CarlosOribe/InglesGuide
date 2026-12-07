@@ -10,7 +10,7 @@ import { useTimer } from "../timer/timerStore";
 import { TodayView } from "./TodayView";
 import { openAnki } from "../lib/tauriCommands";
 
-vi.mock("../lib/tauriCommands", async (orig) => ({ ...(await orig<object>()), openAnki: vi.fn(async () => {}) }));
+vi.mock("../lib/tauriCommands", async (orig) => ({ ...(await orig<object>()), openAnki: vi.fn(async () => {}), coverArt: vi.fn(async () => null) }));
 
 const LUNES = "2026-12-07";
 let db: Db;
