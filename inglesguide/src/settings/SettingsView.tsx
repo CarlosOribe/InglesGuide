@@ -1,8 +1,9 @@
 import "../today/today.css";
 import "./settings.css";
 import { getDb } from "../db";
-import type { Tone } from "../ui/activity";
-import { MOTIONS, SPINE_STYLES, setMotion, setSpineStyle, useAppearance } from "./appearance";
+import { RotateCcw } from "lucide-react";
+import { TONES, type Tone } from "../ui/activity";
+import { DEFAULT_COLORS, MOTIONS, SPINE_STYLES, resetColors, setMotion, setSpineStyle, setToneColor, useAppearance } from "./appearance";
 
 const SAMPLE: { tone: Tone; title: string; meta: string }[] = [
   { tone: "pdf", title: "Gramática", meta: "08:00" },
@@ -11,7 +12,7 @@ const SAMPLE: { tone: Tone; title: string; meta: string }[] = [
 ];
 
 export function SettingsView() {
-  const { spine, motion } = useAppearance();
+  const { spine, motion, colors } = useAppearance();
   const fail = (e: unknown) => console.error("No se pudo guardar la configuración", e);
 
   return (
@@ -43,6 +44,40 @@ export function SettingsView() {
             </label>
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="colors-title">
+        <div className="colors-head">
+          <h2 id="colors-title" className="section-title">Colores por actividad</h2>
+          <button className="btn ghost sm" onClick={() => resetColors(getDb()).catch(fail)} disabled={!Object.keys(colors).length}>
+            <RotateCcw aria-hidden /> Restablecer todos
+          </button>
+        </div>
+        <ul className="tone-colors">
+          {(Object.keys(TONES) as Tone[]).map((t) => {
+            const { label, Icon } = TONES[t];
+            const value = colors[t] ?? DEFAULT_COLORS[t];
+            return (
+              <li key={t} className={`tone-${t}`}>
+                <input
+                  type="color"
+                  id={`color-${t}`}
+                  value={value}
+                  onChange={(e) => setToneColor(getDb(), t, e.target.value).catch(fail)}
+                />
+                <label htmlFor={`color-${t}`}>
+                  <Icon aria-hidden /> {label}
+                </label>
+                <span className="tone-chip" aria-hidden>Aa</span>
+                <code className="muted">{value}</code>
+                <button className="btn ghost sm" onClick={() => setToneColor(getDb(), t, null).catch(fail)} disabled={!colors[t]} aria-label={`Restablecer el color de ${label}`}>
+                  Restablecer
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="muted settings-note">El texto sobre cada lomo pasa solo a blanco o a azul oscuro para que siempre se lea.</p>
       </section>
 
       <section aria-labelledby="motion-title">

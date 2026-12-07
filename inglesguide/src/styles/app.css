@@ -44,7 +44,7 @@
   --on-ink: #ffffff;
   --plank: var(--ink);
   --placeholder: #6b7488;
-  --anki-text: #8a6800;
+  --anki-text: var(--anki-text-light, #8a6800); /* --anki-text-light: si se eligió otro color para Anki */
   --navy: #16243b; /* marino fijo: texto sobre el lomo amarillo en ambos temas */
   --selection: color-mix(in srgb, var(--c-anki) 55%, white);
 
@@ -86,23 +86,24 @@
   --on-ink: #0f1726;
   --plank: #8796b0;
   --placeholder: #8592a8;
-  --anki-text: #f0b400;
+  --anki-text: var(--c-anki);
   --selection: color-mix(in srgb, var(--c-anki) 45%, #0f1726);
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.35), 0 2px 6px -2px rgb(0 0 0 / 0.4);
   --shadow-2: 0 2px 4px rgb(0 0 0 / 0.35), 0 16px 32px -12px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
-:root[data-theme="dark"] .tone-pdf { --tone-tint: #3a201d; }
-:root[data-theme="dark"] .tone-audio { --tone-tint: #172a42; }
-:root[data-theme="dark"] .tone-video { --tone-tint: #271e3d; }
-:root[data-theme="dark"] .tone-anki { --tone-tint: #3a3116; }
-:root[data-theme="dark"] .tone-libre { --tone-tint: #163121; }
+/* --on-*, --tint-*: solo existen si se eligió otro color en Configuración (appearance.ts). */
+:root[data-theme="dark"] .tone-pdf { --tone-tint: var(--tint-pdf-dark, #3a201d); }
+:root[data-theme="dark"] .tone-audio { --tone-tint: var(--tint-audio-dark, #172a42); }
+:root[data-theme="dark"] .tone-video { --tone-tint: var(--tint-video-dark, #271e3d); }
+:root[data-theme="dark"] .tone-anki { --tone-tint: var(--tint-anki-dark, #3a3116); }
+:root[data-theme="dark"] .tone-libre { --tone-tint: var(--tint-libre-dark, #163121); }
 
-.tone-pdf { --tone: var(--c-pdf); --on-tone: #fff; --tone-tint: #fbebe8; }
-.tone-audio { --tone: var(--c-audio); --on-tone: #fff; --tone-tint: #e9f0f8; }
-.tone-video { --tone: var(--c-video); --on-tone: #fff; --tone-tint: #f0ebf8; }
-.tone-anki { --tone: var(--c-anki); --on-tone: var(--navy); --tone-tint: #fdf5dc; }
-.tone-libre { --tone: var(--c-libre); --on-tone: #fff; --tone-tint: #e8f3ec; }
+.tone-pdf { --tone: var(--c-pdf); --on-tone: var(--on-pdf, #fff); --tone-tint: var(--tint-pdf, #fbebe8); }
+.tone-audio { --tone: var(--c-audio); --on-tone: var(--on-audio, #fff); --tone-tint: var(--tint-audio, #e9f0f8); }
+.tone-video { --tone: var(--c-video); --on-tone: var(--on-video, #fff); --tone-tint: var(--tint-video, #f0ebf8); }
+.tone-anki { --tone: var(--c-anki); --on-tone: var(--on-anki, var(--navy)); --tone-tint: var(--tint-anki, #fdf5dc); }
+.tone-libre { --tone: var(--c-libre); --on-tone: var(--on-libre, #fff); --tone-tint: var(--tint-libre, #e8f3ec); }
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }

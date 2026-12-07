@@ -2,12 +2,13 @@ import { beforeEach, expect, test } from "vitest";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import { setSetting } from "../library/libraryRepo";
-import { loadAppearance, setMotion, setSpineStyle, useAppearance } from "./appearance";
+import { DEFAULT_COLORS, loadAppearance, resetColors, setMotion, setSpineStyle, setToneColor, textOn, useAppearance } from "./appearance";
 
 let db: Db;
 beforeEach(async () => {
   db = await openMemoryDb();
-  useAppearance.setState({ spine: "liso", motion: "system" });
+  useAppearance.setState({ spine: "liso", motion: "system", colors: {} });
+  document.documentElement.removeAttribute("style");
 });
 
 test("lo elegido se guarda y se recupera al abrir", async () => {
@@ -24,4 +25,36 @@ test("un valor guardado desconocido o roto vuelve al de por defecto", async () =
   await db.execute("INSERT INTO app_settings (key, value) VALUES ('motion', '{roto')");
   await loadAppearance(db);
   expect(useAppearance.getState()).toMatchObject({ spine: "liso", motion: "system" });
+});
+
+test("el texto sobre el lomo es el de más contraste: los colores originales quedan como estaban", () => {
+  expect(textOn(DEFAULT_COLORS.pdf)).toBe("#fff");
+  expect(textOn(DEFAULT_COLORS.libre)).toBe("#fff");
+  expect(textOn(DEFAULT_COLORS.anki)).toBe("var(--navy)");
+  expect(textOn("#ffffff")).toBe("var(--navy)");
+  expect(textOn("#000000")).toBe("#fff");
+});
+
+test("un color elegido se aplica, se guarda y se recupera; restablecer lo quita", async () => {
+  await setToneColor(db, "pdf", "#E0F0A0");
+  const st = document.documentElement.style;
+  expect(st.getPropertyValue("--c-pdf")).toBe("#e0f0a0");
+  expect(st.getPropertyValue("--on-pdf")).toBe("var(--navy)");
+  useAppearance.setState({ colors: {} });
+  await loadAppearance(db);
+  expect(useAppearance.getState().colors).toEqual({ pdf: "#e0f0a0" });
+
+  await setToneColor(db, "pdf", null);
+  expect(st.getPropertyValue("--c-pdf")).toBe("");
+  await setToneColor(db, "anki", "#123456");
+  await resetColors(db);
+  expect(st.getPropertyValue("--anki-text-light")).toBe("");
+  await loadAppearance(db);
+  expect(useAppearance.getState().colors).toEqual({});
+});
+
+test("colores guardados inválidos o iguales al original se ignoran", async () => {
+  await setSetting(db, "tone_colors", { pdf: "rojo", audio: DEFAULT_COLORS.audio, video: "#abcdef", otro: "#000000" });
+  await loadAppearance(db);
+  expect(useAppearance.getState().colors).toEqual({ video: "#abcdef" });
 });

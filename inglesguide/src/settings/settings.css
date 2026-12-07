@@ -26,3 +26,27 @@
 .segmented label.is-on { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-1, 0 1px 2px rgb(0 0 0 / 0.12)); }
 .segmented input { position: absolute; opacity: 0; pointer-events: none; }
 .segmented label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.colors-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.colors-head .section-title { margin-bottom: 0.75rem; }
+.tone-colors { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.colors-head, .tone-colors { max-width: 34rem; }
+.tone-colors li {
+  display: grid; grid-template-columns: 2.75rem 1fr auto 5.5rem auto; align-items: center; gap: 0.9rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md);
+}
+.tone-colors label { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; cursor: pointer; }
+.tone-colors label svg { width: 1.05rem; height: 1.05rem; color: var(--tone); }
+.tone-anki label svg { color: var(--anki-text); }
+/* La muestra es el propio selector de color del sistema, con forma de lomo corto. */
+.tone-colors input[type="color"] {
+  width: 2.75rem; height: 2.25rem; padding: 0; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer;
+}
+.tone-colors input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.tone-colors input[type="color"]::-webkit-color-swatch { border: 0; border-radius: var(--r-sm); }
+.tone-colors input[type="color"]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Cómo se lee el texto sobre ese color. */
+.tone-chip { padding: 0.2rem 0.55rem; border-radius: var(--r-sm); font-weight: 800; font-size: var(--fs-sm); background: var(--tone); color: var(--on-tone); }
+.tone-colors code { font-size: var(--fs-sm); }
+.settings .btn.sm { min-height: 1.9rem; padding: 0 0.6rem; font-size: var(--fs-sm); }
+.settings .btn.sm svg { width: 0.95rem; height: 0.95rem; }

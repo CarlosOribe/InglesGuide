@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Db } from "../db/db";
 import { getSetting, setSetting } from "../library/libraryRepo";
+import type { Tone } from "../ui/activity";
 
 export type SpineStyle = "liso" | "clasico" | "tela" | "minimal";
 export type Motion = "system" | "on" | "reduced";
@@ -18,7 +19,64 @@ export const MOTIONS: { id: Motion; label: string }[] = [
   { id: "reduced", label: "Reducidas" },
 ];
 
-export const useAppearance = create<{ spine: SpineStyle; motion: Motion }>()(() => ({ spine: "liso", motion: "system" }));
+/** Los colores de lomo de DESIGN.md; en `colors` solo se guardan los que el usuario cambió. */
+export const DEFAULT_COLORS: Record<Tone, string> = { pdf: "#c33d28", audio: "#2b62a3", video: "#6845a9", anki: "#f0b400", libre: "#2c7a4a" };
+export type ToneColors = Partial<Record<Tone, string>>;
+
+export const useAppearance = create<{ spine: SpineStyle; motion: Motion; colors: ToneColors }>()(() => ({
+  spine: "liso",
+  motion: "system",
+  colors: {},
+}));
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const NAVY = "#16243b";
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Texto sobre el lomo: blanco o marino, el que más contraste tenga con el color (WCAG). */
+export function textOn(hex: string): "#fff" | "var(--navy)" {
+  const l = luminance(hex);
+  return 1.05 / (l + 0.05) >= (l + 0.05) / (luminance(NAVY) + 0.05) ? "#fff" : "var(--navy)";
+}
+
+/** Solo los colores válidos y distintos del de por defecto. */
+function cleanColors(raw: unknown): ToneColors {
+  const out: ToneColors = {};
+  if (raw && typeof raw === "object")
+    for (const t of Object.keys(DEFAULT_COLORS) as Tone[]) {
+      const v = (raw as Record<string, unknown>)[t];
+      if (typeof v === "string" && HEX.test(v) && v.toLowerCase() !== DEFAULT_COLORS[t]) out[t] = v.toLowerCase();
+    }
+  return out;
+}
+
+/** Pisa las variables de app.css (--c-*, --on-*, --tint-*) solo para los colores cambiados. */
+export function applyColors(colors: ToneColors): void {
+  const st = document.documentElement.style;
+  for (const t of Object.keys(DEFAULT_COLORS) as Tone[]) {
+    const c = colors[t];
+    const vars: Record<string, string> = c
+      ? {
+          [`--c-${t}`]: c,
+          [`--on-${t}`]: textOn(c),
+          [`--tint-${t}`]: `color-mix(in srgb, ${c} 11%, white)`,
+          [`--tint-${t}-dark`]: `color-mix(in srgb, ${c} 24%, #0f1726)`,
+          ...(t === "anki" ? { "--anki-text-light": `color-mix(in srgb, ${c} 58%, black)` } : {}),
+        }
+      : {};
+    for (const name of [`--c-${t}`, `--on-${t}`, `--tint-${t}`, `--tint-${t}-dark`, ...(t === "anki" ? ["--anki-text-light"] : [])]) {
+      if (vars[name]) st.setProperty(name, vars[name]);
+      else st.removeProperty(name);
+    }
+  }
+}
 
 const valid = <T extends string>(value: unknown, options: { id: T }[], fallback: T): T =>
   options.some((o) => o.id === value) ? (value as T) : fallback;
@@ -32,8 +90,31 @@ export async function loadAppearance(db: Db): Promise<void> {
   const read = (key: string) => getSetting<unknown>(db, key, null).catch(() => null);
   const spine = valid(await read("spine_style"), SPINE_STYLES, "liso");
   const motion = valid(await read("motion"), MOTIONS, "system");
-  useAppearance.setState({ spine, motion });
+  const colors = cleanColors(await read("tone_colors"));
+  useAppearance.setState({ spine, motion, colors });
   applyMotion(motion);
+  applyColors(colors);
+}
+
+let saveColors: ReturnType<typeof setTimeout> | undefined;
+
+/** null vuelve al color original. Se aplica al instante; se guarda al soltar el selector (el arrastre dispara muchos cambios). */
+export function setToneColor(db: Db, tone: Tone, color: string | null): Promise<void> {
+  const colors = cleanColors({ ...useAppearance.getState().colors, [tone]: color ?? undefined });
+  return saveAllColors(db, colors);
+}
+
+export function resetColors(db: Db): Promise<void> {
+  return saveAllColors(db, {});
+}
+
+function saveAllColors(db: Db, colors: ToneColors): Promise<void> {
+  useAppearance.setState({ colors });
+  applyColors(colors);
+  clearTimeout(saveColors);
+  return new Promise((resolve, reject) => {
+    saveColors = setTimeout(() => setSetting(db, "tone_colors", colors).then(resolve, reject), 250);
+  });
 }
 
 export async function setSpineStyle(db: Db, spine: SpineStyle): Promise<void> {

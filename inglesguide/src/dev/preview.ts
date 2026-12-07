@@ -183,8 +183,9 @@ export async function startPreview(): Promise<Db> {
   await migrate(db, MIGRATIONS);
   mockTauri(new Set(FILES.filter((x) => x.name === "The Canterville Ghost.pdf").map((x) => x.path)));
   await seed(db);
-  // ?spine=clasico captura Hoy con otro estilo de lomo.
-  const spine = new URLSearchParams(location.search).get("spine");
-  if (spine) await setSetting(db, "spine_style", spine);
+  // ?spine=clasico&colors={"pdf":"#e0f0a0"} captura las pantallas con otra configuración.
+  const params = new URLSearchParams(location.search);
+  if (params.get("spine")) await setSetting(db, "spine_style", params.get("spine"));
+  if (params.get("colors")) await setSetting(db, "tone_colors", JSON.parse(params.get("colors")!));
   return db;
 }
