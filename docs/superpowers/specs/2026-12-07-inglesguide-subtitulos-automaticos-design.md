@@ -13,7 +13,7 @@ Que todo audio o video local tenga subtítulos en inglés, aunque no venga con u
 - Al terminar, los subtítulos aparecen solos, con todas las funciones de siempre, y quedan marcados como «Subtítulos automáticos».
 - Se guardan en la carpeta de datos de la app (`subtitulos/`), **nunca junto a tus archivos**. Se generan una sola vez por archivo.
 - Si junto al archivo ya hay un `.srt` o `.vtt`, se usa ese, como hoy. Los automáticos son el último recurso.
-- **El modelo de voz** (`ggml-small.en`, unos 470 MB) se descarga una sola vez, la primera vez que generas subtítulos, avisando antes el tamaño. Después todo funciona sin conexión.
+- **El modelo de voz** (`ggml-small.en`, unos 490 MB) se descarga una sola vez, la primera vez que generas subtítulos, avisando antes el tamaño. Después todo funciona sin conexión.
 
 ### Parte 2: toda una lista en segundo plano
 - En una lista o carpeta (por ejemplo *Cd3 - Gimnasia Gramatical*, con 60 pistas), un botón **«Generar subtítulos de toda la lista»**.
@@ -25,10 +25,6 @@ Que todo audio o video local tenga subtítulos en inglés, aunque no venga con u
 - Si `whisper-cli` o `ffmpeg` no están instalados, el botón explica cómo instalarlos en vez de fallar.
 - Si cancelas o falla a la mitad, no queda ningún archivo a medias.
 - Los procesos se cierran si cierras la app, como las descargas de YouTube.
-
-## Modelo y velocidad (a confirmar en la prueba previa)
-- **small.en:** buena precisión con inglés claro de curso. En un portátil Alder Lake de 12 hilos se estima entre 4 y 6 veces más rápido que el audio: una pista de 1 minuto tarda unos 15 segundos y un video de 50 minutos, unos 10 minutos.
-- Si la prueba sale lenta, se usa **base.en** (unos 150 MB, unas 3 veces más rápido y un poco menos preciso).
 
 ## No-objetivos
 - Traducir los subtítulos al español.

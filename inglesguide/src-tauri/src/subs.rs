@@ -40,9 +40,11 @@ pub fn subtitles_cache(app: &AppHandle) -> Option<std::path::PathBuf> {
     app.path().app_cache_dir().ok().map(|d| d.join("subs"))
 }
 
-/// Texto del subtítulo de un recurso: junto al archivo, o en la caché si es un enlace de YouTube. Solo lee.
+/// Texto del subtítulo de un recurso: junto al archivo (o, si no hay, el generado por la app),
+/// o en la caché si es un enlace de YouTube. Solo lee.
 #[tauri::command]
 pub async fn find_subtitles(app: AppHandle, media_path: String) -> Option<String> {
+    let auto = if media_path.starts_with("http") { None } else { crate::whisper::auto_subtitle(&app, &media_path) };
     let (dir, stem) = if media_path.starts_with("http") {
         (subtitles_cache(&app)?, youtube_id(&media_path)?.to_string())
     } else {
@@ -50,8 +52,8 @@ pub async fn find_subtitles(app: AppHandle, media_path: String) -> Option<String
         (p.parent()?.to_path_buf(), p.file_stem()?.to_string_lossy().into_owned())
     };
     tauri::async_runtime::spawn_blocking(move || {
-        let name = pick_subtitle(&names_in(&dir), &stem)?;
-        let bytes = std::fs::read(dir.join(name)).ok()?;
+        let file = pick_subtitle(&names_in(&dir), &stem).map(|n| dir.join(n)).or(auto)?;
+        let bytes = std::fs::read(file).ok()?;
         Some(String::from_utf8_lossy(&bytes).into_owned())
     })
     .await

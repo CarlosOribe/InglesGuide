@@ -55,7 +55,7 @@ fn start() -> io::Result<ServerInfo> {
     Ok(info)
 }
 
-fn content_type(path: &str) -> Option<&'static str> {
+pub fn content_type(path: &str) -> Option<&'static str> {
     let ext = path.rsplit('.').next()?.to_ascii_lowercase();
     Some(match ext.as_str() {
         "mp3" => "audio/mpeg",
