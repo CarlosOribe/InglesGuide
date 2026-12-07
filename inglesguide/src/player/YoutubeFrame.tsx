@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createBridge, embedUrl } from "./ytBridge";
+import { youtubeHost } from "../lib/localMedia";
 import type { YtPlayer } from "./youtubeEngine";
 
 /** El reproductor de YouTube (modo enlace), aislado en su iframe. `onError(-1)` = no se pudo cargar YouTube. */
@@ -19,11 +20,15 @@ export function YoutubeFrame({ videoId, onReady, onState, onError, onBeforeDestr
     const iframe = frame.current;
     if (!iframe) return;
     let dead = false;
-    const player: YtPlayer = createBridge(iframe, {
-      onReady: () => !dead && cb.current.onReady(player),
-      onState: (s) => !dead && cb.current.onState(s),
-      onError: (c) => !dead && cb.current.onError(c),
-    });
+    const player: YtPlayer = createBridge(
+      iframe,
+      {
+        onReady: () => !dead && cb.current.onReady(player),
+        onState: (s) => !dead && cb.current.onState(s),
+        onError: (c) => !dead && cb.current.onError(c),
+      },
+      youtubeHost(videoId)?.origin,
+    );
     return () => {
       dead = true;
       try {
@@ -50,7 +55,7 @@ export function YoutubeFrame({ videoId, onReady, onState, onError, onBeforeDestr
       <iframe
         ref={frame}
         key={videoId}
-        src={embedUrl(videoId, window.location.origin)}
+        src={youtubeHost(videoId)?.src ?? embedUrl(videoId, window.location.origin)}
         title="Video de YouTube"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         allowFullScreen

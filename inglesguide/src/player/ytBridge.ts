@@ -21,7 +21,8 @@ export function embedUrl(videoId: string, origin: string): string {
   return `${YT}/embed/${encodeURIComponent(videoId)}?${q}`;
 }
 
-export function createBridge(iframe: HTMLIFrameElement, h: BridgeHandlers): YtPlayer {
+/** `peer`: con quién se habla; YouTube directo o la página puente del servidor local (lib/localMedia.ts). */
+export function createBridge(iframe: HTMLIFrameElement, h: BridgeHandlers, peer: string = YT): YtPlayer {
   let ready = false;
   let dead = false;
   let time = 0;
@@ -31,7 +32,8 @@ export function createBridge(iframe: HTMLIFrameElement, h: BridgeHandlers): YtPl
   let rate = 1;
   let rates: number[] = [1];
 
-  const post = (msg: object) => iframe.contentWindow?.postMessage(JSON.stringify({ ...msg, id: 1, channel: "widget" }), YT);
+  const post = (msg: object) => iframe.contentWindow?.postMessage(JSON.stringify({ ...msg, id: 1, channel: "widget" }), peer);
+  const trusted = (origin: string) => (peer === YT ? YT_ORIGINS.has(origin) : origin === peer);
   const command = (func: string, args: unknown[] = []) => post({ event: "command", func, args });
   const now = () => (state === PLAYING ? time + ((performance.now() - at) / 1000) * rate : time);
   const setTime = (t: number) => {
@@ -66,7 +68,7 @@ export function createBridge(iframe: HTMLIFrameElement, h: BridgeHandlers): YtPl
   }
 
   function onMessage(e: MessageEvent) {
-    if (dead || e.source !== iframe.contentWindow || !YT_ORIGINS.has(e.origin)) return;
+    if (dead || e.source !== iframe.contentWindow || !trusted(e.origin)) return;
     let d: { event?: string; info?: unknown };
     try {
       d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
