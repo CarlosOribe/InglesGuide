@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Captions, CaptionsOff, Check, NotebookPen, SkipBack, SkipForward } from "lucide-react";
 import { NotesPanel, type InsertRequest } from "../notes/NotesPanel";
 import { formatStamp } from "../notes/stamps";
-import { findSubtitles } from "../lib/tauriCommands";
+import { findSubtitles, hasSubtitles } from "../lib/tauriCommands";
 import { noteKeyFor } from "../notes/notesRepo";
 import { useNotesPanel } from "../notes/useNotesPanel";
 import { useNav } from "../nav/navStore";
@@ -529,6 +529,10 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
 function PlayerQueue() {
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
+  const missing = useMissingSubs(queue);
+  const jobPath = useAutoSubs((s) => s.job?.path);
+  const waiting = useAutoSubs((s) => s.queue);
+  const todo = missing.filter((p) => p !== jobPath && !waiting.includes(p));
   if (queue.length < 2) return null;
   // La lista como estante: un lomo por episodio.
   return (
@@ -536,6 +540,11 @@ function PlayerQueue() {
       <h2 id="queue-title" className="section-title">
         Episodios · {queue.filter((m) => m.status === "done").length} de {queue.length} terminados
       </h2>
+      {todo.length > 0 && (
+        <button className="btn ghost sm queue-subs" onClick={() => useAutoSubs.getState().generate(...todo)}>
+          <Captions aria-hidden /> Generar subtítulos de la lista ({todo.length} sin subtítulos)
+        </button>
+      )}
       <ol className="queue">
         {queue.map((m, i) => (
           <li key={m.id} className={`ep tone-${toneOfMedia(m.kind)}${m.status === "done" ? " is-done" : ""}`}>
@@ -549,4 +558,22 @@ function PlayerQueue() {
       </ol>
     </section>
   );
+}
+
+/** Rutas de la lista (audio o video local) que todavía no tienen subtítulos; se revisa al terminar cada uno. */
+function useMissingSubs(queue: { path: string; kind: string }[]) {
+  const finished = useAutoSubs((s) => s.finished);
+  const [missing, setMissing] = useState<string[]>([]);
+  const local = queue.filter((m) => m.kind !== "youtube").map((m) => m.path);
+  const key = local.join("\n");
+  useEffect(() => {
+    let live = true;
+    hasSubtitles(local)
+      .then((has) => live && setMissing(local.filter((_, i) => !has[i])))
+      .catch(() => live && setMissing([]));
+    return () => {
+      live = false;
+    };
+  }, [key, finished]);
+  return missing;
 }

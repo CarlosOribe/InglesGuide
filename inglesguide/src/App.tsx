@@ -14,6 +14,7 @@ import { Logo } from "./ui/Logo";
 import { Unavailable } from "./ui/Unavailable";
 import { ThemeToggle } from "./ui/ThemeToggle";
 import { DownloadIndicator } from "./youtube/DownloadIndicator";
+import { SubsIndicator } from "./player/SubsIndicator";
 
 const TABS = [
   { label: "Hoy", view: { name: "today" }, Icon: CalendarCheck },
@@ -66,6 +67,7 @@ export default function App() {
         </nav>
         <div className="topbar-end">
           <DownloadIndicator />
+          <SubsIndicator />
           <TimerDisplay />
           <ThemeToggle />
         </div>

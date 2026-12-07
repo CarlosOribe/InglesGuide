@@ -11,7 +11,7 @@ const PHASES: Record<AutoPhase, string> = {
 
 /** Para un audio o video local sin subtítulos: generarlos con whisper.cpp en el equipo. */
 export function AutoSubs({ path }: { path: string }) {
-  const { job, error, generate, cancel } = useAutoSubs();
+  const { job, queue, error, generate, cancel } = useAutoSubs();
   const [modelReady, setModelReady] = useState(true);
   useEffect(() => {
     subsModelReady().then(setModelReady).catch(() => {});
@@ -22,18 +22,20 @@ export function AutoSubs({ path }: { path: string }) {
       <div className="auto-subs" role="status">
         <span>{PHASES[job.phase]} {job.phase !== "audio" && `${job.percent}%`}</span>
         <progress max={100} value={job.phase === "audio" ? undefined : job.percent} aria-label="Avance" />
-        <button className="btn ghost sm" onClick={cancel}>Cancelar</button>
+        <button className="btn ghost sm" onClick={cancel}>{queue.length ? "Cancelar todo" : "Cancelar"}</button>
       </div>
     );
   }
   return (
     <div className="auto-subs">
-      <button className="btn" onClick={() => generate(path)} disabled={job !== null}>
+      <button className="btn" onClick={() => generate(path)} disabled={queue.includes(path)}>
         <Captions aria-hidden /> Generar subtítulos
       </button>
       <span className="muted">
-        {job
-          ? "Ya se están generando los de otro archivo."
+        {queue.includes(path)
+          ? `En cola: faltan ${queue.indexOf(path) + 1} antes de este.`
+          : job
+          ? "Se están generando los de otro archivo; este se suma a la cola."
           : `En inglés, en tu equipo y sin internet; tarda cerca de un cuarto de lo que dura.${modelReady ? "" : " La primera vez baja el modelo de voz (unos 490 MB)."}`}
       </span>
       {error?.path === path && <p className="cover-note is-warn" role="alert">{error.message}</p>}

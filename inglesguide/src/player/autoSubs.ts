@@ -17,37 +17,66 @@ const message = (code: string) => MESSAGES[code] ?? `No se pudieron generar los 
 
 interface AutoSubsState {
   job: Job | null;
+  /** Los que esperan su turno (whisper trabaja de a uno). */
+  queue: string[];
+  /** Avance de la tanda: cuántos van de cuántos. */
+  batch: { done: number; total: number } | null;
   error: { path: string; message: string } | null;
   /** Sube con cada archivo terminado: el reproductor vuelve a buscar sus subtítulos. */
   finished: number;
-  generate(path: string): Promise<void>;
+  /** Agrega a la cola (sin repetir) y arranca si no hay nada en curso. */
+  generate(...paths: string[]): void;
+  /** Corta el actual y vacía la cola. */
   cancel(): void;
 }
 
 export const useAutoSubs = create<AutoSubsState>()((set, get) => ({
   job: null,
+  queue: [],
+  batch: null,
   error: null,
   finished: 0,
-  async generate(path) {
-    if (get().job) return set({ error: { path, message: message("ocupado") } });
-    set({ job: { path, phase: "audio", percent: 0 }, error: null });
-    try {
-      await subsGenerate(path);
-    } catch (e) {
-      set({ job: null, error: { path, message: message(String(e)) } });
-    }
+  generate(...paths) {
+    const { job, queue, batch } = get();
+    const fresh = [...new Set(paths)].filter((p) => p !== job?.path && !queue.includes(p));
+    if (!fresh.length) return;
+    set({ queue: [...queue, ...fresh], batch: { done: batch?.done ?? 0, total: (batch?.total ?? (job ? 1 : 0)) + fresh.length }, error: null });
+    if (!job) void startNext();
   },
-  cancel: () => void subsCancel().catch(console.error),
+  cancel: () => {
+    set({ queue: [] });
+    void subsCancel().catch(console.error);
+  },
 }));
+
+async function startNext() {
+  const [next, ...rest] = useAutoSubs.getState().queue;
+  if (!next) return useAutoSubs.setState({ job: null, batch: null });
+  useAutoSubs.setState({ job: { path: next, phase: "audio", percent: 0 }, queue: rest });
+  try {
+    await subsGenerate(next);
+  } catch (e) {
+    finishOne({ error: { path: next, message: message(String(e)) } });
+  }
+}
+
+/** Cierra el archivo en curso y sigue con la cola. */
+function finishOne(extra: Partial<AutoSubsState>) {
+  useAutoSubs.setState((s) => ({ job: null, batch: s.batch && { ...s.batch, done: s.batch.done + 1 }, ...extra }));
+  void startNext();
+}
 
 export function handleProgress(p: Job) {
   if (useAutoSubs.getState().job?.path === p.path) useAutoSubs.setState({ job: p });
 }
 export function handleDone() {
-  useAutoSubs.setState((s) => ({ job: null, finished: s.finished + 1 }));
+  finishOne({ finished: useAutoSubs.getState().finished + 1 });
 }
 export function handleError({ path, message: code }: { path: string; message: string }) {
-  useAutoSubs.setState({ job: null, error: code === "cancelado" ? null : { path, message: message(code) } });
+  if (code === "cancelado") return useAutoSubs.setState({ job: null, queue: [], batch: null, error: null });
+  // Si falta un programa, fallarían todos: se corta la tanda.
+  if (code.endsWith("-no-instalado")) return useAutoSubs.setState({ job: null, queue: [], batch: null, error: { path, message: message(code) } });
+  finishOne({ error: { path, message: message(code) } });
 }
 
 /** Escucha los eventos de whisper.rs (una vez, al abrir la app). */

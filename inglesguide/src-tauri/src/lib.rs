@@ -20,6 +20,7 @@ pub fn run() {
             anki::anki_decks,
             anki::anki_add_note,
             subs::find_subtitles,
+            subs::has_subtitles,
             whisper::subs_model_ready,
             whisper::subs_generate,
             whisper::subs_cancel,

@@ -13,7 +13,7 @@ vi.mock("../lib/tauriCommands", async (orig) => ({
 }));
 
 const PISTA = "/musica/Cd3/02 Track 2.mp3";
-beforeEach(() => useAutoSubs.setState({ job: null, error: null, finished: 0 }));
+beforeEach(() => useAutoSubs.setState({ job: null, queue: [], batch: null, error: null, finished: 0 }));
 afterEach(cleanup);
 
 test("genera, muestra el avance y al terminar avisa al reproductor", async () => {
@@ -42,9 +42,27 @@ test("explica qué instalar si falta whisper; cancelar no muestra error", async 
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
-test("con otro archivo en curso, no deja empezar uno nuevo", () => {
-  useAutoSubs.setState({ job: { path: "/otro.mp3", phase: "texto", percent: 10 } });
+test("con otro archivo en curso, el nuevo se suma a la cola y arranca al terminar el primero", async () => {
+  vi.mocked(subsGenerate).mockClear();
+  useAutoSubs.getState().generate("/otro.mp3");
   render(<AutoSubs path={PISTA} />);
-  expect(screen.getByRole("button", { name: "Generar subtítulos" })).toBeDisabled();
-  expect(screen.getByText(/los de otro archivo/)).toBeInTheDocument();
+  expect(screen.getByText(/este se suma a la cola/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Generar subtítulos" }));
+  expect(screen.getByText(/En cola/)).toBeInTheDocument();
+  expect(useAutoSubs.getState().batch).toEqual({ done: 0, total: 2 });
+  act(() => handleError({ path: "/otro.mp3", message: "algo falló" }));
+  expect(useAutoSubs.getState().job?.path).toBe(PISTA);
+  expect(subsGenerate).toHaveBeenLastCalledWith(PISTA);
+  expect(useAutoSubs.getState().batch).toEqual({ done: 1, total: 2 });
+  act(() => handleDone());
+  expect(useAutoSubs.getState()).toMatchObject({ job: null, batch: null, queue: [] });
+});
+
+test("cancelar corta el actual y vacía la cola", () => {
+  useAutoSubs.getState().generate("/a.mp3", "/b.mp3", "/c.mp3");
+  expect(useAutoSubs.getState().queue).toEqual(["/b.mp3", "/c.mp3"]);
+  useAutoSubs.getState().cancel();
+  act(() => handleError({ path: "/a.mp3", message: "cancelado" }));
+  expect(useAutoSubs.getState()).toMatchObject({ job: null, batch: null, queue: [] });
+  expect(subsCancel).toHaveBeenCalled();
 });
