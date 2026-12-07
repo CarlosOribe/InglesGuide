@@ -24,8 +24,10 @@ import { loopTarget, mark, NO_LOOP, type Loop } from "./loop";
 import { PlayerBar, SEEK_STEP } from "./PlayerBar";
 import { playerAction } from "./shortcuts";
 import { stepSpeed } from "./speed";
-import { cueAt, parseSubtitles, type Cue } from "./subtitles";
-import { SubLine, Transcript, type CueActions } from "./Transcript";
+import { capturedText, cueAt, cueWords, parseSubtitles, type Cue } from "./subtitles";
+import { SubLine, Transcript, type Capture, type CueActions } from "./Transcript";
+import { CaptureCard } from "./CaptureCard";
+import { fmtClock } from "../ui/format";
 import { AutoSubs } from "./AutoSubs";
 import { AUTO_MARK, useAutoSubs } from "./autoSubs";
 import { YoutubeFrame } from "./YoutubeFrame";
@@ -81,6 +83,7 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
   const [cues, setCues] = useState<Cue[]>([]);
   const cuesRef = useRef<Cue[]>([]);
   const [autoCues, setAutoCues] = useState(false);
+  const [capture, setCapture] = useState<Capture | null>(null);
   const subsFinished = useAutoSubs((s) => s.finished);
   const [subsVisible, setSubsVisible] = useState(true);
   const [sideTab, setSideTab] = useState<"transcript" | "notes">("transcript");
@@ -147,13 +150,33 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
       setSideTab("notes");
       setInsertReq({ text: `${formatStamp({ kind: "time", seconds: c.start })} ${c.text}`, nonce: Date.now() });
     },
+    onCapture: (i, from, to) => {
+      engine.current?.pause(); // la frase no se escapa mientras eliges
+      setCapture({ cue: i, from: from ?? 0, to: to ?? cueWords(cuesRef.current[i].text).length - 1 });
+    },
   };
+
+  function closeCapture() {
+    setCapture(null);
+    engine.current?.play();
+  }
+
+  function captureToNotes(front: string, back: string) {
+    const c = capture && cuesRef.current[capture.cue];
+    if (!c) return;
+    notes.setOpen(true);
+    setSideTab("notes");
+    const phrase = front === c.text ? "" : ` («${c.text}»)`;
+    setInsertReq({ text: `${formatStamp({ kind: "time", seconds: c.start })} ${front}${back ? ` — ${back}` : ""}${phrase}`, nonce: Date.now() });
+    closeCapture();
+  }
 
   // Datos frescos del ítem actual (posición guardada, si falta en disco).
   useEffect(() => {
     setError("");
     setMissing(null);
     setLoop(NO_LOOP); // el bucle es del momento: no pasa a otra pista
+    setCapture(null);
     setRates(undefined);
     if (current) getMedia(getDb(), current.id).then((m) => m?.is_missing && !m.removed && setMissing(m));
   }, [current?.id]);
@@ -401,7 +424,15 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
               ) : (
                 <audio key={current.id} {...common} />
               )}
-              {cues.length > 0 && subsVisible && <SubLine cues={cues} actions={cueActions} />}
+              {cues.length > 0 && subsVisible && <SubLine cues={cues} actions={cueActions} capture={capture} />}
+              {capture && cues[capture.cue] && (
+                <CaptureCard
+                  text={capturedText(cueWords(cues[capture.cue].text), capture.from, capture.to)}
+                  context={`«${cues[capture.cue].text}» · ${current.title}, ${fmtClock(cues[capture.cue].start)}`}
+                  onToNotes={captureToNotes}
+                  onClose={closeCapture}
+                />
+              )}
               {cues.length === 0 && current.kind !== "youtube" && <AutoSubs path={current.path} />}
               <PlayerBar
                 engineRef={engine}
@@ -415,9 +446,15 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
                 onFullscreen={current.kind !== "audio_local" ? () => videoWrap.current?.requestFullscreen?.().catch(() => {}) : undefined}
                 extra={
                   cues.length > 0 && (
-                    <button className="btn ghost" aria-pressed={!subsVisible} onClick={toggleSubs} title="Mostrar u ocultar subtítulos (S)">
-                      {subsVisible ? <CaptionsOff aria-hidden /> : <Captions aria-hidden />} {subsVisible ? "Ocultar subtítulos" : "Mostrar subtítulos"}
-                      {autoCues && <span className="muted"> · automáticos</span>}
+                    <button
+                      className={`btn ghost cc-toggle${subsVisible ? " is-on" : ""}`}
+                      aria-pressed={subsVisible}
+                      aria-label={subsVisible ? "Ocultar subtítulos (CC)" : "Mostrar subtítulos (CC)"}
+                      onClick={toggleSubs}
+                      title={`Mostrar u ocultar subtítulos (S)${autoCues ? " · automáticos" : ""}`}
+                    >
+                      {subsVisible ? <Captions aria-hidden /> : <CaptionsOff aria-hidden />} CC
+                      {autoCues && <span className="muted"> · auto</span>}
                     </button>
                   )
                 }

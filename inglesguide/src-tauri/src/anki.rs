@@ -1,5 +1,6 @@
 //! Abrir Anki y hablar con AnkiConnect (complemento 2055492159) sin dependencias extra.
-//! Solo se usan acciones de lectura o de interfaz: `version`, `deckNames`, `guiDeckOverview`.
+//! Lectura e interfaz (`version`, `deckNames`, `guiDeckOverview`) y una sola escritura:
+//! `addNote`, cuando el usuario captura una palabra o frase del reproductor.
 
 use serde_json::{json, Value};
 use std::io::{Read, Write};
@@ -82,8 +83,49 @@ pub async fn anki_decks() -> Vec<String> {
     tauri::async_runtime::spawn_blocking(deck_names).await.unwrap_or_default()
 }
 
+/// El tipo de nota básico (anverso y reverso) según el idioma de Anki.
+fn pick_basic(models: &[String]) -> Option<String> {
+    ["Basic", "Básico", "Basique", "Einfach"]
+        .iter()
+        .find_map(|n| models.iter().find(|m| m == n))
+        .or_else(|| models.iter().find(|m| m.starts_with("Basic") || m.starts_with("Básico")))
+        .cloned()
+}
+
+fn add_note(deck: &str, front: &str, back: &str) -> Result<i64, String> {
+    let closed = |_| "anki-cerrado".to_string();
+    let models: Vec<String> = serde_json::from_value(call(addr(), "modelNames", json!({}), READ_TIMEOUT).map_err(closed)?).unwrap_or_default();
+    let model = pick_basic(&models).ok_or("sin-tipo-basico")?;
+    let fields: Vec<String> = serde_json::from_value(call(addr(), "modelFieldNames", json!({ "modelName": model }), READ_TIMEOUT)?).unwrap_or_default();
+    let [f, b, ..] = fields.as_slice() else { return Err("sin-tipo-basico".into()) };
+    let note = json!({
+        "deckName": deck, "modelName": model, "fields": { f: front, b: back },
+        "options": { "allowDuplicate": false }, "tags": ["inglesguide"],
+    });
+    match call(addr(), "addNote", json!({ "note": note }), READ_TIMEOUT) {
+        Ok(id) => id.as_i64().ok_or_else(|| "Anki no creó la tarjeta".to_string()),
+        Err(e) if e.contains("duplicate") => Err("duplicada".into()),
+        Err(e) => Err(e),
+    }
+}
+
+/// Crea una tarjeta básica en `deck`. Errores: `anki-cerrado`, `duplicada`, `sin-tipo-basico` u otro texto.
+#[tauri::command]
+pub async fn anki_add_note(deck: String, front: String, back: String) -> Result<i64, String> {
+    tauri::async_runtime::spawn_blocking(move || add_note(&deck, &front, &back)).await.map_err(|e| e.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn elige_el_tipo_basico_segun_idioma() {
+        let m = |xs: &[&str]| xs.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(pick_basic(&m(&["Cloze", "Basic", "Basic (and reversed card)"])).as_deref(), Some("Basic"));
+        assert_eq!(pick_basic(&m(&["Básico (y tarjeta invertida)", "Básico"])).as_deref(), Some("Básico"));
+        assert_eq!(pick_basic(&m(&["Basic-abc12"])).as_deref(), Some("Basic-abc12"));
+        assert_eq!(pick_basic(&m(&["Cloze"])), None);
+    }
+
     use super::*;
     use serde_json::json;
     use std::io::{Read, Write};

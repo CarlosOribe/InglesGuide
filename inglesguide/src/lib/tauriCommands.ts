@@ -33,3 +33,4 @@ export const ytDownloadRoot = () => invoke<string>("yt_download_root");
 export const subsModelReady = () => invoke<boolean>("subs_model_ready");
 export const subsGenerate = (mediaPath: string) => invoke<void>("subs_generate", { mediaPath });
 export const subsCancel = () => invoke<void>("subs_cancel");
+export const ankiAddNote = (deck: string, front: string, back: string) => invoke<number>("anki_add_note", { deck, front, back });

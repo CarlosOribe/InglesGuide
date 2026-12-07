@@ -83,6 +83,7 @@ function mockTauri(missing: Set<string>) {
     if (cmd === "yt_download_root") return "/home/demo/Vídeos/InglesGuide";
     if (cmd === "yt_fetch_subs") return false;
     if (cmd === "subs_model_ready") return false;
+    if (cmd === "anki_decks") return ["Inglés", "Inglés::Phrasal verbs"];
     if (cmd === "subs_generate" || cmd === "subs_cancel") return null;
     if (cmd === "find_subtitles") return String(a.mediaPath).includes("Friends") ? DEMO_SUBS : null;
     return null;
