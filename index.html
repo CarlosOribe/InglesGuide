@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InglesGuide · cómo funciona</title>
+<meta name="description" content="InglesGuide: app de escritorio para Linux que convierte tu rutina de inglés en un estante. Cada tarea abre el PDF, el audio, el video o el mazo de Anki que toca, en un clic.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect x='2' y='5' width='6' height='19' rx='1' fill='%23f0b400'/%3E%3Crect x='10' y='2' width='6' height='22' rx='1' fill='%23c33d28'/%3E%3Crect x='18' y='7' width='6' height='17' rx='1' fill='%232b62a3'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 300 900; font-display: swap; src: url("fonts/figtree-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 300 900; font-display: swap; src: url("fonts/figtree-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  --ink: #16243b; --ink-2: #2b3a55; --muted: #56617a; --faint: #8c95a8;
+  --paper: #ffffff; --shelf: #f3f5f8; --shelf-2: #e9ecf2; --line: #dfe3ea; --line-strong: #c5cbd6;
+  --c-pdf: #c33d28; --c-audio: #2b62a3; --c-video: #6845a9; --c-anki: #f0b400; --c-libre: #2c7a4a;
+  --t-pdf: #fbebe8; --t-audio: #e9f0f8; --t-video: #f0ebf8; --t-anki: #fdf5dc; --t-libre: #e8f3ec;
+  --anki-deep: #8a6800; --danger: #b3261e; --danger-tint: #fbeceb; --annot: #1d4fd8;
+  --hl-yellow: rgb(255 214 0 / 0.42); --hl-green: rgb(80 200 120 / 0.36); --hl-pink: rgb(255 105 160 / 0.34); --hl-blue: rgb(90 160 255 / 0.34);
+  --font: "Figtree", system-ui, sans-serif; --mono: ui-monospace, "DejaVu Sans Mono", monospace;
+  --r-sm: 3px; --r-md: 6px;
+  --shadow-1: 0 1px 2px rgb(22 36 59 / 0.08), 0 2px 6px -2px rgb(22 36 59 / 0.1);
+  --shadow-2: 0 2px 4px rgb(22 36 59 / 0.08), 0 14px 28px -12px rgb(22 36 59 / 0.28);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light; accent-color: var(--ink);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+body { margin: 0; font: 400 1rem/1.55 var(--font); color: var(--ink); background: var(--paper); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+::selection { background: color-mix(in srgb, var(--c-anki) 55%, white); color: var(--ink); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--c-audio); outline-offset: 2px; }
+svg { flex: none; }
+code { font-family: var(--mono); font-size: 0.88em; background: var(--shelf); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 0.05em 0.35em; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.wrap { width: min(1160px, 100% - 3rem); margin-inline: auto; }
+.muted { color: var(--muted); }
+.tone-pdf { --tone: var(--c-pdf); --tone-tint: var(--t-pdf); --on-tone: #fff; --tone-icon: var(--c-pdf); }
+.tone-audio { --tone: var(--c-audio); --tone-tint: var(--t-audio); --on-tone: #fff; --tone-icon: var(--c-audio); }
+.tone-video { --tone: var(--c-video); --tone-tint: var(--t-video); --on-tone: #fff; --tone-icon: var(--c-video); }
+.tone-anki { --tone: var(--c-anki); --tone-tint: var(--t-anki); --on-tone: var(--ink); --tone-icon: var(--anki-deep); }
+.tone-libre { --tone: var(--c-libre); --tone-tint: var(--t-libre); --on-tone: #fff; --tone-icon: var(--c-libre); }
+
+/* ---------- Botones ---------- */
+.btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.6rem; padding: 0 1.1rem; font: 700 0.9375rem/1 var(--font); color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--r-md); cursor: pointer; text-decoration: none; transition: background 150ms, border-color 150ms, transform 200ms var(--ease); }
+.btn:hover { background: var(--shelf); border-color: var(--ink-2); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { color: #fff; background: var(--ink); border-color: var(--ink); }
+.btn.primary:hover { background: var(--ink-2); }
+.btn.small { min-height: 2.1rem; padding: 0 0.75rem; font-size: 0.8125rem; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn svg { width: 1.05rem; height: 1.05rem; }
+
+/* ---------- Barra superior ---------- */
+.top { position: sticky; top: 0; z-index: 20; background: rgb(255 255 255 / 0.96); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 2rem; min-height: 3.75rem; }
+.brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 900; font-size: 1.15rem; text-decoration: none; }
+.brand svg { width: 1.6rem; height: 1.6rem; }
+.top nav { display: flex; gap: 0.15rem; margin-right: auto; overflow-x: auto; scrollbar-width: none; }
+.top nav a { padding: 0.45rem 0.65rem; font-size: 0.875rem; font-weight: 600; color: var(--muted); text-decoration: none; border-radius: 999px; white-space: nowrap; }
+.top nav a:hover { color: var(--ink); background: var(--shelf); }
+
+/* ---------- Portada ---------- */
+.hero { padding: 4.5rem 0 5rem; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); gap: 3.5rem; align-items: center; }
+.hero h1 { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 900; line-height: 1.02; letter-spacing: -0.03em; }
+.hero-lead { margin-top: 1.25rem; font-size: 1.1875rem; line-height: 1.5; color: var(--ink-2); max-width: 32rem; }
+.hero-points { list-style: none; padding: 0; margin: 1.75rem 0 0; display: grid; gap: 0.6rem; }
+.hero-points li { display: flex; gap: 0.6rem; align-items: center; font-weight: 600; color: var(--ink-2); }
+.hero-points svg { width: 1.1rem; height: 1.1rem; color: var(--c-libre); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
+
+/* ---------- Ventana de demostración ---------- */
+.window { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--paper); box-shadow: var(--shadow-2); overflow: hidden; }
+.window-bar { display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--line); background: var(--paper); }
+.window-bar .brand { font-size: 0.875rem; }
+.window-bar .brand svg { width: 1.1rem; height: 1.1rem; }
+.window-tabs { display: flex; gap: 0.1rem; font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-right: auto; }
+.window-tabs span { padding: 0.25rem 0.5rem; border-radius: 999px; }
+.window-tabs .on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); border-radius: 0; }
+.timer-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.6rem; font-size: 0.8125rem; font-weight: 800; border-radius: 999px; background: var(--shelf); color: var(--muted); transition: background 200ms; }
+.timer-chip.running { background: var(--tone); color: var(--on-tone); }
+.timer-chip svg { width: 0.9rem; height: 0.9rem; }
+.demo-tag { font-size: 0.75rem; color: var(--muted); padding: 0.55rem 1rem; border-top: 1px solid var(--line); background: var(--shelf); }
+
+/* ---------- Hoy (demo) ---------- */
+.today { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem; gap: 1.25rem; padding: 1.25rem 1.25rem 1.5rem; }
+.today-head p.h { color: var(--ink); font-size: 1.35rem; font-weight: 900; }
+.today-head p { font-size: 0.8125rem; color: var(--muted); margin-top: 0.15rem; }
+.shelf { display: flex; align-items: flex-end; gap: 0.45rem; margin-top: 1rem; min-height: 17.5rem; border-bottom: 6px solid var(--ink); padding: 0 0.4rem; }
+.cover { flex: 1 1 15rem; min-width: 13rem; align-self: flex-end; height: 16.5rem; margin-bottom: 0.9rem; display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-sm); box-shadow: var(--shadow-2); overflow: hidden; animation: pull 420ms var(--ease); }
+@keyframes pull { from { transform: translateY(14px); opacity: 0.4; } }
+.cover-band { height: 0.6rem; background: var(--tone); }
+.cover-body { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; padding: 0.85rem 0.9rem 0.9rem; }
+.cover-title { font-size: 1.05rem; font-weight: 900; line-height: 1.15; }
+.cover-meta { display: flex; gap: 0.35rem; align-items: center; font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.cover-meta svg { width: 0.85rem; height: 0.85rem; color: var(--tone-icon); }
+.cover-figure { margin-top: auto; font-size: 2.3rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+.cover-figure small { font-size: 0.85rem; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.bar { height: 5px; border-radius: 3px; background: var(--shelf-2); overflow: hidden; margin-top: 0.4rem; }
+.bar i { display: block; height: 100%; background: var(--tone); border-radius: inherit; transition: width 500ms var(--ease); }
+.cover-actions { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.75rem; }
+.cover-actions .btn { min-height: 2.15rem; font-size: 0.8125rem; padding: 0 0.8rem; }
+.check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.check input { width: 1rem; height: 1rem; margin: 0; }
+.spine { --h: 14rem; flex: 0 0 2.6rem; height: var(--h); display: flex; flex-direction: column; align-items: center; padding: 0.6rem 0 0.55rem; gap: 0.5rem; color: var(--on-tone); background: var(--tone); border: 0; border-radius: 2px 2px 0 0; box-shadow: inset -4px 0 0 rgb(0 0 0 / 0.08), inset 1px 0 0 rgb(255 255 255 / 0.18); font: inherit; cursor: pointer; transition: transform 260ms var(--ease), box-shadow 260ms var(--ease), filter 300ms; }
+.spine:hover { transform: translateY(-6px); box-shadow: inset -4px 0 0 rgb(0 0 0 / 0.08), var(--shadow-2); }
+.spine.done { filter: saturate(0.25) brightness(1.04); }
+.spine-num { font-size: 1.2rem; font-weight: 900; line-height: 1; }
+.spine-title { flex: 1; min-height: 0; overflow: hidden; display: block; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 0.8125rem; font-weight: 700; line-height: 1.15; max-width: 2.3em; }
+.spine-time { font-size: 0.625rem; font-weight: 800; letter-spacing: 0.04em; }
+.spine-dot { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid currentColor; display: grid; place-items: center; }
+.spine-dot svg { width: 0.65rem; height: 0.65rem; }
+.side p.side-h { margin: 0 0 0.5rem; font-size: 0.75rem; font-weight: 800; color: var(--ink-2); }
+.week { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.2rem; }
+.week li { display: grid; justify-items: center; gap: 0.2rem; font-size: 0.625rem; font-weight: 600; color: var(--muted); }
+.week li.is-today { color: var(--ink); font-weight: 800; }
+.week-bar { width: 100%; height: 3.2rem; background: var(--shelf-2); border-radius: 2px; display: flex; align-items: flex-end; overflow: hidden; }
+.week-bar i { display: block; width: 100%; background: var(--ink); transition: height 500ms var(--ease); }
+.side-time { list-style: none; padding: 0; margin: 1.25rem 0 0; font-size: 0.75rem; }
+.side-time li { display: grid; grid-template-columns: 0.55rem 1fr auto; gap: 0.4rem; align-items: center; padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
+.side-time .sw { width: 0.55rem; height: 0.55rem; border-radius: 2px; background: var(--tone); }
+.side-time b { font-weight: 800; }
+
+/* ---------- Secciones ---------- */
+.feature { padding: 5.5rem 0; border-top: 1px solid var(--line); }
+.feature .wrap { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 3.5rem; align-items: start; }
+.feature.flip .wrap { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+.feature.flip .wrap > .copy { order: 2; }
+.copy { position: sticky; top: 6rem; }
+.copy h2 { font-size: clamp(1.9rem, 3.2vw, 2.6rem); font-weight: 900; line-height: 1.08; letter-spacing: -0.02em; display: flex; flex-direction: column; gap: 0.9rem; }
+.copy h2 .mark { width: 2.6rem; height: 0.55rem; border-radius: 2px; background: var(--tone); }
+.copy > p { margin-top: 1.1rem; font-size: 1.0625rem; color: var(--ink-2); max-width: 30rem; }
+.copy ul { margin: 1.25rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.55rem; max-width: 30rem; }
+.copy li { display: grid; grid-template-columns: 1.2rem 1fr; gap: 0.55rem; color: var(--ink-2); }
+.copy li svg { width: 1.05rem; height: 1.05rem; margin-top: 0.22rem; color: var(--tone-icon); }
+.try { margin-top: 1.5rem; font-size: 0.875rem; font-weight: 700; color: var(--muted); display: flex; gap: 0.45rem; align-items: center; }
+.try svg { width: 1rem; height: 1rem; }
+
+/* ---------- Rutina (demo) ---------- */
+.routine { display: grid; grid-template-columns: minmax(0, 1fr); }
+.editor { display: grid; grid-template-columns: minmax(0, 1fr); }
+.editor label { font-size: 0.75rem; font-weight: 800; color: var(--ink-2); padding: 0.9rem 1.1rem 0.4rem; }
+.editor textarea { margin: 0 1.1rem; min-height: 12.5rem; resize: vertical; font: 0.875rem/1.65 var(--mono); color: var(--ink); background: var(--shelf); border: 1px solid var(--line); border-radius: var(--r-md); padding: 0.8rem 0.9rem; caret-color: var(--c-pdf); }
+.editor textarea:focus { outline: 2px solid var(--c-audio); outline-offset: 0; background: var(--paper); }
+.parse-msg { min-height: 1.4rem; margin: 0.5rem 1.1rem 0; font-size: 0.8125rem; color: var(--muted); }
+.parse-msg.err { color: var(--danger); font-weight: 600; }
+.week-shelves { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.6rem; padding: 1rem 1.1rem 1.25rem; }
+.day { display: grid; gap: 0.35rem; }
+.day-name { font-size: 0.75rem; font-weight: 800; color: var(--ink-2); text-align: center; }
+.mini-shelf { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 6.5rem; border-bottom: 4px solid var(--ink); padding: 0 2px; }
+.mini-shelf.empty { border-bottom-color: var(--line-strong); }
+.mini-spine { width: 0.85rem; background: var(--tone); border-radius: 1px 1px 0 0; box-shadow: inset -2px 0 0 rgb(0 0 0 / 0.08); animation: rise 380ms var(--ease) both; }
+@keyframes rise { from { transform: scaleY(0.2); transform-origin: bottom; } }
+.day-count { font-size: 0.6875rem; color: var(--muted); text-align: center; }
+.links-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; margin-top: 1.5rem; }
+.links-table td { padding: 0.5rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.links-table td:first-child { width: 42%; padding-right: 1rem; white-space: nowrap; }
+.links-table .sw { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 2px; background: var(--tone); margin-right: 0.45rem; }
+
+/* ---------- PDF (demo) ---------- */
+.reader-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.65rem 1rem; border-bottom: 1px solid var(--line); }
+.tool { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.7rem; font: 700 0.8125rem/1 var(--font); color: var(--muted); background: none; border: 1px solid transparent; border-radius: 999px; cursor: pointer; }
+.tool:hover { color: var(--ink); background: var(--shelf); }
+.tool[aria-pressed="true"] { color: #fff; background: var(--ink); }
+.tool svg { width: 0.95rem; height: 0.95rem; }
+.swatches { display: flex; gap: 0.25rem; margin-left: 0.4rem; }
+.swatch-btn { width: 1.35rem; height: 1.35rem; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.swatch-btn[aria-pressed="true"] { border-color: var(--ink); }
+.tools-sep { flex: 1; }
+.page-area { background: var(--shelf-2); padding: 1.5rem; }
+.pdf-page { max-width: 34rem; margin: 0 auto; background: #fff; box-shadow: var(--shadow-2); padding: 2rem 2.2rem 2.4rem; font-family: Georgia, "DejaVu Serif", serif; color: #1b1b1b; font-size: 0.95rem; line-height: 1.75; }
+.pdf-page .h { font-family: var(--font); font-size: 1rem; font-weight: 900; margin-bottom: 0.2rem; }
+.pdf-page .unit { font-family: var(--font); font-size: 0.75rem; color: #6b6b6b; font-weight: 700; margin-bottom: 1rem; }
+.pdf-page ol { margin: 0.8rem 0 0; padding-left: 1.3rem; }
+.w { border-radius: 2px; cursor: inherit; transition: background 150ms; }
+.mode-hl .pdf-page { cursor: text; }
+.mode-hl .w:hover { background: rgb(0 0 0 / 0.05); }
+.w[data-hl="yellow"] { background: var(--hl-yellow); } .w[data-hl="green"] { background: var(--hl-green); } .w[data-hl="pink"] { background: var(--hl-pink); } .w[data-hl="blue"] { background: var(--hl-blue); }
+.gap { display: inline-block; min-width: 5.5rem; border-bottom: 1px solid #1b1b1b; margin: 0 0.15rem; position: relative; height: 1.2em; vertical-align: -0.2em; }
+.mode-text .gap { cursor: crosshair; background: rgb(29 79 216 / 0.06); }
+.gap input { position: absolute; inset: -0.3em 0 0; width: 100%; border: 0; background: transparent; font: 600 1.05rem/1 "Comic Neue", "Segoe Print", var(--font); color: var(--annot); padding: 0 0.15rem; }
+.gap input:focus { outline: 1px dashed var(--annot); }
+.hide-answers .gap input { visibility: hidden; }
+
+/* ---------- Reproductor (demo) ---------- */
+.player { outline: none; }
+.player:focus-visible { outline: 2px solid var(--c-audio); outline-offset: -2px; }
+.player-main { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; }
+.stage { padding: 1.1rem 1.1rem 0.9rem; display: grid; gap: 0.9rem; border-right: 1px solid var(--line); }
+.stage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.stage-head p.h { color: var(--ink); font-size: 1.05rem; font-weight: 900; }
+.stage-head p { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.clock { font-size: 1.9rem; font-weight: 900; letter-spacing: -0.02em; }
+.clock small { font-size: 0.8rem; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+.sub-box { min-height: 4.6rem; display: grid; place-items: center; text-align: center; padding: 0.9rem 1rem; background: var(--ink); color: #fff; border-radius: var(--r-md); font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+.sub-box.hidden-subs { color: rgb(255 255 255 / 0.55); font-weight: 600; font-size: 0.875rem; }
+.controls { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.7rem; background: var(--t-audio); border-radius: var(--r-md); }
+.play { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 0; background: var(--c-audio); color: #fff; display: grid; place-items: center; cursor: pointer; flex: none; }
+.play svg { width: 1.1rem; height: 1.1rem; }
+.scrub { position: relative; flex: 1; height: 1.6rem; display: flex; align-items: center; }
+.scrub input { position: relative; z-index: 1; width: 100%; margin: 0; accent-color: var(--c-audio); background: transparent; }
+.loop-band { position: absolute; top: 50%; height: 0.9rem; translate: 0 -50%; background: rgb(43 98 163 / 0.22); border: 1px solid var(--c-audio); border-radius: 3px; display: none; }
+.loop-band.on { display: block; }
+.row2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; font-size: 0.8125rem; }
+.row2 select { font: 600 0.8125rem var(--font); padding: 0.3rem 0.4rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: #fff; color: var(--ink); }
+.loop-chip { font-weight: 700; color: var(--muted); }
+.loop-chip.on { color: var(--c-audio); }
+.side-col { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.side-tabs { display: flex; border-bottom: 1px solid var(--line); }
+.side-tabs button { flex: 1; padding: 0.6rem 0; font: 700 0.75rem var(--font); color: var(--muted); background: none; border: 0; cursor: pointer; }
+.side-tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.cues { position: relative; list-style: none; margin: 0; padding: 0.3rem; overflow-y: auto; max-height: 19rem; }
+.cue { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.35rem; padding: 0.4rem 0.4rem; border-radius: var(--r-sm); font-size: 0.8125rem; line-height: 1.35; }
+.cue.active { background: var(--t-audio); }
+.cue time { font-size: 0.6875rem; font-weight: 700; color: var(--muted); padding-top: 0.1rem; }
+.cue-text { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.cue-text:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cue-acts { grid-column: 2; display: flex; gap: 0.25rem; }
+.cue-acts button { font: 700 0.6875rem var(--font); color: var(--c-audio); background: none; border: 1px solid transparent; border-radius: 999px; padding: 0.1rem 0.4rem; cursor: pointer; }
+.cue-acts button:hover { border-color: var(--c-audio); }
+.notes-pane textarea { width: 100%; height: 100%; min-height: 19rem; border: 0; resize: none; padding: 0.8rem; font: 0.8125rem/1.55 var(--font); color: var(--ink); background: #fff; }
+.notes-pane textarea:focus { outline: none; }
+.keys { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; font-size: 0.75rem; color: var(--muted); }
+kbd { font: 700 0.6875rem var(--font); color: var(--ink); background: #fff; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0.05rem 0.35rem; }
+
+/* ---------- YouTube (demo) ---------- */
+.yt { padding: 1.25rem; display: grid; gap: 1rem; }
+.yt-row { display: flex; gap: 0.5rem; }
+.yt-row input { flex: 1; min-width: 0; font: 0.875rem var(--font); padding: 0 0.8rem; min-height: 2.6rem; border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--ink); }
+.yt-found { display: none; gap: 0.9rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--shelf); }
+.yt-found.on { display: grid; }
+.yt-found p.yt-title { margin: 0; font-size: 1rem; font-weight: 800; }
+.yt-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.choice { display: grid; gap: 0.3rem; text-align: left; padding: 0.85rem 0.9rem; background: #fff; border: 1px solid var(--line-strong); border-radius: var(--r-md); cursor: pointer; font: inherit; color: inherit; transition: border-color 150ms, box-shadow 200ms, transform 200ms var(--ease); }
+.choice:hover { border-color: var(--ink); box-shadow: var(--shadow-1); transform: translateY(-2px); }
+.choice b { display: flex; align-items: center; gap: 0.45rem; font-size: 0.9375rem; }
+.choice b svg { width: 1.05rem; height: 1.05rem; }
+.choice span { font-size: 0.8125rem; color: var(--muted); }
+.dl { display: none; align-items: center; gap: 0.7rem; font-size: 0.8125rem; font-weight: 700; }
+.dl.on { display: flex; }
+.dl .bar { flex: 1; margin: 0; height: 6px; }
+.lib { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.lib li { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 0.7rem; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; animation: pull 400ms var(--ease); }
+.lib .thumb { width: 2.2rem; height: 1.5rem; border-radius: 2px; background: var(--c-video); display: grid; place-items: center; color: #fff; }
+.lib .thumb svg { width: 0.8rem; height: 0.8rem; }
+.lib small { display: block; color: var(--muted); font-size: 0.75rem; }
+.lib .state { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+.lib .state svg { width: 0.95rem; height: 0.95rem; }
+.lib-empty { font-size: 0.8125rem; color: var(--muted); }
+
+/* ---------- Más cosas ---------- */
+.more { padding: 5.5rem 0; border-top: 1px solid var(--line); }
+.more h2 { font-size: clamp(1.9rem, 3.2vw, 2.6rem); font-weight: 900; line-height: 1.08; letter-spacing: -0.02em; max-width: 40rem; }
+.more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 3rem; margin-top: 2.5rem; }
+.more-item h3 { display: flex; align-items: center; gap: 0.55rem; font-size: 1.1rem; font-weight: 800; }
+.more-item h3 svg { width: 1.2rem; height: 1.2rem; color: var(--tone-icon, var(--ink)); }
+.more-item p { margin-top: 0.5rem; color: var(--ink-2); font-size: 0.9375rem; }
+.promises { margin-top: 4rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 3rem; padding-top: 2rem; border-top: 6px solid var(--ink); }
+.promise { display: flex; gap: 0.75rem; }
+.promise svg { width: 1.4rem; height: 1.4rem; color: var(--ink); margin-top: 0.15rem; }
+.promise b { display: block; font-size: 1rem; }
+.promise span { font-size: 0.9rem; color: var(--muted); }
+
+/* ---------- Instalar ---------- */
+.install { background: var(--ink); color: #fff; padding: 5rem 0 4rem; }
+.install .wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 3.5rem; align-items: start; }
+.install h2 { font-size: clamp(1.9rem, 3.2vw, 2.6rem); font-weight: 900; line-height: 1.08; letter-spacing: -0.02em; }
+.install p { margin-top: 1rem; color: #c9d2e0; font-size: 1.0625rem; max-width: 30rem; }
+.install p code { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.18); color: #fff; }
+.install .btn { color: var(--ink); }
+.install .btn.ghost { color: #fff; background: transparent; border-color: rgb(255 255 255 / 0.4); }
+.install .btn.ghost:hover { background: rgb(255 255 255 / 0.08); border-color: #fff; }
+.term { background: #0b1322; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 10px; overflow: hidden; }
+.term-head { display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0.9rem; font-size: 0.75rem; font-weight: 700; color: #9ca8bc; border-bottom: 1px solid rgb(255 255 255 / 0.1); }
+.term-head button { font: 700 0.75rem var(--font); color: #fff; background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.18); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; }
+.term-head button:hover { background: rgb(255 255 255 / 0.16); }
+.term pre { margin: 0; padding: 1rem 1.1rem 1.2rem; font: 0.875rem/1.8 var(--mono); color: #e6ebf3; overflow-x: auto; }
+.term pre .c { color: #8796b0; }
+.term pre .p { color: var(--c-anki); user-select: none; }
+.foot { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid rgb(255 255 255 / 0.14); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; font-size: 0.8125rem; color: #9ca8bc; }
+
+/* ---------- Ventanas chicas ---------- */
+@media (max-width: 1000px) {
+  .hero .wrap, .feature .wrap, .install .wrap { grid-template-columns: 1fr; gap: 2.25rem; }
+  .feature.flip .wrap { grid-template-columns: 1fr; }
+  .feature.flip .wrap > .copy { order: 0; }
+  .copy { position: static; }
+  .more-grid, .promises { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .wrap { width: min(1160px, 100% - 2rem); }
+  .top nav { display: none; }
+  .hero { padding: 2.5rem 0 3rem; }
+  .feature, .more { padding: 3.5rem 0; }
+  .today { grid-template-columns: 1fr; }
+  /* Los lomos se acuestan y se apilan, como en la app. */
+  .shelf { flex-direction: column; align-items: stretch; min-height: 0; padding: 0; gap: 0.35rem; border-bottom-width: 6px; }
+  .cover { height: auto; min-width: 0; margin-bottom: 0.2rem; flex: none; align-self: stretch; }
+  .window-tabs { visibility: hidden; }
+  .cover-figure { margin-top: 0.6rem; }
+  .spine { flex: none; height: auto; flex-direction: row; padding: 0.55rem 0.8rem; gap: 0.7rem; border-radius: var(--r-sm); }
+  .spine:hover { transform: translateX(4px); }
+  .spine-title { writing-mode: horizontal-tb; transform: none; max-width: none; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+  .week-shelves { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; padding: 0.9rem 0.6rem; }
+  .mini-spine { width: 0.5rem; }
+  .player-main { grid-template-columns: 1fr; }
+  .stage { border-right: 0; border-bottom: 1px solid var(--line); }
+  .yt-choice, .more-grid, .promises { grid-template-columns: 1fr; }
+  .pdf-page { padding: 1.4rem 1.2rem 1.6rem; }
+  .page-area { padding: 0.9rem; }
+  .links-table td:first-child { white-space: normal; width: 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio" aria-label="InglesGuide, inicio">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="5" width="6" height="19" rx="1" fill="#f0b400"/><rect x="10" y="2" width="6" height="22" rx="1" fill="#c33d28"/><rect x="18" y="7" width="6" height="17" rx="1" fill="#2b62a3"/></svg>
+      InglesGuide
+    </a>
+    <nav aria-label="Secciones de la página">
+      <a href="#hoy">Hoy</a>
+      <a href="#rutina">Rutina</a>
+      <a href="#leer">Leer</a>
+      <a href="#escuchar">Escuchar</a>
+      <a href="#youtube">YouTube</a>
+      <a href="#mas">Más</a>
+    </nav>
+    <a class="btn small primary" href="#instalar"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg> Instalar</a>
+  </div>
+</header>
+
+<main id="inicio">
+  <!-- ===== Portada: el estante de hoy, funcionando ===== -->
+  <section class="hero" id="hoy" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div>
+        <h1 id="hero-title">Tu inglés de cada día, en un estante.</h1>
+        <p class="hero-lead">InglesGuide es una app de escritorio para Linux. Escribes tu rutina de la semana y cada mañana te muestra qué toca hoy: el PDF en la página donde quedaste, el podcast, el capítulo o el mazo de Anki. Un clic y estás estudiando.</p>
+        <ul class="hero-points">
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"></path><path d="M8.5 16.429a5 5 0 0 1 7 0"></path><path d="M5 12.859a10 10 0 0 1 5.17-2.69"></path><path d="M19 12.859a10 10 0 0 0-2.007-1.523"></path><path d="M2 8.82a15 15 0 0 1 4.177-2.643"></path><path d="M22 8.82a15 15 0 0 0-11.288-3.764"></path><path d="m2 2 20 20"></path></svg> Todo local: funciona sin internet y sin cuentas.</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg> Nunca modifica tus archivos: solo guarda tu avance.</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg> Gratis y de código abierto.</li>
+        </ul>
+        <div class="hero-actions">
+          <a class="btn primary" href="#instalar"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg> Instalarla</a>
+          <a class="btn" href="https://github.com/CarlosOribe/InglesGuide">Ver el código en GitHub <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+        </div>
+      </div>
+
+      <div class="window" role="group" aria-label="Demostración de la pantalla Hoy">
+        <div class="window-bar">
+          <span class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="5" width="6" height="19" rx="1" fill="#f0b400"/><rect x="10" y="2" width="6" height="22" rx="1" fill="#c33d28"/><rect x="18" y="7" width="6" height="17" rx="1" fill="#2b62a3"/></svg> InglesGuide</span>
+          <span class="window-tabs" aria-hidden="true"><span class="on">Hoy</span><span>Rutina</span><span>Biblioteca</span><span>Cuaderno</span></span>
+          <span class="timer-chip" id="timer" aria-live="polite"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="3" width="5" height="18" rx="1"></rect><rect x="5" y="3" width="5" height="18" rx="1"></rect></svg> <span id="timer-text">00:00</span></span>
+        </div>
+        <div class="today">
+          <div>
+            <div class="today-head">
+              <p class="h" id="today-date">Jueves</p>
+              <p id="today-status">0 de 5 hechas · 0 min estudiados</p>
+            </div>
+            <div class="shelf" id="shelf"></div>
+          </div>
+          <aside class="side" aria-label="Semana y tiempo">
+            <p class="side-h">Semana</p>
+            <ol class="week" id="week"></ol>
+            <ul class="side-time" id="side-time"></ul>
+          </aside>
+        </div>
+        <p class="demo-tag">Demostración con datos de ejemplo. Elige un lomo, pulsa el botón de la tapa y marca <b>Hecha</b>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Rutina ===== -->
+  <section class="feature tone-libre" id="rutina" aria-labelledby="rutina-title">
+    <div class="wrap">
+      <div class="copy">
+        <h2 id="rutina-title"><span class="mark" aria-hidden="true"></span>Escribe tu semana una vez.</h2>
+        <p>La rutina es un texto simple: un encabezado con los días y una tarea por línea. Al final de cada tarea, un <code>@enlace</code> dice qué recurso abrir. Al escribir <code>@</code>, la app te sugiere tus archivos, listas y mazos reales.</p>
+        <table class="links-table">
+          <tbody>
+            <tr class="tone-pdf"><td><span class="sw"></span><code>@pdf:12#last</code></td><td>El libro, en la última página leída</td></tr>
+            <tr class="tone-audio"><td><span class="sw"></span><code>@playlist:3</code></td><td>Una carpeta de audios o videos, en orden</td></tr>
+            <tr class="tone-video"><td><span class="sw"></span><code>@video:20</code></td><td>Un video, local o de YouTube</td></tr>
+            <tr class="tone-anki"><td><span class="sw"></span><code>@anki:"Mazo"</code></td><td>Anki, directo en ese mazo</td></tr>
+            <tr class="tone-libre"><td><span class="sw"></span><code>@libre</code></td><td>Una tarea sin recurso</td></tr>
+          </tbody>
+        </table>
+        <p class="try"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"></path><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"></path><path d="M9 20h6"></path></svg> Edita el texto: la semana se arma sola.</p>
+      </div>
+      <div class="window">
+        <div class="routine">
+          <div class="editor">
+            <label for="routine-text">Rutina principal</label>
+            <textarea id="routine-text" spellcheck="false" aria-describedby="parse-msg">## Lun–Vie
+- [ ] 08:00 Gramática Unidad 14 @pdf:12#last
+- [ ] 09:30 6 Minute English @playlist:3
+- [ ] 10:00 Repaso @anki:"Inglés::Phrasal verbs"
+## Lun, Mié, Vie
+- [ ] 18:00 Friends sin subtítulos @playlist:7
+## Sáb
+- [ ] 11:00 The Canterville Ghost @pdf:4#last
+## Lun–Dom
+- [ ] Leer 10 min @libre</textarea>
+            <p class="parse-msg" id="parse-msg" aria-live="polite"></p>
+          </div>
+          <div class="week-shelves" id="week-shelves" aria-label="Así queda tu semana"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Lector PDF ===== -->
+  <section class="feature flip tone-pdf" id="leer" aria-labelledby="leer-title">
+    <div class="wrap">
+      <div class="copy">
+        <h2 id="leer-title"><span class="mark" aria-hidden="true"></span>Haz los ejercicios sobre el libro.</h2>
+        <p>Abres tus PDF dentro de la app, en la página donde quedaste. Escribes las respuestas en los huecos y resaltas lo importante. Todo se guarda aparte: el archivo original queda intacto.</p>
+        <ul>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"></path><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"></path><path d="M9 20h6"></path></svg> <span><b>Texto</b>: haz clic en un hueco y escribe la respuesta.</span></li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg> <span><b>Resaltar</b> en amarillo, verde, rosa o azul.</span></li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"></path></svg> <span>Oculta tus respuestas para repetir el ejercicio.</span></li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"></path><path d="M2 6h4"></path><path d="M2 10h4"></path><path d="M2 14h4"></path><path d="M2 18h4"></path><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"></path></svg> <span>Notas al costado, con marcas <code>[p. 29]</code> para volver a la página.</span></li>
+        </ul>
+        <p class="try"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg> Elige <b>Texto</b> y escribe en los huecos.</p>
+      </div>
+      <div class="window" id="reader">
+        <div class="reader-tools" role="toolbar" aria-label="Herramientas del lector">
+          <button class="tool" data-mode="read" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"></path></svg> Leer</button>
+          <button class="tool" data-mode="text" aria-pressed="true"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"></path><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"></path><path d="M9 20h6"></path></svg> Texto</button>
+          <button class="tool" data-mode="hl" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg> Resaltar</button>
+          <span class="swatches" role="group" aria-label="Color del resaltado">
+            <button class="swatch-btn" data-color="yellow" style="background:var(--hl-yellow)" aria-label="Amarillo" aria-pressed="true"></button>
+            <button class="swatch-btn" data-color="green" style="background:var(--hl-green)" aria-label="Verde" aria-pressed="false"></button>
+            <button class="swatch-btn" data-color="pink" style="background:var(--hl-pink)" aria-label="Rosa" aria-pressed="false"></button>
+            <button class="swatch-btn" data-color="blue" style="background:var(--hl-blue)" aria-label="Azul" aria-pressed="false"></button>
+          </span>
+          <span class="tools-sep"></span>
+          <button class="tool" id="toggle-answers" aria-pressed="false">Ocultar respuestas</button>
+        </div>
+        <div class="page-area mode-text" id="page-area">
+          <article class="pdf-page" id="pdf-page" aria-label="Página de ejemplo de un libro de ejercicios">
+            <p class="h">Unit 14 · Past simple</p>
+            <p class="unit">Exercise 14.2 · página 29 de 120</p>
+            <p data-words>We use the past simple to talk about finished actions in the past. Regular verbs end in -ed, but many common verbs are irregular.</p>
+            <ol>
+              <li>Yesterday I <span class="gap"></span> (go) to the park with my sister.</li>
+              <li>She <span class="gap"></span> (not / watch) the film last night.</li>
+              <li>We <span class="gap"></span> (have) dinner at eight o'clock.</li>
+            </ol>
+          </article>
+        </div>
+        <p class="demo-tag">Página de ejemplo. En la app es tu propio PDF.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Reproductor ===== -->
+  <section class="feature tone-audio" id="escuchar" aria-labelledby="escuchar-title">
+    <div class="wrap">
+      <div class="copy">
+        <h2 id="escuchar-title"><span class="mark" aria-hidden="true"></span>Escucha hasta entender cada frase.</h2>
+        <p>Audios y videos con todo lo que hace falta para entrenar el oído. Si junto al archivo hay subtítulos, ves la frase que suena y la transcripción completa.</p>
+        <ul>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg> <span><b>Bucle A–B</b>: marca el inicio y el fin y repite ese tramo.</span></li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg> <span><b>Velocidad</b> de 0.5× a 1.5×, sin que la voz cambie.</span></li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="14" x="3" y="5" rx="2" ry="2"></rect><path d="M7 15h4m4 0h2M7 11h2m4 0h4"></path></svg> <span>Haz clic en una frase para saltar a ella. <b>Repetir</b> la pone en bucle y <b>A notas</b> la copia con su minuto.</span></li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 8h.01"></path><path d="M12 12h.01"></path><path d="M14 8h.01"></path><path d="M16 12h.01"></path><path d="M18 8h.01"></path><path d="M6 8h.01"></path><path d="M7 16h10"></path><path d="M8 12h.01"></path><rect width="20" height="16" x="2" y="4" rx="2"></rect></svg> <span>Todo con el teclado, para no soltar las notas.</span></li>
+        </ul>
+        <p class="try"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg> Dale Play y prueba <b>Repetir</b> o <b>A notas</b> en una frase.</p>
+      </div>
+      <div class="window player" id="player" tabindex="0" aria-label="Demostración del reproductor. Con el foco aquí funcionan los atajos.">
+        <div class="player-main">
+          <div class="stage">
+            <div class="stage-head">
+              <div>
+                <p class="h">6 Minute English · Ep. 12</p>
+                <p>Audio · Lista «6 Minute English»</p>
+              </div>
+              <span class="clock"><span id="clock">0:00</span> <small>/ <span id="dur">0:31</span></small></span>
+            </div>
+            <div class="sub-box" id="sub-box" aria-live="polite">…</div>
+            <div class="controls">
+              <button class="play" id="play" aria-label="Reproducir"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg></button>
+              <button class="btn small" id="back5">−5 s</button>
+              <div class="scrub">
+                <span class="loop-band" id="loop-band" aria-hidden="true"></span>
+                <input type="range" id="seek" min="0" max="31" step="0.1" value="0" aria-label="Posición">
+              </div>
+            </div>
+            <div class="row2">
+              <label>Velocidad
+                <select id="speed">
+                  <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="0.9">0.9×</option>
+                  <option value="1" selected>1×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+                </select>
+              </label>
+              <span class="loop-chip" id="loop-chip">A y B marcan un bucle</span>
+              <button class="btn small" id="mark-a">A</button>
+              <button class="btn small" id="mark-b">B</button>
+              <label class="check"><input type="checkbox" id="subs-on" checked> Subtítulos</label>
+            </div>
+            <div class="keys" aria-label="Atajos">
+              <span><kbd>Espacio</kbd> reproducir</span><span><kbd>←</kbd> <kbd>→</kbd> ±5 s</span><span><kbd>A</kbd> <kbd>B</kbd> bucle, <kbd>Esc</kbd> quitar</span><span><kbd>R</kbd> repetir frase</span><span><kbd>,</kbd> <kbd>.</kbd> velocidad</span><span><kbd>S</kbd> subtítulos</span>
+            </div>
+          </div>
+          <div class="side-col">
+            <div class="side-tabs" role="tablist">
+              <button role="tab" id="tab-tr" aria-selected="true" aria-controls="pane-tr">Transcripción</button>
+              <button role="tab" id="tab-notes" aria-selected="false" aria-controls="pane-notes">Notas</button>
+            </div>
+            <ol class="cues" id="pane-tr" role="tabpanel" aria-labelledby="tab-tr"></ol>
+            <div class="notes-pane" id="pane-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+              <textarea id="notes" aria-label="Notas de este episodio" placeholder="Tus notas de este episodio. «A notas» agrega la frase con su minuto."></textarea>
+            </div>
+          </div>
+        </div>
+        <p class="demo-tag">Demostración sin sonido: el tiempo avanza y la transcripción lo sigue, como en la app.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== YouTube ===== -->
+  <section class="feature flip tone-video" id="youtube" aria-labelledby="youtube-title">
+    <div class="wrap">
+      <div class="copy">
+        <h2 id="youtube-title"><span class="mark" aria-hidden="true"></span>Trae videos de YouTube, sin anuncios de por medio.</h2>
+        <p>Pegas el enlace de un video o una lista y eliges qué hacer.</p>
+        <ul>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg> <span><b>Descargar</b>: queda en tu equipo con sus subtítulos en inglés y funciona sin internet.</span></li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"></path></svg> <span><b>Guardar enlace</b>: no ocupa espacio y se ve con el reproductor de YouTube. La transcripción, el bucle y las notas funcionan igual.</span></li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 6 4 14"></path><path d="M12 6v14"></path><path d="M8 8v12"></path><path d="M4 4v16"></path></svg> <span>Un enlace guardado se puede descargar después, sin perder el avance ni las notas.</span></li>
+        </ul>
+        <p class="try"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg> Pulsa <b>Buscar</b> y elige una opción.</p>
+      </div>
+      <div class="window">
+        <div class="yt">
+          <form class="yt-row" id="yt-form">
+            <label class="sr-only" for="yt-url">Enlace de YouTube</label>
+            <input id="yt-url" value="https://www.youtube.com/watch?v=ejemplo123" autocomplete="off">
+            <button class="btn primary" type="submit">Buscar</button>
+          </form>
+          <div class="yt-found" id="yt-found" aria-live="polite">
+            <div>
+              <p class="yt-title">Clase de inglés: el pasado simple</p>
+              <p class="muted" style="font-size:0.8125rem">Video · 18 min · unos 95 MB en 720p · subtítulos en inglés</p>
+            </div>
+            <div class="yt-choice">
+              <button class="choice" data-choice="download"><b><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg> Descargar</b><span>Sin internet después. Ocupa espacio.</span></button>
+              <button class="choice" data-choice="link"><b><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"></path></svg> Guardar enlace</b><span>No ocupa espacio. Necesita internet.</span></button>
+            </div>
+            <div class="dl" id="dl" aria-live="polite"><span id="dl-text">Descargando 0 %</span><div class="bar"><i id="dl-bar" style="width:0%"></i></div></div>
+          </div>
+          <div>
+            <p style="margin:0 0 0.5rem;font-size:0.75rem;font-weight:800;color:var(--ink-2)">Biblioteca · Videos de YouTube</p>
+            <ul class="lib" id="lib"></ul>
+            <p class="lib-empty" id="lib-empty">Todavía no agregaste videos.</p>
+          </div>
+        </div>
+        <p class="demo-tag">Demostración: no se conecta a YouTube.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Más ===== -->
+  <section class="more" id="mas" aria-labelledby="mas-title">
+    <div class="wrap">
+      <h2 id="mas-title">Y lo que une todo lo demás.</h2>
+      <div class="more-grid">
+        <div class="more-item">
+          <h3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg> Biblioteca por carpetas</h3>
+          <p>Conectas las carpetas donde ya tienes tu material. Cada carpeta se vuelve una lista en orden: los audios de un curso, los capítulos de una serie, tus libros. La app recuerda dónde quedaste en cada uno.</p>
+        </div>
+        <div class="more-item tone-anki">
+          <h3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg> Anki en un clic</h3>
+          <p>Una tarea <code>@anki:"Mazo"</code> abre Anki directo en ese mazo y arranca el cronómetro. Con el complemento AnkiConnect, al escribir <code>@</code> ves tus mazos. La app nunca modifica tu colección.</p>
+        </div>
+        <div class="more-item">
+          <h3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h4"></path><path d="M2 10h4"></path><path d="M2 14h4"></path><path d="M2 18h4"></path><rect width="16" height="20" x="4" y="2" rx="2"></rect><path d="M9.5 8h5"></path><path d="M9.5 12H16"></path><path d="M9.5 16H14"></path></svg> Cuaderno</h3>
+          <p>Todas tus notas en un solo lugar, con búsqueda. Las marcas <code>[03:14]</code> y <code>[p. 29]</code> te llevan al minuto del audio o a la página del libro donde las escribiste.</p>
+        </div>
+        <div class="more-item">
+          <h3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="m9 15 2 2 4-4"></path></svg> Cronómetro y semana</h3>
+          <p>Cada tarea mide el tiempo que le dedicas. En Hoy ves cuánto llevas por actividad y cómo vas en la semana.</p>
+        </div>
+        <div class="more-item">
+          <h3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 8h.01"></path><path d="M12 12h.01"></path><path d="M14 8h.01"></path><path d="M16 12h.01"></path><path d="M18 8h.01"></path><path d="M6 8h.01"></path><path d="M7 16h10"></path><path d="M8 12h.01"></path><rect width="20" height="16" x="2" y="4" rx="2"></rect></svg> Hecha para usar a diario</h3>
+          <p>Atajos de teclado en el lector y el reproductor, modo oscuro para estudiar de noche y una ventana que se acomoda si la achicas.</p>
+        </div>
+        <div class="more-item">
+          <h3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"></path></svg> En español</h3>
+          <p>Toda la interfaz está en español. El inglés queda para lo que estudias.</p>
+        </div>
+      </div>
+      <div class="promises">
+        <div class="promise"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg><div><b>No toca tus archivos</b><span>Guarda rutas, avance y notas. Tus PDF, audios y videos quedan como estaban.</span></div></div>
+        <div class="promise"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"></path><path d="M8.5 16.429a5 5 0 0 1 7 0"></path><path d="M5 12.859a10 10 0 0 1 5.17-2.69"></path><path d="M19 12.859a10 10 0 0 0-2.007-1.523"></path><path d="M2 8.82a15 15 0 0 1 4.177-2.643"></path><path d="M22 8.82a15 15 0 0 0-11.288-3.764"></path><path d="m2 2 20 20"></path></svg><div><b>Funciona sin internet</b><span>Todo vive en tu equipo. Solo YouTube necesita conexión.</span></div></div>
+        <div class="promise"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><div><b>Gratis</b><span>Sin cuentas, sin suscripciones y con el código abierto en GitHub.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Instalar ===== -->
+  <section class="install" id="instalar" aria-labelledby="instalar-title">
+    <div class="wrap">
+      <div>
+        <h2 id="instalar-title">Instálala en tu Linux.</h2>
+        <p>Hace falta Node, pnpm, Rust y las librerías de la ventana. La guía <code>INSTALACION.md</code> trae los pasos para Arch, Ubuntu, Debian y Fedora. Si prefieres, dásela a tu asistente de IA y pídele que la instale por ti.</p>
+        <div class="hero-actions">
+          <a class="btn" href="https://github.com/CarlosOribe/InglesGuide/blob/main/INSTALACION.md"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19h8"></path><path d="m4 17 6-6-6-6"></path></svg> Guía de instalación</a>
+          <a class="btn ghost" href="https://github.com/CarlosOribe/InglesGuide">Repositorio en GitHub <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+        </div>
+      </div>
+      <div class="term">
+        <div class="term-head"><span>Terminal</span><button id="copy-cmds">Copiar</button></div>
+<pre id="cmds"><span class="c"># con las dependencias de INSTALACION.md ya instaladas</span>
+<span class="p">$ </span>git clone https://github.com/CarlosOribe/InglesGuide.git
+<span class="p">$ </span>cd InglesGuide/inglesguide
+<span class="p">$ </span>pnpm install
+<span class="p">$ </span>pnpm tauri dev</pre>
+      </div>
+    </div>
+    <div class="wrap foot">
+      <span>InglesGuide · app de escritorio para Linux hecha con Tauri y React.</span>
+      <a href="https://github.com/CarlosOribe/InglesGuide">github.com/CarlosOribe/InglesGuide</a>
+    </div>
+  </section>
+</main>
+
+<script>
+const ICON = {"BookOpen": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"></path><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"></path></svg>", "Headphones": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\"></path></svg>", "Clapperboard": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12.296 3.464 3.02 3.956\"></path><path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\"></path><path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"></path><path d=\"m6.18 5.276 3.1 3.899\"></path></svg>", "Layers": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"></path><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"></path><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"></path></svg>", "Feather": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14.086 18.412A2 2 0 0 1 12.67 19H5v-7.672a2 2 0 0 1 .586-1.414L11.75 3.75a6 6 0 1 1 8.49 8.49z\"></path><path d=\"M16 8 2 22\"></path><path d=\"M17.488 15H9\"></path></svg>", "Play": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"></path></svg>", "Pause": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"></rect><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"></rect></svg>", "Repeat": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m17 2 4 4-4 4\"></path><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"></path><path d=\"m7 22-4-4 4-4\"></path><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"></path></svg>", "RotateCcw": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"></path><path d=\"M3 3v5h5\"></path></svg>", "Link2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 17H7A5 5 0 0 1 7 7h2\"></path><path d=\"M15 7h2a5 5 0 1 1 0 10h-2\"></path><line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\"></line></svg>", "Download": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 15V3\"></path><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><path d=\"m7 10 5 5 5-5\"></path></svg>", "Cloud": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"></path></svg>", "NotebookPen": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\"></path><path d=\"M2 6h4\"></path><path d=\"M2 10h4\"></path><path d=\"M2 14h4\"></path><path d=\"M2 18h4\"></path><path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"></path></svg>", "Library": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m16 6 4 14\"></path><path d=\"M12 6v14\"></path><path d=\"M8 8v12\"></path><path d=\"M4 4v16\"></path></svg>", "CalendarCheck": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 2v3\"></path><path d=\"M16 2v3\"></path><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"></rect><path d=\"M3 9h18\"></path><path d=\"m9 15 2 2 4-4\"></path></svg>", "NotebookText": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 6h4\"></path><path d=\"M2 10h4\"></path><path d=\"M2 14h4\"></path><path d=\"M2 18h4\"></path><rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\"></rect><path d=\"M9.5 8h5\"></path><path d=\"M9.5 12H16\"></path><path d=\"M9.5 16H14\"></path></svg>", "Check": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"></path></svg>", "FolderOpen": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"></path></svg>", "ShieldCheck": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"m9 12 2 2 4-4\"></path></svg>", "WifiOff": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h.01\"></path><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"></path><path d=\"M5 12.859a10 10 0 0 1 5.17-2.69\"></path><path d=\"M19 12.859a10 10 0 0 0-2.007-1.523\"></path><path d=\"M2 8.82a15 15 0 0 1 4.177-2.643\"></path><path d=\"M22 8.82a15 15 0 0 0-11.288-3.764\"></path><path d=\"m2 2 20 20\"></path></svg>", "Terminal": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 19h8\"></path><path d=\"m4 17 6-6-6-6\"></path></svg>", "ArrowRight": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"m12 5 7 7-7 7\"></path></svg>", "Highlighter": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 11-6 6v3h9l3-3\"></path><path d=\"m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4\"></path></svg>", "Type": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4v16\"></path><path d=\"M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2\"></path><path d=\"M9 20h6\"></path></svg>", "Gauge": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 14 4-4\"></path><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"></path></svg>", "Keyboard": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 8h.01\"></path><path d=\"M12 12h.01\"></path><path d=\"M14 8h.01\"></path><path d=\"M16 12h.01\"></path><path d=\"M18 8h.01\"></path><path d=\"M6 8h.01\"></path><path d=\"M7 16h10\"></path><path d=\"M8 12h.01\"></path><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"></rect></svg>", "Captions": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"14\" x=\"3\" y=\"5\" rx=\"2\" ry=\"2\"></rect><path d=\"M7 15h4m4 0h2M7 11h2m4 0h4\"></path></svg>"};
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const TONE_ICON = { pdf: "BookOpen", audio: "Headphones", video: "Clapperboard", anki: "Layers", libre: "Feather" };
+const TONE_LABEL = { pdf: "PDF", audio: "Audio", video: "Video", anki: "Anki", libre: "Libre" };
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const mm = (s) => `[${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}]`;
+
+/* ================= Hoy ================= */
+const tasks = [
+  { tone: "pdf", title: "Gramática · Unidad 14", time: "08:00", meta: "PDF · 08:00 · English Grammar in Use", fig: "p. 29", sub: "/ 120", pct: 24, action: "Continuar" },
+  { tone: "audio", title: "6 Minute English", time: "09:30", meta: "Audio · 09:30 · Episodio 12 de 40", fig: "Ep. 12", sub: "/ 40", pct: 30, action: "Escuchar" },
+  { tone: "anki", title: "Repaso de phrasal verbs", time: "10:00", meta: "Anki · 10:00 · Inglés::Phrasal verbs", fig: "Anki", sub: "mazo", pct: 0, action: "Abrir en Anki" },
+  { tone: "video", title: "Friends sin subtítulos", time: "18:00", meta: "Video · 18:00 · Temporada 1", fig: "T1 E03", sub: "/ 24", pct: 12, action: "Ver capítulo" },
+  { tone: "libre", title: "Leer 10 min", time: "Libre", meta: "Libre · sin recurso", fig: "10 min", sub: "", pct: 0, action: "Empezar" },
+];
+const week = [0.8, 1, 0.6, 0, 0, 0, 0]; // días anteriores, de ejemplo
+const TODAY = 3; // la demo es un jueves
+let sel = 0, running = null, startedAt = 0;
+const spent = { pdf: 0, audio: 0, video: 0, anki: 0, libre: 0 };
+
+function renderToday() {
+  const shelf = $("#shelf");
+  shelf.innerHTML = "";
+  const t = tasks[sel];
+  tasks.forEach((k, i) => {
+    if (i === sel) {
+      const c = document.createElement("article");
+      c.className = `cover tone-${k.tone}`;
+      c.setAttribute("aria-label", `Tarea ${i + 1}: ${k.title}`);
+      c.innerHTML = `<div class="cover-band"></div><div class="cover-body">
+        <div class="cover-title">${esc(k.title)}</div>
+        <div class="cover-meta">${ICON[TONE_ICON[k.tone]]} ${esc(k.meta)}</div>
+        <div class="cover-figure">${esc(k.fig)} <small>${esc(k.sub)}</small></div>
+        <div class="bar"><i style="width:${k.pct}%"></i></div>
+        <div class="cover-actions">
+          <button class="btn primary" data-start>${running === i ? "Pausar" : esc(k.action)}</button>
+          <label class="check"><input type="checkbox" data-done ${k.done ? "checked" : ""}> Hecha</label>
+        </div></div>`;
+      shelf.append(c);
+      return;
+    }
+    const s = document.createElement("button");
+    s.className = `spine tone-${k.tone}${k.done ? " done" : ""}`;
+    s.style.setProperty("--h", `${[13.5, 14.8, 14.2, 13.2, 15][i]}rem`);
+    s.setAttribute("aria-label", `Tarea ${i + 1}: ${k.title}${k.done ? ", hecha" : ""}. Sacar del estante`);
+    s.innerHTML = `<span class="spine-num">${i + 1}</span><span class="spine-title">${esc(k.title)}</span><span class="spine-time">${esc(k.time)}</span><span class="spine-dot">${k.done ? ICON.Check : ""}</span>`;
+    s.addEventListener("click", () => { sel = i; renderToday(); $("#shelf .cover [data-start]").focus({ preventScroll: true }); });
+    shelf.append(s);
+  });
+  $("[data-start]", shelf).addEventListener("click", () => toggleTimer(sel));
+  $("[data-done]", shelf).addEventListener("change", (e) => {
+    tasks[sel].done = e.target.checked;
+    if (tasks[sel].done) {
+      if (running === sel) toggleTimer(sel);
+      tasks[sel].pct = Math.max(tasks[sel].pct, tasks[sel].tone === "pdf" ? 26 : tasks[sel].pct);
+      const next = tasks.findIndex((k) => !k.done);
+      if (next >= 0) sel = next;
+    }
+    renderToday();
+  });
+  const done = tasks.filter((k) => k.done).length;
+  const mins = Math.floor(Object.values(spent).reduce((a, b) => a + b, 0) / 60);
+  $("#today-status").textContent = `${done} de ${tasks.length} hechas · ${mins} min estudiados`;
+  week[TODAY] = done / tasks.length;
+  $("#week").innerHTML = DAYS.map((d, i) => `<li class="${i === TODAY ? "is-today" : ""}"><span class="week-bar"><i style="height:${Math.round((i === TODAY ? week[i] : i < TODAY ? week[i] : 0) * 100)}%"></i></span>${d}</li>`).join("");
+  renderTime();
+}
+function renderTime() {
+  const rows = Object.entries(spent).filter(([, s]) => s > 0);
+  const total = rows.reduce((a, [, s]) => a + s, 0);
+  $("#side-time").innerHTML = rows.length
+    ? rows.map(([k, s]) => `<li class="tone-${k}"><span class="sw"></span><span>${TONE_LABEL[k]}</span><b>${mmss(s)}</b></li>`).join("") + `<li><span></span><span><b>Total</b></span><b>${mmss(total)}</b></li>`
+    : `<li style="border:0;display:block;color:var(--muted)">El tiempo aparece al empezar una tarea.</li>`;
+}
+function toggleTimer(i) {
+  const chip = $("#timer");
+  if (running === i) {
+    running = null;
+    chip.className = "timer-chip";
+    chip.firstElementChild.outerHTML = ICON.Pause;
+  } else {
+    running = i;
+    startedAt = performance.now();
+    chip.className = `timer-chip running tone-${tasks[i].tone}`;
+    chip.firstElementChild.outerHTML = ICON.Play;
+  }
+  renderToday();
+}
+let timerSecs = 0;
+setInterval(() => {
+  if (running === null) return;
+  // La demo corre 20 veces más rápido para que el tiempo se note.
+  timerSecs += 20;
+  spent[tasks[running].tone] += 20;
+  $("#timer-text").textContent = `${String(Math.floor(timerSecs / 60)).padStart(2, "0")}:${String(timerSecs % 60).padStart(2, "0")}`;
+  renderTime();
+  const mins = Math.floor(Object.values(spent).reduce((a, b) => a + b, 0) / 60);
+  $("#today-status").textContent = `${tasks.filter((k) => k.done).length} de ${tasks.length} hechas · ${mins} min estudiados`;
+}, 1000);
+$("#today-date").textContent = "Jueves 10 de diciembre";
+renderToday();
+
+/* ================= Rutina ================= */
+const DAY_NAMES = { lun: 0, lunes: 0, mar: 1, martes: 1, "mié": 2, mie: 2, "miércoles": 2, miercoles: 2, jue: 3, jueves: 3, vie: 4, viernes: 4, "sáb": 5, sab: 5, "sábado": 5, sabado: 5, dom: 6, domingo: 6 };
+function parseDays(h) {
+  const parts = h.split(",").map((p) => p.trim().toLowerCase()).filter(Boolean);
+  const out = new Set();
+  for (const p of parts) {
+    const range = p.split(/\s*[–—-]\s*/);
+    if (range.length === 2) {
+      const a = DAY_NAMES[range[0]], b = DAY_NAMES[range[1]];
+      if (a === undefined || b === undefined) return null;
+      for (let d = a; ; d = (d + 1) % 7) { out.add(d); if (d === b) break; }
+    } else {
+      const d = DAY_NAMES[p];
+      if (d === undefined) return null;
+      out.add(d);
+    }
+  }
+  return out.size ? out : null;
+}
+function toneOf(kind) {
+  return { pdf: "pdf", audio: "audio", playlist: "audio", video: "video", anki: "anki" }[kind] || "libre";
+}
+function renderRoutine() {
+  const text = $("#routine-text").value;
+  const days = Array.from({ length: 7 }, () => []);
+  let current = null, error = null, count = 0;
+  text.split("\n").forEach((line, n) => {
+    const t = line.trim();
+    if (!t) return;
+    const h = t.match(/^##\s+(.+)$/);
+    if (h) {
+      current = parseDays(h[1]);
+      if (!current && !error) error = `Línea ${n + 1}: no entiendo los días de «${h[1]}». Usa, por ejemplo, Lun, Lun–Vie o Lun, Mié, Vie.`;
+      return;
+    }
+    const task = t.match(/^- \[[ xX]\]\s+(?:(\d{1,2}:\d{2})\s+)?(.*?)\s*(?:@(\w+)(?::\S+|:"[^"]*")*)?\s*$/);
+    if (task && current) {
+      count++;
+      current.forEach((d) => days[d].push({ time: task[1] || "", title: task[2] || "(sin título)", tone: toneOf(task[3]) }));
+    }
+  });
+  const msg = $("#parse-msg");
+  msg.className = `parse-msg${error ? " err" : ""}`;
+  msg.textContent = error || `${count} ${count === 1 ? "tarea" : "tareas"} repartidas en la semana.`;
+  $("#week-shelves").innerHTML = days.map((list, d) => {
+    const sorted = [...list].sort((a, b) => (a.time || "99") .localeCompare(b.time || "99"));
+    const spines = sorted.map((k, i) => `<span class="mini-spine tone-${k.tone}" style="height:${62 + ((i * 17 + d * 7) % 34)}%;animation-delay:${i * 40}ms" title="${esc((k.time ? k.time + " · " : "") + k.title)}"></span>`).join("");
+    const label = `${DAYS[d]}: ${list.length ? list.map((k) => k.title).join(", ") : "descanso"}`;
+    return `<div class="day" role="group" aria-label="${esc(label)}"><span class="day-name">${DAYS[d]}</span><div class="mini-shelf${list.length ? "" : " empty"}">${spines}</div><span class="day-count">${list.length ? `${list.length} ${list.length === 1 ? "tarea" : "tareas"}` : "descanso"}</span></div>`;
+  }).join("");
+}
+let routineTimer;
+$("#routine-text").addEventListener("input", () => { clearTimeout(routineTimer); routineTimer = setTimeout(renderRoutine, 120); });
+renderRoutine();
+
+/* ================= Lector ================= */
+(() => {
+  const area = $("#page-area");
+  const para = $("[data-words]");
+  para.innerHTML = para.textContent.split(/(\s+)/).map((w) => (/\S/.test(w) ? `<span class="w">${esc(w)}</span>` : w)).join("");
+  let mode = "text", color = "yellow";
+  document.querySelectorAll(".tool[data-mode]").forEach((b) => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll(".tool[data-mode]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    area.classList.toggle("mode-text", mode === "text");
+    area.classList.toggle("mode-hl", mode === "hl");
+  }));
+  document.querySelectorAll(".swatch-btn").forEach((b) => b.addEventListener("click", () => {
+    color = b.dataset.color;
+    document.querySelectorAll(".swatch-btn").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    $('.tool[data-mode="hl"]').click();
+  }));
+  area.addEventListener("click", (e) => {
+    const w = e.target.closest(".w");
+    if (w && mode === "hl") { w.dataset.hl = w.dataset.hl === color ? "" : color; return; }
+    const gap = e.target.closest(".gap");
+    if (gap && mode === "text" && !gap.querySelector("input")) {
+      const input = document.createElement("input");
+      input.setAttribute("aria-label", "Respuesta");
+      gap.append(input);
+      input.focus();
+    }
+  });
+  // Los huecos también se alcanzan con el teclado.
+  document.querySelectorAll(".gap").forEach((g, i) => { g.tabIndex = 0; g.setAttribute("role", "button"); g.setAttribute("aria-label", `Hueco ${i + 1}: escribir respuesta`);
+    g.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === g) { e.preventDefault(); if (mode !== "text") $('.tool[data-mode="text"]').click(); g.click(); } }); });
+  $("#toggle-answers").addEventListener("click", (e) => {
+    const on = area.classList.toggle("hide-answers");
+    e.currentTarget.setAttribute("aria-pressed", on);
+    e.currentTarget.textContent = on ? "Mostrar respuestas" : "Ocultar respuestas";
+  });
+})();
+
+/* ================= Reproductor ================= */
+(() => {
+  const CUES = [
+    [0, 3.6, "Hello and welcome to 6 Minute English."],
+    [3.6, 7.4, "Today we're talking about learning a language at home."],
+    [7.4, 11.2, "Did you know you can practise listening every single day?"],
+    [11.2, 14.8, "Even ten minutes in the morning makes a difference."],
+    [14.8, 18.9, "The trick is to listen to the same sentence again and again."],
+    [18.9, 22.6, "That's right. And write down the words you don't know."],
+    [22.6, 26.8, "Then try saying them out loud, a little faster each time."],
+    [26.8, 31, "That's all for today. See you next time!"],
+  ];
+  const DUR = 31;
+  let t = 0, playing = false, rate = 1, A = null, B = null, last = 0;
+  const seek = $("#seek"), playBtn = $("#play"), sub = $("#sub-box"), band = $("#loop-band"), chip = $("#loop-chip"), list = $("#pane-tr");
+  $("#dur").textContent = mmss(DUR);
+  list.innerHTML = CUES.map(([s, , txt], i) => `<li class="cue" data-i="${i}"><time>${mmss(s)}</time><button class="cue-text" data-jump="${i}">${esc(txt)}</button><span class="cue-acts"><button data-rep="${i}" aria-label="Repetir: ${esc(txt)}">Repetir</button><button data-note="${i}" aria-label="A notas: ${esc(txt)}">A notas</button></span></li>`).join("");
+  const cueAt = (x) => CUES.findIndex(([s, e]) => x >= s && x < e);
+  let shown = -2;
+  function draw() {
+    seek.value = t;
+    $("#clock").textContent = mmss(t);
+    const i = cueAt(t);
+    if (i !== shown) {
+      shown = i;
+      list.querySelectorAll(".cue").forEach((li) => li.classList.toggle("active", +li.dataset.i === i));
+      const act = list.querySelector(".cue.active");
+      if (act && !$("#pane-tr").hidden) { const top = act.offsetTop - list.clientHeight / 2 + act.clientHeight / 2; list.scrollTo({ top, behavior: "smooth" }); }
+    }
+    if ($("#subs-on").checked) { sub.className = "sub-box"; sub.textContent = i >= 0 ? CUES[i][2] : "…"; }
+    else { sub.className = "sub-box hidden-subs"; sub.textContent = "Subtítulos ocultos: intenta entender sin leer (S para mostrarlos)"; }
+    if (A !== null && B !== null) {
+      band.classList.add("on");
+      band.style.left = `${(A / DUR) * 100}%`;
+      band.style.width = `${((B - A) / DUR) * 100}%`;
+      chip.className = "loop-chip on";
+      chip.textContent = `Bucle ${mmss(A)} – ${mmss(B)} (Esc lo quita)`;
+    } else {
+      band.classList.remove("on");
+      chip.className = "loop-chip";
+      chip.textContent = A !== null ? `A en ${mmss(A)}: marca B` : "A y B marcan un bucle";
+    }
+  }
+  function setPlaying(p) {
+    playing = p;
+    playBtn.innerHTML = p ? ICON.Pause : ICON.Play;
+    playBtn.setAttribute("aria-label", p ? "Pausar" : "Reproducir");
+    last = performance.now();
+    if (p) requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    if (!playing) return;
+    t += ((now - last) / 1000) * rate;
+    last = now;
+    if (A !== null && B !== null && t >= B) t = A;
+    if (t >= DUR) { t = DUR; draw(); setPlaying(false); return; }
+    draw();
+    requestAnimationFrame(tick);
+  }
+  const go = (x) => { t = Math.min(Math.max(x, 0), DUR); draw(); };
+  function mark(which) {
+    if (which === "a") { A = t; B = null; }
+    else if (A !== null) {
+      B = t;
+      if (B < A) [A, B] = [B, A];
+      if (B - A < 0.5) B = null;
+    }
+    draw();
+  }
+  const clear = () => { A = B = null; draw(); };
+  const repeat = (i) => { A = CUES[i][0]; B = CUES[i][1]; go(A); if (!playing) setPlaying(true); };
+  function toNotes(i) {
+    const notes = $("#notes");
+    notes.value = (notes.value && !notes.value.endsWith("\n") ? notes.value + "\n" : notes.value) + `${mm(CUES[i][0])} ${CUES[i][2]}\n`;
+    showTab("notes");
+  }
+  function showTab(which) {
+    const tr = which === "tr";
+    $("#tab-tr").setAttribute("aria-selected", tr);
+    $("#tab-notes").setAttribute("aria-selected", !tr);
+    $("#pane-tr").hidden = !tr;
+    $("#pane-notes").hidden = tr;
+  }
+  const SPEEDS = [0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5];
+  const setRate = (r) => { rate = r; $("#speed").value = String(r); };
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  $("#back5").addEventListener("click", () => go(t - 5));
+  seek.addEventListener("input", () => go(+seek.value));
+  $("#speed").addEventListener("change", (e) => setRate(+e.target.value));
+  $("#mark-a").addEventListener("click", () => mark("a"));
+  $("#mark-b").addEventListener("click", () => mark("b"));
+  $("#subs-on").addEventListener("change", draw);
+  $("#tab-tr").addEventListener("click", () => showTab("tr"));
+  $("#tab-notes").addEventListener("click", () => showTab("notes"));
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.jump) go(CUES[+b.dataset.jump][0]);
+    if (b.dataset.rep) repeat(+b.dataset.rep);
+    if (b.dataset.note) toNotes(+b.dataset.note);
+  });
+  // Atajos: solo con el foco dentro del reproductor y nunca mientras se escribe.
+  $("#player").addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const el = e.target;
+    if (el.tagName === "TEXTAREA" || el.tagName === "SELECT") return;
+    if (e.key === " " && (el.tagName === "BUTTON" || (el.tagName === "INPUT" && el.type === "checkbox"))) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const acts = {
+      " ": () => setPlaying(!playing), ArrowLeft: () => go(t - 5), ArrowRight: () => go(t + 5),
+      a: () => mark("a"), b: () => mark("b"), Escape: clear,
+      r: () => { const i = cueAt(t); if (i >= 0) repeat(i); },
+      ",": () => setRate(SPEEDS[Math.max(0, SPEEDS.indexOf(rate) - 1)]), ".": () => setRate(SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(rate) + 1)]),
+      s: () => { $("#subs-on").checked = !$("#subs-on").checked; draw(); },
+    };
+    if (el.type === "range" && (k === "ArrowLeft" || k === "ArrowRight")) return;
+    if (acts[k]) { e.preventDefault(); acts[k](); }
+  });
+  draw();
+})();
+
+/* ================= YouTube ================= */
+(() => {
+  const found = $("#yt-found"), lib = $("#lib"), dl = $("#dl");
+  let busy = false;
+  $("#yt-form").addEventListener("submit", (e) => { e.preventDefault(); found.classList.add("on"); found.querySelector(".choice").focus(); });
+  function add(kind) {
+    $("#lib-empty").hidden = true;
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="thumb">${ICON.Play}</span><span>Clase de inglés: el pasado simple<small>${kind === "link" ? "Enlace · se ve con internet" : "Descargado en ~/Vídeos/InglesGuide/Videos sueltos"}</small></span><span class="state">${kind === "link" ? ICON.Cloud + " Enlace" : ICON.Check + " En tu equipo"}</span>`;
+    lib.prepend(li);
+  }
+  found.addEventListener("click", (e) => {
+    const b = e.target.closest(".choice");
+    if (!b || busy) return;
+    if (b.dataset.choice === "link") { add("link"); return; }
+    busy = true;
+    dl.classList.add("on");
+    let p = 0;
+    const id = setInterval(() => {
+      p = Math.min(100, p + 7 + Math.random() * 9);
+      $("#dl-bar").style.width = `${p}%`;
+      $("#dl-text").textContent = p < 100 ? `Descargando ${Math.round(p)} %` : "Descarga lista";
+      if (p >= 100) { clearInterval(id); busy = false; add("download"); setTimeout(() => dl.classList.remove("on"), 900); }
+    }, 160);
+  });
+})();
+
+/* ================= Instalar ================= */
+$("#copy-cmds").addEventListener("click", async (e) => {
+  const text = [...$("#cmds").childNodes].map((n) => (n.classList && n.classList.contains("p") ? "" : n.textContent)).join("").split("\n").filter((l) => l && !l.startsWith("#")).join("\n");
+  try { await navigator.clipboard.writeText(text); e.target.textContent = "Copiado"; }
+  catch { e.target.textContent = "Selecciona y copia"; }
+  setTimeout(() => (e.target.textContent = "Copiar"), 1800);
+});
+</script>
+</body>
+</html>
