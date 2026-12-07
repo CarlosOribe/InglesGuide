@@ -1,6 +1,9 @@
 import "../today/today.css";
 import "./settings.css";
+import { useEffect, useState } from "react";
 import { getDb } from "../db";
+import { getSetting, setSetting } from "../library/libraryRepo";
+import { CAPTURE_PAUSE_KEY } from "../player/subtitles";
 import { RotateCcw } from "lucide-react";
 import { TONES, type Tone } from "../ui/activity";
 import { DEFAULT_COLORS, MOTIONS, SPINE_STYLES, resetColors, setMotion, setSpineStyle, setToneColor, useAppearance } from "./appearance";
@@ -14,6 +17,10 @@ const SAMPLE: { tone: Tone; title: string; meta: string }[] = [
 export function SettingsView() {
   const { spine, motion, colors } = useAppearance();
   const fail = (e: unknown) => console.error("No se pudo guardar la configuración", e);
+  const [capturePause, setCapturePause] = useState(false);
+  useEffect(() => {
+    getSetting(getDb(), CAPTURE_PAUSE_KEY, false).then(setCapturePause).catch(fail);
+  }, []);
 
   return (
     <div className="settings page">
@@ -91,6 +98,22 @@ export function SettingsView() {
           ))}
         </div>
         <p className="muted settings-note">«Reducidas» quita el lomo que sube al pasar el mouse, la tapa que sale del estante y las transiciones.</p>
+      </section>
+
+      <section aria-labelledby="player-title">
+        <h2 id="player-title" className="section-title">Reproductor</h2>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={capturePause}
+            onChange={(e) => {
+              setCapturePause(e.target.checked);
+              setSetting(getDb(), CAPTURE_PAUSE_KEY, e.target.checked).catch(fail);
+            }}
+          />
+          Pausar al elegir una palabra del subtítulo (CC)
+        </label>
+        <p className="muted settings-note">Apagado, el audio sigue mientras completas la tarjeta para tus notas o Anki.</p>
       </section>
     </div>
   );

@@ -24,7 +24,7 @@ import { loopTarget, mark, NO_LOOP, type Loop } from "./loop";
 import { PlayerBar, SEEK_STEP } from "./PlayerBar";
 import { playerAction } from "./shortcuts";
 import { stepSpeed } from "./speed";
-import { capturedText, cueAt, cueWords, parseSubtitles, type Cue } from "./subtitles";
+import { CAPTURE_PAUSE_KEY, capturedText, cueAt, cueWords, parseSubtitles, type Cue } from "./subtitles";
 import { SubLine, Transcript, type Capture, type CueActions } from "./Transcript";
 import { CaptureCard } from "./CaptureCard";
 import { fmtClock } from "../ui/format";
@@ -84,6 +84,8 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
   const cuesRef = useRef<Cue[]>([]);
   const [autoCues, setAutoCues] = useState(false);
   const [capture, setCapture] = useState<Capture | null>(null);
+  const pauseOnCapture = useRef(false);
+  const pausedByCapture = useRef(false);
   const subsFinished = useAutoSubs((s) => s.finished);
   const [subsVisible, setSubsVisible] = useState(true);
   const [sideTab, setSideTab] = useState<"transcript" | "notes">("transcript");
@@ -103,6 +105,7 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
 
   useEffect(() => {
     getSetting(getDb(), SUBS_VISIBLE_KEY, true).then(setSubsVisible);
+    getSetting(getDb(), CAPTURE_PAUSE_KEY, false).then((v) => (pauseOnCapture.current = v));
   }, []);
 
   // Subtítulos del ítem actual (solo se leen; sin archivo no hay nada que mostrar).
@@ -151,14 +154,19 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
       setInsertReq({ text: `${formatStamp({ kind: "time", seconds: c.start })} ${c.text}`, nonce: Date.now() });
     },
     onCapture: (i, from, to) => {
-      engine.current?.pause(); // la frase no se escapa mientras eliges
+      const eng = engine.current;
+      if (pauseOnCapture.current && eng && !eng.paused()) {
+        eng.pause(); // opcional (Configuración): la frase no se escapa mientras eliges
+        pausedByCapture.current = true;
+      }
       setCapture({ cue: i, from: from ?? 0, to: to ?? cueWords(cuesRef.current[i].text).length - 1 });
     },
   };
 
   function closeCapture() {
     setCapture(null);
-    engine.current?.play();
+    if (pausedByCapture.current) engine.current?.play();
+    pausedByCapture.current = false;
   }
 
   function captureToNotes(front: string, back: string) {
@@ -424,15 +432,6 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
               ) : (
                 <audio key={current.id} {...common} />
               )}
-              {cues.length > 0 && subsVisible && <SubLine cues={cues} actions={cueActions} capture={capture} />}
-              {capture && cues[capture.cue] && (
-                <CaptureCard
-                  text={capturedText(cueWords(cues[capture.cue].text), capture.from, capture.to)}
-                  context={`«${cues[capture.cue].text}» · ${current.title}, ${fmtClock(cues[capture.cue].start)}`}
-                  onToNotes={captureToNotes}
-                  onClose={closeCapture}
-                />
-              )}
               {cues.length === 0 && current.kind !== "youtube" && <AutoSubs path={current.path} />}
               <PlayerBar
                 engineRef={engine}
@@ -459,6 +458,15 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
                   )
                 }
               />
+              {cues.length > 0 && subsVisible && <SubLine cues={cues} actions={cueActions} capture={capture} hold={pausedByCapture.current} />}
+              {capture && cues[capture.cue] && (
+                <CaptureCard
+                  text={capturedText(cueWords(cues[capture.cue].text), capture.from, capture.to)}
+                  context={`«${cues[capture.cue].text}» · ${current.title}, ${fmtClock(cues[capture.cue].start)}`}
+                  onToNotes={captureToNotes}
+                  onClose={closeCapture}
+                />
+              )}
             </>
           )}
           {error && (

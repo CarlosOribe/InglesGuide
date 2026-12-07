@@ -124,3 +124,4 @@
 .capture-actions select { max-width: 16rem; }
 .capture-card .cover-note { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 720px) { .capture-card { grid-template-columns: 1fr; margin-inline: 1rem; } }
+.sub-word.is-now:not(.is-picked) { color: #ffd76a; }

@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Layers, NotebookPen, X } from "lucide-react";
 import { getDb } from "../db";
 import { getSetting, setSetting } from "../library/libraryRepo";
-import { ankiAddNote, ankiDecks } from "../lib/tauriCommands";
+import { ankiAddNote, ankiDecks, openAnki } from "../lib/tauriCommands";
 
 const DECK_KEY = "capture_deck";
+const OPEN_POLL_MS = 1000;
+const OPEN_TRIES = 20;
 const MESSAGES: Record<string, string> = {
   "anki-cerrado": "Abre Anki (con AnkiConnect) para enviar la tarjeta. Lo escrito no se pierde.",
   duplicada: "Ya tienes esa tarjeta en el mazo.",
@@ -31,6 +33,7 @@ export function CaptureCard({ text, context, onToNotes, onClose }: {
   const [deck, setDeck] = useState("");
   const [status, setStatus] = useState<{ warn: boolean; text: string } | null>(null);
   const [sending, setSending] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   useEffect(() => setFront(text), [text]);
   const loadDecks = () =>
@@ -38,9 +41,28 @@ export function CaptureCard({ text, context, onToNotes, onClose }: {
       .then(([names, last]) => {
         setDecks(names);
         setDeck(names.includes(last) ? last : (names[0] ?? ""));
+        return names.length > 0;
       })
-      .catch(() => {});
+      .catch(() => false);
   useEffect(() => void loadDecks(), []);
+
+  /** Abre Anki y espera a que AnkiConnect conteste con los mazos. */
+  async function startAnki() {
+    setOpening(true);
+    setStatus(null);
+    try {
+      await openAnki(null);
+      for (let tries = 0; tries < OPEN_TRIES; tries++) {
+        await new Promise((r) => setTimeout(r, OPEN_POLL_MS));
+        if (await loadDecks()) return;
+      }
+      setStatus({ warn: true, text: "Anki se abrió, pero no veo sus mazos. ¿Tiene instalado AnkiConnect (2055492159)?" });
+    } catch (e) {
+      setStatus({ warn: true, text: String(e) === "anki-no-instalado" ? "No encuentro Anki en este equipo." : `No se pudo abrir Anki: ${String(e)}` });
+    } finally {
+      setOpening(false);
+    }
+  }
 
   async function toAnki() {
     setSending(true);
@@ -90,8 +112,8 @@ export function CaptureCard({ text, context, onToNotes, onClose }: {
             </button>
           </>
         ) : (
-          <button type="button" className="btn ghost" onClick={loadDecks} title="Anki tiene que estar abierto, con AnkiConnect">
-            <Layers aria-hidden /> Buscar mazos de Anki
+          <button type="button" className="btn ghost" onClick={startAnki} disabled={opening} title="Abre Anki para elegir el mazo">
+            <Layers aria-hidden /> {opening ? "Abriendo Anki…" : "Abrir Anki"}
           </button>
         )}
         <button type="button" className="btn ghost" onClick={onClose}>

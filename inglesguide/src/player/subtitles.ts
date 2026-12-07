@@ -53,3 +53,23 @@ export const cueWords = (text: string) => text.split(/\s+/).filter(Boolean);
 /** Un tramo de palabras sin la puntuación de los bordes («teacher.» → «teacher»). */
 export const capturedText = (words: string[], from: number, to: number) =>
   words.slice(from, to + 1).join(" ").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+
+/** Ajuste de Configuración: pausar al elegir una palabra del CC (apagado de inicio). */
+export const CAPTURE_PAUSE_KEY = "capture_pause";
+
+/**
+ * Palabra que se está diciendo en `t`. Los subtítulos solo traen el tiempo de la frase: se reparte
+ * según el largo de cada palabra. shortcut: es una estimación; usar tiempos por palabra de whisper si no alcanza.
+ */
+export function wordAt(cue: Cue, t: number): number {
+  const words = cueWords(cue.text);
+  const f = (t - cue.start) / Math.max(cue.end - cue.start, 0.001);
+  if (f < 0 || f >= 1 || !words.length) return -1;
+  const total = words.reduce((n, w) => n + w.length + 1, 0);
+  let acc = 0;
+  for (let k = 0; k < words.length; k++) {
+    acc += words[k].length + 1;
+    if (f * total < acc) return k;
+  }
+  return words.length - 1;
+}

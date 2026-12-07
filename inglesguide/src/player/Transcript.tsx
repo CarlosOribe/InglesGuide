@@ -2,7 +2,7 @@ import { Fragment, memo, useEffect, useRef } from "react";
 import { BookmarkPlus, NotebookPen, Repeat } from "lucide-react";
 import { fmtClock } from "../ui/format";
 import { usePlayer } from "./playerStore";
-import { cueAt, cueWords, type Cue } from "./subtitles";
+import { cueAt, cueWords, wordAt, type Cue } from "./subtitles";
 
 export interface CueActions {
   onJump(i: number): void;
@@ -32,9 +32,14 @@ function CueButtons({ i, actions }: { i: number; actions: CueActions }) {
 }
 
 /** El recuadro CC: la frase que suena, con cada palabra como botón para capturarla. */
-export function SubLine({ cues, actions, capture }: { cues: Cue[]; actions: CueActions; capture: Capture | null }) {
+export function SubLine({ cues, actions, capture, hold }: {
+  cues: Cue[]; actions: CueActions; capture: Capture | null;
+  /** Pausado por la captura: se queda la frase capturada. */
+  hold: boolean;
+}) {
   const live = usePlayer((s) => cueAt(cues, s.activeMediaTimeSec));
-  const i = capture?.cue ?? live; // mientras se captura, la frase no cambia
+  const i = hold && capture ? capture.cue : live;
+  const now = usePlayer((s) => (i >= 0 && i === live ? wordAt(cues[i], s.activeMediaTimeSec) : -1));
   const pick = (k: number) => {
     // Un segundo clic en la misma frase marca el tramo entre las dos palabras.
     if (capture?.cue === i && capture.from === capture.to && k !== capture.from) actions.onCapture(i, Math.min(k, capture.from), Math.max(k, capture.from));
@@ -47,7 +52,7 @@ export function SubLine({ cues, actions, capture }: { cues: Cue[]; actions: CueA
           ? cueWords(cues[i].text).map((w, k) => (
               <Fragment key={k}>
                 {k > 0 && " "}
-                <button className={`sub-word${capture?.cue === i && k >= capture.from && k <= capture.to ? " is-picked" : ""}`} onClick={() => pick(k)}>
+                <button className={`sub-word${capture?.cue === i && k >= capture.from && k <= capture.to ? " is-picked" : ""}${k === now ? " is-now" : ""}`} onClick={() => pick(k)}>
                   {w}
                 </button>
               </Fragment>
