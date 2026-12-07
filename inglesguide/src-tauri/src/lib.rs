@@ -2,6 +2,7 @@ mod anki;
 mod media;
 mod scan;
 mod subs;
+mod whisper;
 mod youtube;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -18,6 +19,9 @@ pub fn run() {
             media::media_server,
             anki::anki_decks,
             subs::find_subtitles,
+            whisper::subs_model_ready,
+            whisper::subs_generate,
+            whisper::subs_cancel,
             youtube::yt_probe,
             youtube::yt_download,
             youtube::yt_cancel,
@@ -29,6 +33,7 @@ pub fn run() {
         .run(|_, event| {
             if let tauri::RunEvent::Exit = event {
                 youtube::kill_running();
+                whisper::kill_running();
             }
         });
 }

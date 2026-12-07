@@ -29,3 +29,7 @@ export const ytCancel = () => invoke<void>("yt_cancel");
 /** Baja solo los subtítulos en inglés de un video a la caché; true si hay alguno. */
 export const ytFetchSubs = (videoId: string) => invoke<boolean>("yt_fetch_subs", { videoId });
 export const ytDownloadRoot = () => invoke<string>("yt_download_root");
+
+export const subsModelReady = () => invoke<boolean>("subs_model_ready");
+export const subsGenerate = (mediaPath: string) => invoke<void>("subs_generate", { mediaPath });
+export const subsCancel = () => invoke<void>("subs_cancel");

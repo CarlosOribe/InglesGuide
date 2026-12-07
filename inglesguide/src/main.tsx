@@ -26,6 +26,7 @@ async function open(): Promise<Db> {
   // Guarda la sesión en curso antes de cerrar la ventana.
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
   (await import("./youtube/downloadsStore")).initDownloads().catch((e) => console.error("Sin eventos de descarga", e));
+  (await import("./player/autoSubs")).initAutoSubs().catch((e) => console.error("Sin eventos de subtítulos", e));
   getCurrentWindow().onCloseRequested(() =>
     Promise.all([useTimer.getState().stop(), flushAllNotes()]).then(() => undefined).catch(console.error),
   );

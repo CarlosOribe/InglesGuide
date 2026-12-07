@@ -82,6 +82,8 @@ function mockTauri(missing: Set<string>) {
     if (cmd === "yt_probe") return { id: "PLdemo", title: "Learn English with Friends · Lista", playlist: true, entries: [{ id: "aaaaaaaaaaa", title: "Episodio 1" }, { id: "bbbbbbbbbbb", title: "Episodio 2" }], approxBytes: null };
     if (cmd === "yt_download_root") return "/home/demo/Vídeos/InglesGuide";
     if (cmd === "yt_fetch_subs") return false;
+    if (cmd === "subs_model_ready") return false;
+    if (cmd === "subs_generate" || cmd === "subs_cancel") return null;
     if (cmd === "find_subtitles") return String(a.mediaPath).includes("Friends") ? DEMO_SUBS : null;
     return null;
   });

@@ -26,6 +26,8 @@ import { playerAction } from "./shortcuts";
 import { stepSpeed } from "./speed";
 import { cueAt, parseSubtitles, type Cue } from "./subtitles";
 import { SubLine, Transcript, type CueActions } from "./Transcript";
+import { AutoSubs } from "./AutoSubs";
+import { AUTO_MARK, useAutoSubs } from "./autoSubs";
 import { YoutubeFrame } from "./YoutubeFrame";
 import { YT_ENDED, YT_PAUSED, YT_PLAYING, youtubeEngine } from "./youtubeEngine";
 import { videoIdOf } from "../youtube/youtubeRepo";
@@ -78,6 +80,8 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
   const videoWrap = useRef<HTMLDivElement>(null);
   const [cues, setCues] = useState<Cue[]>([]);
   const cuesRef = useRef<Cue[]>([]);
+  const [autoCues, setAutoCues] = useState(false);
+  const subsFinished = useAutoSubs((s) => s.finished);
   const [subsVisible, setSubsVisible] = useState(true);
   const [sideTab, setSideTab] = useState<"transcript" | "notes">("transcript");
   const [insertReq, setInsertReq] = useState<InsertRequest | null>(null);
@@ -109,12 +113,13 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
         if (!live) return;
         cuesRef.current = t ? parseSubtitles(t) : [];
         setCues(cuesRef.current);
+        setAutoCues(!!t?.includes(AUTO_MARK));
       })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [current?.id]);
+  }, [current?.id, subsFinished]);
 
   useEffect(() => {
     if (notes.open) setSideTab("notes");
@@ -397,6 +402,7 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
                 <audio key={current.id} {...common} />
               )}
               {cues.length > 0 && subsVisible && <SubLine cues={cues} actions={cueActions} />}
+              {cues.length === 0 && current.kind !== "youtube" && <AutoSubs path={current.path} />}
               <PlayerBar
                 engineRef={engine}
                 duration={duration}
@@ -411,6 +417,7 @@ export function PlayerView({ mediaId, collectionId, at }: { mediaId?: number; co
                   cues.length > 0 && (
                     <button className="btn ghost" aria-pressed={!subsVisible} onClick={toggleSubs} title="Mostrar u ocultar subtítulos (S)">
                       {subsVisible ? <CaptionsOff aria-hidden /> : <Captions aria-hidden />} {subsVisible ? "Ocultar subtítulos" : "Mostrar subtítulos"}
+                      {autoCues && <span className="muted"> · automáticos</span>}
                     </button>
                   )
                 }

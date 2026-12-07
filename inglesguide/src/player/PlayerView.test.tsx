@@ -11,7 +11,7 @@ import { within } from "@testing-library/react";
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}` }));
 const bridge = vi.hoisted(() => ({ make: null as null | ((iframe: HTMLIFrameElement, h: { onReady(): void }) => unknown) }));
 vi.mock("./ytBridge", async (orig) => ({ ...(await orig<object>()), createBridge: (i: HTMLIFrameElement, h: { onReady(): void }) => bridge.make!(i, h) }));
-vi.mock("../lib/tauriCommands", async (orig) => ({ ...(await orig<object>()), findSubtitles: vi.fn(async () => null) }));
+vi.mock("../lib/tauriCommands", async (orig) => ({ ...(await orig<object>()), findSubtitles: vi.fn(async () => null), subsModelReady: vi.fn(async () => true) }));
 
 let db: Db;
 let id: number;
