@@ -174,3 +174,25 @@ test("con el diseño Curso en casete, Hoy es una carátula con lado A y lado B",
     useAppearance.setState({ design: "clasico" });
   }
 });
+
+test("con el diseño El fichero, Hoy son fichas y la elegida es la ficha Ahora", async () => {
+  const { useAppearance } = await import("../settings/appearance");
+  useAppearance.setState({ design: "fichero" });
+  try {
+    render(<TodayView />);
+    const now = await screen.findByRole("region", { name: /Ahora/ });
+    expect(within(now).getByRole("heading", { name: "Libro" })).toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "Tareas de hoy" });
+    expect(within(list).getByText("Diez")).toBeInTheDocument();
+    await userEvent.click(within(list).getByRole("button", { name: /Diez/ }));
+    expect(await within(screen.getByRole("region", { name: /Ahora/ })).findByRole("heading", { name: "Diez" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("checkbox", { name: /Diez/ }));
+    await waitFor(async () => expect((await entriesFor(db, LUNES)).find((e) => e.title === "Diez")!.completed).toBe(1));
+    // Otro día se marca igual.
+    await userEvent.click(screen.getByRole("button", { name: "Mar" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Martes" }));
+    await waitFor(async () => expect((await entriesFor(db, "2026-12-08"))[0]).toMatchObject({ title: "Martes", completed: 1 }));
+  } finally {
+    useAppearance.setState({ design: "clasico" });
+  }
+});

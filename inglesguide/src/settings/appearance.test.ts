@@ -93,3 +93,12 @@ test("el diseño se guarda, se aplica a la raíz y uno desconocido vuelve a clá
   expect(useAppearance.getState().design).toBe("clasico");
   expect(document.documentElement.dataset.design).toBe("clasico");
 });
+
+test("el diseño fichero se guarda y se aplica a la raíz", async () => {
+  const db = await openMemoryDb();
+  await setDesign(db, "fichero");
+  expect(document.documentElement.dataset.design).toBe("fichero");
+  useAppearance.setState({ design: "clasico" });
+  await loadAppearance(db);
+  expect(useAppearance.getState().design).toBe("fichero");
+});

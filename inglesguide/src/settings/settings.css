@@ -74,3 +74,10 @@
 .design-thumb.is-casete .thumb-sides > span + span { border-left: 2px solid #15171c; }
 .design-thumb.is-casete b { font: 800 0.8rem/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: 0.06em; color: #15171c; }
 .design-thumb.is-casete .thumb-sides i { height: 5px; border-radius: 2px; background: #c9ccd2; }
+.design-thumb.is-fichero { background: #e9ece6; }
+.design-thumb.is-fichero .thumb-rail { flex: 0 0 22%; background: #3d4a40; }
+.design-thumb.is-fichero .thumb-cards { flex: 1; display: grid; align-content: center; gap: 14px; padding: 12px 10px 6px; }
+.design-thumb.is-fichero .thumb-cards > span { position: relative; height: 1.6rem; background: #fcfcfa; border-radius: 2px; box-shadow: 0 1px 0 #c7cdc4; }
+.design-thumb.is-fichero .thumb-cards > span.is-now { border-top: 3px solid #d63a2c; }
+.design-thumb.is-fichero .thumb-cards b { position: absolute; left: 6px; top: -9px; width: 1.8rem; height: 7px; border-radius: 3px 3px 0 0; }
+.design-thumb.is-fichero .thumb-cards i { display: block; margin: 0.6rem 0.5rem 0; height: 4px; border-radius: 2px; background: #d9e5f1; }

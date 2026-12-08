@@ -192,6 +192,7 @@ export async function startPreview(): Promise<Db> {
   // ?spine=clasico&colors={"pdf":"#e0f0a0"} captura las pantallas con otra configuración.
   const params = new URLSearchParams(location.search);
   if (params.get("spine")) await setSetting(db, "spine_style", params.get("spine"));
+  if (params.get("design")) await setSetting(db, "design", params.get("design"));
   if (params.get("colors")) await setSetting(db, "tone_colors", JSON.parse(params.get("colors")!));
   return db;
 }
