@@ -57,7 +57,7 @@
   :root[data-design="fichero"] .app { grid-template-rows: minmax(0, 1fr); grid-template-columns: 14.5rem minmax(0, 1fr); }
   :root[data-design="fichero"] .topbar {
     position: sticky; top: 0; height: 100vh; flex-direction: column; align-items: stretch; gap: 0.35rem; padding: 1.6rem 1rem 1.2rem;
-    background: var(--rail); border: 0; color: var(--rail-ink);
+    background: var(--rail); border: 0; color: var(--rail-ink); overflow-y: auto;
     --ink: var(--rail-ink); --ink-2: #d4dbd2; --muted: #b7c2b8; --shelf: var(--rail-2); --shelf-2: #4a584d; --paper: var(--rail-2); --line-strong: #56655a; --on-ink: var(--rail);
   }
   :root[data-design="fichero"] .brand { margin: 0 0.6rem 1.6rem; font-size: var(--fs-lg); font-weight: 800; }
@@ -67,12 +67,23 @@
   :root[data-design="fichero"] .mainnav button[aria-current="page"] { background: var(--card); color: #1f2a22; font-weight: 700; }
   :root[data-design="fichero"] .mainnav button[aria-current="page"]::after { display: none; }
   :root[data-design="fichero"] .topbar-end { margin: auto 0 0; flex-direction: column; align-items: stretch; }
-  :root[data-design="fichero"] .timer { border-radius: var(--r-md); background: var(--rail-2); border-color: #4a584d; flex-wrap: wrap; }
+  :root[data-design="fichero"] .timer { flex-wrap: wrap; }
   :root[data-design="fichero"] .timer .label { max-width: 100%; }
+  /* Sin barra arriba: el lector y el reproductor se pegan al borde superior. */
+  :root[data-design="fichero"] .reader { min-height: 100vh; }
+  :root[data-design="fichero"] .reader-bar { top: 0; }
+  :root[data-design="fichero"] .reader-body > .notes-panel { top: 3.6rem; height: calc(100vh - 3.6rem); }
+  :root[data-design="fichero"] .player.with-notes .player-side { top: 1rem; height: calc(100vh - 2rem); }
+}
+/* Con el riel, la columna lateral de Hoy baja antes. */
+@media (min-width: 1101px) and (max-width: 1330px) {
+  :root[data-design="fichero"] .today { grid-template-columns: 1fr; gap: 2rem; }
+  :root[data-design="fichero"] .today-side { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); align-items: start; }
 }
 @media (max-width: 760px) {
   :root[data-design="fichero"] .topbar { background: var(--rail); border: 0; color: var(--rail-ink); --ink: var(--rail-ink); --muted: #b7c2b8; --shelf: var(--rail-2); --paper: var(--rail-2); --on-ink: var(--rail); }
 }
+:root[data-design="fichero"] .timer { border-radius: var(--r-md); background: var(--rail-2); border-color: #4a584d; }
 :root[data-design="fichero"] .timer b { font-size: var(--fs-lg); }
 
 /* ---------- Letra y botones ---------- */
@@ -84,7 +95,7 @@
 /* ---------- Hoy: la ficha «Ahora» y las fichas del día ---------- */
 .file-box { display: grid; gap: 2rem; margin: 1.4rem 0 1.5rem; }
 .file-tab {
-  position: absolute; top: -1.3rem; left: var(--tab-x, 0); height: 1.35rem; padding: 0.2rem 0.75rem 0;
+  position: absolute; top: -1.3rem; left: min(var(--tab-x, 0px), calc(100% - 7rem)); height: 1.35rem; padding: 0.2rem 0.75rem 0;
   border-radius: 5px 5px 0 0; background: var(--tone); color: var(--on-tone, #fff);
   font: 700 0.72rem/1.1 var(--font); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
 }
@@ -185,3 +196,19 @@
 :root[data-design="fichero"] .ep-num { font-weight: 800; color: var(--rail); }
 :root[data-design="fichero"] .ep-title { writing-mode: horizontal-tb; transform: none; font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }
 :root[data-design="fichero"] .ep.is-done button { filter: none; color: var(--faint); }
+
+/* ---------- Rutina: la pestaña del día ---------- */
+:root[data-design="fichero"] .week-stacks h3 {
+  align-self: flex-start; padding: 0.25rem 0.6rem 0.2rem; margin-bottom: 0; border-radius: 5px 5px 0 0;
+  background: var(--rail); color: var(--card); gap: 0.6rem;
+}
+:root[data-design="fichero"] .week-stacks h3 .muted { color: #c9d2ca; }
+:root[data-design="fichero"] .stack { border-top: 0; border-top-left-radius: 0; }
+
+/* ---------- Biblioteca: cada recurso, una ficha con su pestaña ---------- */
+:root[data-design="fichero"] :is(.mini-cover, .box) { background: var(--card); border: 0; border-radius: var(--r-sm); box-shadow: var(--card-shadow); }
+:root[data-design="fichero"] .mini-band { width: 5.5rem; height: 0.85rem; margin: 0 0 0.35rem; border-radius: 0 0 4px 4px; }
+:root[data-design="fichero"] .box-spines { border-bottom: 2px solid var(--rule); }
+
+/* ---------- Cuaderno: el editor, una ficha (Progreso y Configuración no tienen paneles: cambian por los tokens) ---------- */
+:root[data-design="fichero"] :is(.notes-panel, .editor) { background: var(--card); }
