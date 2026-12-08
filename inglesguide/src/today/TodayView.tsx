@@ -1,5 +1,6 @@
 import "./today.css";
 import { useCoverArt } from "./coverArt";
+import { mediaExtent } from "../lib/tauriCommands";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Check, Flame, Plus, TriangleAlert } from "lucide-react";
 import { getDb } from "../db";
@@ -15,7 +16,7 @@ import { TONES, toneOfLink, listTones, type Tone } from "../ui/activity";
 import { fmtMinutes, longDate } from "../ui/format";
 import { TimeByTone } from "../ui/TimeByTone";
 import { getThreshold, loadProgress } from "../progress/progressRepo";
-import { coverInfo, type CoverInfo } from "./coverInfo";
+import { coverInfo, thickness, type CoverInfo } from "./coverInfo";
 import { useAppearance } from "../settings/appearance";
 
 const DAY_NAMES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
@@ -47,6 +48,8 @@ export function TodayView() {
   const [listToneMap, setListToneMap] = useState<Map<string, Tone>>(new Map());
   const activeEntry = useTimer((s) => s.entryId);
   const spineStyle = useAppearance((s) => s.spine);
+  const thickOn = useAppearance((s) => s.thick);
+  const [thick, setThick] = useState<Record<string, number>>({});
 
   const refresh = useCallback(async () => {
     const db = getDb();
@@ -72,6 +75,25 @@ export function TodayView() {
   useEffect(() => {
     if (otherDay !== null) blocksForDay(getDb(), otherDay).then(setOtherBlocks);
   }, [otherDay]);
+
+  // Grosor de cada lomo según su material; la clave es el enlace, así sirve también para otros días.
+  const linkKey = (l: StudyLink | null) => (l ? `${l.kind}:${l.target}:${l.anchor ?? ""}` : "");
+  const shown = [...entries.map(linkOf), ...otherBlocks.map((b) => b.link)];
+  const shownKey = shown.map(linkKey).join("|");
+  useEffect(() => {
+    if (!thickOn) return;
+    let live = true;
+    Promise.all(shown.map(async (l) => [linkKey(l), await thickness(getDb(), l, mediaExtent).catch(() => null)] as const)).then((pairs) => {
+      if (live) setThick(Object.fromEntries(pairs.filter((p): p is readonly [string, number] => p[1] !== null)));
+    });
+    return () => {
+      live = false;
+    };
+  }, [shownKey, thickOn]);
+  const spineStyleOf = (i: number, l: StudyLink | null): React.CSSProperties => {
+    const t = thickOn ? thick[linkKey(l)] : undefined;
+    return { marginTop: SPINE_DROP[i % 7], ...(t !== undefined && { ["--thick" as string]: t }) };
+  };
 
   const selected = entries.find((e) => e.id === selectedId) ?? null;
   useEffect(() => {
@@ -132,7 +154,7 @@ export function TodayView() {
             {entries.length === 0 ? (
               <EmptyShelf />
             ) : (
-              <ol className="shelf" data-spine={spineStyle} aria-label="Tareas de hoy">
+              <ol className="shelf" data-spine={spineStyle} data-thick={thickOn || undefined} aria-label="Tareas de hoy">
                 {entries.map((e, i) => {
                   const tone = toneOfLink(e.link_kind, e.link_target, listToneMap);
                   return e.id === selectedId ? (
@@ -140,7 +162,7 @@ export function TodayView() {
                       <Cover entry={e} tone={tone} info={cover} active={activeEntry === e.id} opening={opening === e.id} onStart={() => start(e)} onToggle={() => toggle(e)} />
                     </li>
                   ) : (
-                    <li key={e.id} className={`spine tone-${tone}${e.completed ? " is-done" : ""}`} style={{ marginTop: SPINE_DROP[i % 7] }}>
+                    <li key={e.id} className={`spine tone-${tone}${e.completed ? " is-done" : ""}`} style={spineStyleOf(i, linkOf(e))}>
                       <button
                         className="spine-face"
                         onClick={() => {
@@ -170,11 +192,11 @@ export function TodayView() {
               <p className="muted">Lo que la rutina activa tiene previsto ese día.</p>
             </header>
             {otherBlocks.length ? (
-              <ol className="shelf is-preview" data-spine={spineStyle} aria-label={`Tareas del ${DAY_NAMES[otherDay]}`}>
+              <ol className="shelf is-preview" data-spine={spineStyle} data-thick={thickOn || undefined} aria-label={`Tareas del ${DAY_NAMES[otherDay]}`}>
                 {otherBlocks.map((b, i) => {
                   const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, listToneMap);
                   return (
-                    <li key={b.blockKey} className={`spine tone-${tone}`} style={{ marginTop: SPINE_DROP[i % 7] }}>
+                    <li key={b.blockKey} className={`spine tone-${tone}`} style={spineStyleOf(i, b.link)}>
                       <div className="spine-face">
                         <span className="spine-num">{i + 1}</span>
                         <span className="spine-title">{b.title}</span>

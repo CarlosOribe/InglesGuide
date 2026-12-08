@@ -100,3 +100,35 @@ function mediaCover(m: MediaItem, fixed: number | null): CoverInfo {
 }
 
 const artOf = (m: MediaItem) => (m.removed || m.is_missing ? undefined : m.path);
+
+/** De `lo` a `hi` en escala logarítmica, a 0..1: duplicar el tamaño suma siempre lo mismo al grosor. */
+const logScale = (x: number, lo: number, hi: number) => Math.min(1, Math.max(0, Math.log(x / lo) / Math.log(hi / lo)));
+
+/**
+ * Grosor del lomo (0..1) según el tamaño de lo que abre la tarea: páginas del PDF (10 a 500), duración
+ * (1 min a 3 h) o elementos de una lista (2 a 100). null: sin tamaño (Anki, libre, sección, YouTube…).
+ * Si el archivo nunca se abrió, `extent` lo mide (pdfinfo/ffprobe) y queda guardado.
+ */
+export async function thickness(db: Db, link: StudyLink | null, extent: (path: string) => Promise<number | null>): Promise<number | null> {
+  if (!link) return null;
+  if (link.kind === "playlist") {
+    const id = toId(link.target);
+    if (id === null) return null;
+    const n = (await collectionItems(db, id)).length;
+    return n ? logScale(n, 2, 100) : null;
+  }
+  let m: MediaItem | null = null;
+  if (link.kind === "seccion" && link.anchor) m = await findMediaByTitle(db, link.target === "pdfs" ? "pdf" : "av", link.anchor);
+  else if (link.kind === "pdf" || link.kind === "video" || link.kind === "audio") {
+    const id = toId(link.target);
+    m = id === null ? null : await getMedia(db, id);
+  }
+  if (!m || m.removed || m.kind === "youtube") return null;
+  let total = m.total_units;
+  if (!total && !m.is_missing) {
+    total = await extent(m.path).catch(() => null);
+    if (total) await db.execute("UPDATE media_items SET total_units = ? WHERE id = ? AND (total_units IS NULL OR total_units = 0)", [total, m.id]);
+  }
+  if (!total) return null;
+  return m.kind === "pdf" ? logScale(total, 10, 500) : logScale(total, 60, 3 * 3600);
+}

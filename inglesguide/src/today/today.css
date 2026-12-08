@@ -210,3 +210,11 @@
 .cover-lid-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: inherit; z-index: -1; }
 .cover-lid.has-art { justify-content: flex-end; isolation: isolate; color: #fff; }
 .cover-lid.has-art::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(to top, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0) 60%); }
+
+/* Grosor según el tamaño del material (Configuración → Lomos). Sin dato, un grosor medio. */
+@media (min-width: 761px) {
+  .shelf[data-thick] .spine { flex: 0 0 calc(4.25rem + var(--thick, 0.4) * 4.25rem); max-width: none; }
+}
+@media (max-width: 760px) {
+  .shelf[data-thick] .spine-face { padding-block: calc(0.4rem + var(--thick, 0.4) * 0.9rem); }
+}

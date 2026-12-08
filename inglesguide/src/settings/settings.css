@@ -50,3 +50,4 @@
 .tone-colors code { font-size: var(--fs-sm); }
 .settings .btn.sm { min-height: 1.9rem; padding: 0 0.6rem; font-size: var(--fs-sm); }
 .settings .btn.sm svg { width: 0.95rem; height: 0.95rem; }
+.settings-check { margin-top: 1rem; }

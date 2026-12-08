@@ -36,3 +36,4 @@ export const subsCancel = () => invoke<void>("subs_cancel");
 export const ankiAddNote = (deck: string, front: string, back: string) => invoke<number>("anki_add_note", { deck, front, back });
 export const hasSubtitles = (paths: string[]) => invoke<boolean[]>("has_subtitles", { paths });
 export const coverArt = (path: string) => invoke<string | null>("cover_art", { path });
+export const mediaExtent = (path: string) => invoke<number | null>("media_extent", { path });

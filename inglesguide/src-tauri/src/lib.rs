@@ -23,6 +23,7 @@ pub fn run() {
             subs::find_subtitles,
             subs::has_subtitles,
             covers::cover_art,
+            covers::media_extent,
             whisper::subs_model_ready,
             whisper::subs_generate,
             whisper::subs_cancel,

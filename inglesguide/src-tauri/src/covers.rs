@@ -97,9 +97,44 @@ pub async fn cover_art(app: AppHandle, path: String) -> Option<String> {
     .flatten()
 }
 
+/// «Pages: 198» de pdfinfo, o la duración en segundos de ffprobe.
+fn parse_extent(out: &str) -> Option<f64> {
+    let v = out.lines().find_map(|l| l.strip_prefix("Pages:")).unwrap_or(out);
+    v.trim().parse::<f64>().ok().filter(|n| n.is_finite() && *n > 0.0)
+}
+
+/// Tamaño de un archivo sin abrirlo: páginas de un PDF o segundos de un audio o video.
+#[tauri::command]
+pub async fn media_extent(path: String) -> Option<f64> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut cmd = match source(&path)? {
+            Source::Pdf => Command::new("pdfinfo"),
+            Source::Video | Source::Audio => {
+                let mut c = Command::new("ffprobe");
+                c.args(["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0"]);
+                c
+            }
+            Source::Youtube(_) => return None,
+        };
+        let out = cmd.arg(&path).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+        parse_extent(&String::from_utf8_lossy(&out.stdout))
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lee_paginas_y_duracion() {
+        assert_eq!(parse_extent("Title: x\nPages:           198\nEncrypted: no\n"), Some(198.0));
+        assert_eq!(parse_extent("67.822625\n"), Some(67.822625));
+        assert_eq!(parse_extent("N/A\n"), None);
+        assert_eq!(parse_extent(""), None);
+    }
 
     #[test]
     fn clase_por_extension_o_enlace() {
