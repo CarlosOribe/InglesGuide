@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import { setSetting } from "../library/libraryRepo";
-import { DEFAULT_COLORS, loadAppearance, resetColors, setMotion, setPaper, setSpineStyle, setToneColor, textOn, useAppearance } from "./appearance";
+import { DEFAULT_COLORS, loadAppearance, resetColors, setFurniture, setMotion, setPaper, setSpineStyle, setToneColor, textOn, useAppearance } from "./appearance";
 
 let db: Db;
 beforeEach(async () => {
@@ -68,4 +68,15 @@ test("el papel del PDF se guarda y se carga; uno inválido vuelve a normal", asy
   await setSetting(db, "pdf_paper", "fucsia");
   await loadAppearance(db);
   expect(useAppearance.getState().paper).toBe("normal");
+});
+
+test("el estante se guarda junto y descarta valores raros", async () => {
+  const db = await openMemoryDb();
+  await setFurniture(db, { wood: "oscura", decor: true });
+  useAppearance.setState({ furniture: { wood: "liso", wall: "lisa", bookends: false, decor: false } });
+  await loadAppearance(db);
+  expect(useAppearance.getState().furniture).toEqual({ wood: "oscura", wall: "lisa", bookends: false, decor: true });
+  await setSetting(db, "shelf_furniture", { wood: "plástico", wall: "ladrillo", bookends: "sí" });
+  await loadAppearance(db);
+  expect(useAppearance.getState().furniture).toEqual({ wood: "liso", wall: "ladrillo", bookends: false, decor: false });
 });

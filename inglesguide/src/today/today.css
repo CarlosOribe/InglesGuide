@@ -218,3 +218,72 @@
 @media (max-width: 760px) {
   .shelf[data-thick] .spine-face { padding-block: calc(0.4rem + var(--thick, 0.4) * 0.9rem); }
 }
+
+/* ---------- Mueble y pared (Configuración → Estante) ---------- */
+/* Capas: la tabla abajo (si no es «liso») y la pared detrás; se mueven con el contenido al desplazar. */
+.shelf {
+  background-image: var(--plank-img, none), var(--wall-img, none);
+  background-size: 100% var(--plank-h, 0px), var(--wall-size, auto);
+  background-position: bottom left, top left;
+  background-repeat: no-repeat, repeat;
+  background-color: var(--wall-color, transparent);
+  background-attachment: local, local;
+}
+.shelf[data-wood]:not([data-wood="liso"]) {
+  --plank-h: 16px; border-bottom: 0; padding-bottom: 16px;
+}
+.shelf[data-wood="clara"] {
+  --plank-img:
+    linear-gradient(rgb(255 255 255 / 0.35), transparent 3px),
+    repeating-linear-gradient(90deg, rgb(90 55 20 / 0.10) 0 2px, transparent 2px 41px, rgb(90 55 20 / 0.06) 41px 43px, transparent 43px 97px),
+    linear-gradient(#ddb985, #b98a52);
+}
+.shelf[data-wood="oscura"] {
+  --plank-img:
+    linear-gradient(rgb(255 255 255 / 0.18), transparent 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.18) 0 2px, transparent 2px 53px, rgb(0 0 0 / 0.1) 53px 55px, transparent 55px 113px),
+    linear-gradient(#7d5232, #4e2e17);
+}
+.shelf[data-wood="metal"] {
+  --plank-img: linear-gradient(#f4f6f8 0 2px, #c9d0d8 3px, #9aa4b0 70%, #7d8794);
+}
+/* Varias capas de madera dentro de una sola: se apilan con background-image de la tabla. */
+.shelf[data-wood="clara"], .shelf[data-wood="oscura"] {
+  background-image: var(--plank-img), var(--wall-img, none);
+  background-size: 100% 16px, 100% 16px, 100% 16px, var(--wall-size, auto);
+  background-position: bottom left, bottom left, bottom left, top left;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-attachment: local;
+}
+.shelf[data-wall="papel"] {
+  --wall-color: color-mix(in srgb, #d8c9a8 22%, var(--paper));
+  --wall-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Ccircle cx='2' cy='3' r='0.8' fill='%23000' fill-opacity='0.06'/%3E%3Ccircle cx='7' cy='7' r='0.7' fill='%23fff' fill-opacity='0.08'/%3E%3C/svg%3E");
+  --wall-size: 9px 9px;
+}
+.shelf[data-wall="ladrillo"] {
+  --wall-color: color-mix(in srgb, #b4583e 34%, var(--paper));
+  --wall-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32'%3E%3Cpath d='M0 0.5H64M0 16.5H64M32 0V16M0 16V32M64 16V32' stroke='%23fff' stroke-opacity='0.22' stroke-width='2'/%3E%3C/svg%3E");
+  --wall-size: 64px 32px;
+}
+.shelf[data-wall]:not([data-wall="lisa"]) { border-radius: var(--r-md) var(--r-md) 0 0; padding-top: 1.25rem; }
+
+/* Sujetalibros: escuadra de metal con su base debajo de los libros. */
+.bookend {
+  flex: 0 0 0.8rem; align-self: flex-end; height: 9.5rem; position: relative;
+  background: linear-gradient(90deg, #8d96a1, #e4e8ec 45%, #8d96a1); border-radius: 3px 3px 0 0;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+}
+.bookend::after { content: ""; position: absolute; bottom: 0; width: 2.4rem; height: 0.4rem; background: #9aa4b0; border-radius: 2px 2px 0 0; }
+.bookend.is-start::after { left: 0; }
+.bookend.is-end::after { right: 0; }
+
+/* Adornos: llenan el hueco libre; lo que no entra pasa a una fila oculta. */
+.shelf-decor {
+  flex: 1 1 0; min-width: 0; align-self: flex-end; height: 7.5rem; overflow: hidden;
+  display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-end; justify-content: space-evenly; gap: 0 1.5rem;
+  padding-inline: 1rem; color: var(--ink);
+}
+.decor-item { flex: none; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.22)); }
+@media (max-width: 760px) {
+  .bookend, .shelf-decor { display: none; }
+}

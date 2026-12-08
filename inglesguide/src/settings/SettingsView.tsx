@@ -6,7 +6,8 @@ import { getSetting, setSetting } from "../library/libraryRepo";
 import { CAPTURE_PAUSE_KEY } from "../player/subtitles";
 import { RotateCcw } from "lucide-react";
 import { TONES, type Tone } from "../ui/activity";
-import { DEFAULT_COLORS, MOTIONS, PAPERS, SPINE_STYLES, resetColors, setMotion, setPaper, setSpineStyle, setThickSpines, setToneColor, useAppearance } from "./appearance";
+import { DEFAULT_COLORS, MOTIONS, PAPERS, SPINE_STYLES, WALLS, WOODS, resetColors, setFurniture, setMotion, setPaper, setSpineStyle, setThickSpines, setToneColor, useAppearance } from "./appearance";
+import { Bookend, Decor, useShelfLook } from "../today/ShelfDecor";
 
 const SAMPLE: { tone: Tone; title: string; meta: string }[] = [
   { tone: "pdf", title: "Gramática", meta: "08:00" },
@@ -15,7 +16,8 @@ const SAMPLE: { tone: Tone; title: string; meta: string }[] = [
 ];
 
 export function SettingsView() {
-  const { spine, motion, colors, thick, paper } = useAppearance();
+  const { spine, motion, colors, thick, paper, furniture } = useAppearance();
+  const look = useShelfLook();
   const fail = (e: unknown) => console.error("No se pudo guardar la configuración", e);
   const [capturePause, setCapturePause] = useState(false);
   useEffect(() => {
@@ -54,6 +56,52 @@ export function SettingsView() {
         <label className="check settings-check">
           <input type="checkbox" checked={thick} onChange={(e) => setThickSpines(getDb(), e.target.checked).catch(fail)} />
           Grosor según el tamaño: un PDF largo o una lista de muchas pistas se ve más gordo
+        </label>
+      </section>
+
+      <section aria-labelledby="furniture-title">
+        <h2 id="furniture-title" className="section-title">Estante</h2>
+        <ol className="shelf is-preview furniture-sample" data-spine={spine} {...look.attrs} aria-hidden>
+          {look.bookends && <Bookend side="start" />}
+          {SAMPLE.map((b, i) => (
+            <li key={b.tone} className={`spine tone-${b.tone}`}>
+              <div className="spine-face">
+                <span className="spine-num">{i + 1}</span>
+                <span className="spine-title">{b.title}</span>
+                <span className="spine-meta">{b.meta}</span>
+              </div>
+            </li>
+          ))}
+          {look.bookends && <Bookend side="end" />}
+          {look.decor && <Decor />}
+        </ol>
+        <div className="furniture-rows">
+          <span className="muted">Mueble</span>
+          <div className="segmented" role="radiogroup" aria-label="Mueble">
+            {WOODS.map((w) => (
+              <label key={w.id} className={furniture.wood === w.id ? "is-on" : ""}>
+                <input type="radio" name="wood" value={w.id} checked={furniture.wood === w.id} onChange={() => setFurniture(getDb(), { wood: w.id }).catch(fail)} />
+                {w.label}
+              </label>
+            ))}
+          </div>
+          <span className="muted">Pared</span>
+          <div className="segmented" role="radiogroup" aria-label="Pared">
+            {WALLS.map((w) => (
+              <label key={w.id} className={furniture.wall === w.id ? "is-on" : ""}>
+                <input type="radio" name="wall" value={w.id} checked={furniture.wall === w.id} onChange={() => setFurniture(getDb(), { wall: w.id }).catch(fail)} />
+                {w.label}
+              </label>
+            ))}
+          </div>
+        </div>
+        <label className="check settings-check">
+          <input type="checkbox" checked={furniture.bookends} onChange={(e) => setFurniture(getDb(), { bookends: e.target.checked }).catch(fail)} />
+          Sujetalibros a los costados
+        </label>
+        <label className="check settings-check">
+          <input type="checkbox" checked={furniture.decor} onChange={(e) => setFurniture(getDb(), { decor: e.target.checked }).catch(fail)} />
+          Adornos en el hueco libre (una planta, una taza, libros acostados)
         </label>
       </section>
 

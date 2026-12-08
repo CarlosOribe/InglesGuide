@@ -7,6 +7,23 @@ export type SpineStyle = "liso" | "clasico" | "tela" | "minimal";
 export type Motion = "system" | "on" | "reduced";
 export type Paper = "normal" | "sepia" | "noche";
 
+export type Wood = "liso" | "clara" | "oscura" | "metal";
+export type Wall = "lisa" | "papel" | "ladrillo";
+export const WOODS: { id: Wood; label: string }[] = [
+  { id: "liso", label: "Liso" },
+  { id: "clara", label: "Madera clara" },
+  { id: "oscura", label: "Madera oscura" },
+  { id: "metal", label: "Metal" },
+];
+export const WALLS: { id: Wall; label: string }[] = [
+  { id: "lisa", label: "Lisa" },
+  { id: "papel", label: "Papel" },
+  { id: "ladrillo", label: "Ladrillo" },
+];
+/** El mueble del estante (Configuración → Estante). Por defecto, el de siempre. */
+export interface Furniture { wood: Wood; wall: Wall; bookends: boolean; decor: boolean }
+const FURNITURE: Furniture = { wood: "liso", wall: "lisa", bookends: false, decor: false };
+
 export const PAPERS: { id: Paper; label: string }[] = [
   { id: "normal", label: "Normal" },
   { id: "sepia", label: "Sepia" },
@@ -30,8 +47,9 @@ export const MOTIONS: { id: Motion; label: string }[] = [
 export const DEFAULT_COLORS: Record<Tone, string> = { pdf: "#c33d28", audio: "#2b62a3", video: "#6845a9", anki: "#f0b400", libre: "#2c7a4a" };
 export type ToneColors = Partial<Record<Tone, string>>;
 
-export const useAppearance = create<{ spine: SpineStyle; motion: Motion; colors: ToneColors; thick: boolean; paper: Paper }>()(() => ({
+export const useAppearance = create<{ spine: SpineStyle; motion: Motion; colors: ToneColors; thick: boolean; paper: Paper; furniture: Furniture }>()(() => ({
   spine: "liso",
+  furniture: FURNITURE,
   paper: "normal",
   thick: true,
   motion: "system",
@@ -102,7 +120,14 @@ export async function loadAppearance(db: Db): Promise<void> {
   const colors = cleanColors(await read("tone_colors"));
   const thick = (await read("spine_thickness")) !== false;
   const paper = valid(await read("pdf_paper"), PAPERS, "normal");
-  useAppearance.setState({ spine, motion, colors, thick, paper });
+  const f = ((await read("shelf_furniture")) ?? {}) as Partial<Record<keyof Furniture, unknown>>;
+  const furniture: Furniture = {
+    wood: valid(f.wood, WOODS, FURNITURE.wood),
+    wall: valid(f.wall, WALLS, FURNITURE.wall),
+    bookends: f.bookends === true,
+    decor: f.decor === true,
+  };
+  useAppearance.setState({ spine, motion, colors, thick, paper, furniture });
   applyMotion(motion);
   applyColors(colors);
 }
@@ -126,6 +151,12 @@ function saveAllColors(db: Db, colors: ToneColors): Promise<void> {
   return new Promise((resolve, reject) => {
     saveColors = setTimeout(() => setSetting(db, "tone_colors", colors).then(resolve, reject), 250);
   });
+}
+
+export async function setFurniture(db: Db, patch: Partial<Furniture>): Promise<void> {
+  const furniture = { ...useAppearance.getState().furniture, ...patch };
+  useAppearance.setState({ furniture });
+  await setSetting(db, "shelf_furniture", furniture);
 }
 
 /** Papel del lector de PDF: se recuerda el último elegido (en el lector o en Configuración). */

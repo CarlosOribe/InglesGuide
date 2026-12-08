@@ -1,5 +1,6 @@
 import "./today.css";
 import { useCoverArt } from "./coverArt";
+import { Bookend, Decor, useShelfLook } from "./ShelfDecor";
 import { mediaExtent } from "../lib/tauriCommands";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Check, Flame, Plus, TriangleAlert } from "lucide-react";
@@ -49,6 +50,7 @@ export function TodayView() {
   const activeEntry = useTimer((s) => s.entryId);
   const spineStyle = useAppearance((s) => s.spine);
   const thickOn = useAppearance((s) => s.thick);
+  const look = useShelfLook();
   const [thick, setThick] = useState<Record<string, number>>({});
 
   const refresh = useCallback(async () => {
@@ -154,7 +156,8 @@ export function TodayView() {
             {entries.length === 0 ? (
               <EmptyShelf />
             ) : (
-              <ol className="shelf" data-spine={spineStyle} data-thick={thickOn || undefined} aria-label="Tareas de hoy">
+              <ol className="shelf" data-spine={spineStyle} data-thick={thickOn || undefined} {...look.attrs} aria-label="Tareas de hoy">
+                {look.bookends && <Bookend side="start" />}
                 {entries.map((e, i) => {
                   const tone = toneOfLink(e.link_kind, e.link_target, listToneMap);
                   return e.id === selectedId ? (
@@ -182,6 +185,8 @@ export function TodayView() {
                     </li>
                   );
                 })}
+                {look.bookends && <Bookend side="end" />}
+                {look.decor && <Decor />}
               </ol>
             )}
           </>
@@ -192,7 +197,8 @@ export function TodayView() {
               <p className="muted">Lo que la rutina activa tiene previsto ese día.</p>
             </header>
             {otherBlocks.length ? (
-              <ol className="shelf is-preview" data-spine={spineStyle} data-thick={thickOn || undefined} aria-label={`Tareas del ${DAY_NAMES[otherDay]}`}>
+              <ol className="shelf is-preview" data-spine={spineStyle} data-thick={thickOn || undefined} {...look.attrs} aria-label={`Tareas del ${DAY_NAMES[otherDay]}`}>
+                {look.bookends && <Bookend side="start" />}
                 {otherBlocks.map((b, i) => {
                   const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, listToneMap);
                   return (
@@ -205,6 +211,8 @@ export function TodayView() {
                     </li>
                   );
                 })}
+                {look.bookends && <Bookend side="end" />}
+                {look.decor && <Decor />}
               </ol>
             ) : (
               <p className="shelf-empty muted">No hay tareas planificadas ese día.</p>
