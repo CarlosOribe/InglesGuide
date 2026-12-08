@@ -184,7 +184,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .progress > i { display: block; height: 100%; background: var(--tone, var(--ink)); border-radius: inherit; }
 
 /* ---------- Shell ---------- */
-.app { min-height: 100%; display: grid; grid-template-rows: auto 1fr; }
+.app { min-height: 100%; display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); /* nada ensancha la ventana: lo largo se corta o desplaza */ }
 .topbar {
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; gap: 2rem;

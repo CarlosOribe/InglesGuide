@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "public sans",
+        "createdAt": "2026-12-08T04:40:15.888Z",
+        "reason": "user approved spec 2026-12-07-inglesguide-disenos-design.md (Tablero de salidas); DESIGN.md se actualiza en la etapa 3"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "jetbrains mono",
+        "createdAt": "2026-12-08T04:40:15.896Z",
+        "reason": "user approved spec 2026-12-07-inglesguide-disenos-design.md (Tablero de salidas); DESIGN.md se actualiza en la etapa 3"
+      }
+    ]
+  }
+}

@@ -54,3 +54,16 @@
 .furniture-sample { min-height: 17rem; margin-bottom: 1rem; }
 .furniture-sample .spine { flex: 0 0 4.5rem; }
 .furniture-rows { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem 1rem; align-items: center; justify-items: start; }
+
+/* Configuración → Diseño: miniaturas con colores fijos, se ven igual con cualquier diseño activo. */
+.design-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }
+.design-thumb { display: flex; height: 7rem; border-radius: 6px; overflow: hidden; margin-bottom: 0.5rem; }
+.design-thumb.is-clasico { align-items: flex-end; gap: 4px; padding: 0.9rem 1rem 0; background: #fff; border: 1px solid #dfe3ea; border-bottom: 7px solid #16243b; border-radius: 0; /* la tabla del estante, no un acento */ }
+.design-thumb.is-clasico i { flex: 0 0 1.6rem; height: 100%; border-radius: 2px 2px 0 0; }
+.design-thumb.is-clasico i:nth-child(2) { height: 82%; }
+.design-thumb.is-clasico i:nth-child(4) { height: 90%; }
+.design-thumb.is-salidas { flex-direction: column; justify-content: center; gap: 0; padding: 0.5rem 0.6rem; background: #0b0d10; border: 4px solid #14233b; }
+.design-thumb.is-salidas i { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.5rem; border-top: 1px solid #1d2128; font: 700 0.85rem/1 "JetBrains Mono", ui-monospace, monospace; font-style: normal; color: #ffd23f; }
+.design-thumb.is-salidas i:first-child { border-top: 0; }
+.design-thumb.is-salidas i.is-on { background: #1a1600; }
+.design-thumb.is-salidas span { flex: 1; height: 0.5rem; border-radius: 2px; }

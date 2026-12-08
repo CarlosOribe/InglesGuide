@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setDb } from "../db";
 import type { Db } from "../db/db";
@@ -107,4 +107,23 @@ test("al entrar el libro ya está abierto; al sacar otro del estante, ese se abr
   expect(cover.className).toContain("is-opening");
   expect(cover.querySelector(".cover-lid")).toHaveTextContent("Diez");
   expect(cover.querySelector(".cover-lid")).toHaveAttribute("aria-hidden", "true");
+});
+
+test("con el diseño Tablero de salidas, Hoy es un tablero y la tarea abierta, una tarjeta de embarque", async () => {
+  const { useAppearance } = await import("../settings/appearance");
+  useAppearance.setState({ design: "salidas" });
+  try {
+    render(<TodayView />);
+    const board = await screen.findByRole("list", { name: "Tareas de hoy" });
+    expect([...board.querySelectorAll(".flight-title")].map((t) => t.textContent)).toEqual(["Libro", "Diez"]);
+    expect(within(board).getByText("Embarcando")).toBeInTheDocument();
+    expect(within(board).getByText("A horario")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Libro" }).closest("article")).toHaveClass("pass");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Diez/ }));
+    await waitFor(async () => expect((await entriesFor(db, LUNES)).find((e) => e.title === "Diez")!.completed).toBe(1));
+    // Hecha sube arriba del tablero.
+    await waitFor(() => expect([...board.querySelectorAll(".flight-title")].map((t) => t.textContent)).toEqual(["Diez", "Libro"]));
+  } finally {
+    useAppearance.setState({ design: "clasico" });
+  }
 });

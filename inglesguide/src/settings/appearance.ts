@@ -6,6 +6,12 @@ import type { Tone } from "../ui/activity";
 export type SpineStyle = "liso" | "clasico" | "tela" | "minimal";
 export type Motion = "system" | "on" | "reduced";
 export type Paper = "normal" | "sepia" | "noche";
+/** La piel completa de la app (Configuración → Diseño). */
+export type Design = "clasico" | "salidas";
+export const DESIGNS: { id: Design; label: string; hint: string }[] = [
+  { id: "clasico", label: "Clásico", hint: "El estante de lomos, en claro u oscuro." },
+  { id: "salidas", label: "Tablero de salidas", hint: "Las tareas como vuelos: hora, puerta y estado." },
+];
 
 export type Wood = "liso" | "clara" | "oscura" | "metal";
 export type Wall = "lisa" | "papel" | "ladrillo";
@@ -47,7 +53,8 @@ export const MOTIONS: { id: Motion; label: string }[] = [
 export const DEFAULT_COLORS: Record<Tone, string> = { pdf: "#c33d28", audio: "#2b62a3", video: "#6845a9", anki: "#f0b400", libre: "#2c7a4a" };
 export type ToneColors = Partial<Record<Tone, string>>;
 
-export const useAppearance = create<{ spine: SpineStyle; motion: Motion; colors: ToneColors; thick: boolean; paper: Paper; furniture: Furniture }>()(() => ({
+export const useAppearance = create<{ design: Design; spine: SpineStyle; motion: Motion; colors: ToneColors; thick: boolean; paper: Paper; furniture: Furniture }>()(() => ({
+  design: "clasico",
   spine: "liso",
   furniture: FURNITURE,
   paper: "normal",
@@ -111,10 +118,14 @@ const valid = <T extends string>(value: unknown, options: { id: T }[], fallback:
 const applyMotion = (m: Motion) => {
   document.documentElement.dataset.motion = m;
 };
+const applyDesign = (d: Design) => {
+  document.documentElement.dataset.design = d;
+};
 
 /** Lee lo guardado; un valor roto o desconocido vuelve al de por defecto. */
 export async function loadAppearance(db: Db): Promise<void> {
   const read = (key: string) => getSetting<unknown>(db, key, null).catch(() => null);
+  const design = valid(await read("design"), DESIGNS, "clasico");
   const spine = valid(await read("spine_style"), SPINE_STYLES, "liso");
   const motion = valid(await read("motion"), MOTIONS, "system");
   const colors = cleanColors(await read("tone_colors"));
@@ -127,7 +138,8 @@ export async function loadAppearance(db: Db): Promise<void> {
     bookends: f.bookends === true,
     decor: f.decor === true,
   };
-  useAppearance.setState({ spine, motion, colors, thick, paper, furniture });
+  useAppearance.setState({ design, spine, motion, colors, thick, paper, furniture });
+  applyDesign(design);
   applyMotion(motion);
   applyColors(colors);
 }
@@ -174,6 +186,12 @@ export async function setThickSpines(db: Db, thick: boolean): Promise<void> {
 export async function setSpineStyle(db: Db, spine: SpineStyle): Promise<void> {
   useAppearance.setState({ spine });
   await setSetting(db, "spine_style", spine);
+}
+
+export async function setDesign(db: Db, design: Design): Promise<void> {
+  useAppearance.setState({ design });
+  applyDesign(design);
+  await setSetting(db, "design", design);
 }
 
 export async function setMotion(db: Db, motion: Motion): Promise<void> {

@@ -6,7 +6,7 @@ import { getSetting, setSetting } from "../library/libraryRepo";
 import { CAPTURE_PAUSE_KEY } from "../player/subtitles";
 import { RotateCcw } from "lucide-react";
 import { TONES, type Tone } from "../ui/activity";
-import { DEFAULT_COLORS, MOTIONS, PAPERS, SPINE_STYLES, WALLS, WOODS, resetColors, setFurniture, setMotion, setPaper, setSpineStyle, setThickSpines, setToneColor, useAppearance } from "./appearance";
+import { DESIGNS, DEFAULT_COLORS, MOTIONS, PAPERS, SPINE_STYLES, WALLS, WOODS, resetColors, setDesign, setFurniture, setMotion, setPaper, setSpineStyle, setThickSpines, setToneColor, useAppearance } from "./appearance";
 import { Bookend, Decor, useShelfLook } from "../today/ShelfDecor";
 
 const SAMPLE: { tone: Tone; title: string; meta: string }[] = [
@@ -16,7 +16,7 @@ const SAMPLE: { tone: Tone; title: string; meta: string }[] = [
 ];
 
 export function SettingsView() {
-  const { spine, motion, colors, thick, paper, furniture } = useAppearance();
+  const { design, spine, motion, colors, thick, paper, furniture } = useAppearance();
   const look = useShelfLook();
   const fail = (e: unknown) => console.error("No se pudo guardar la configuración", e);
   const [capturePause, setCapturePause] = useState(false);
@@ -31,6 +31,22 @@ export function SettingsView() {
         <p className="muted">El aspecto de la app. Los cambios se aplican y se guardan al instante.</p>
       </header>
 
+      <section aria-labelledby="design-title">
+        <h2 id="design-title" className="section-title">Diseño</h2>
+        <div className="design-options" role="radiogroup" aria-labelledby="design-title">
+          {DESIGNS.map((d) => (
+            <label key={d.id} className={`spine-option${design === d.id ? " is-on" : ""}`}>
+              <input type="radio" name="design" value={d.id} checked={design === d.id} onChange={() => setDesign(getDb(), d.id).catch(fail)} />
+              <DesignThumb id={d.id} />
+              <span className="spine-option-label">{d.label}</span>
+              <span className="muted spine-option-hint">{d.hint}</span>
+            </label>
+          ))}
+        </div>
+        <p className="muted settings-note">Cambia el aspecto de toda la app; las tareas, notas y botones siguen igual. El tema claro u oscuro y las opciones de lomos y estante son del diseño Clásico.</p>
+      </section>
+
+      {design === "clasico" && (<>
       <section aria-labelledby="spines-title">
         <h2 id="spines-title" className="section-title">Lomos</h2>
         <div className="spine-options" role="radiogroup" aria-labelledby="spines-title">
@@ -104,6 +120,8 @@ export function SettingsView() {
           Adornos en el hueco libre (una planta, una taza, libros acostados)
         </label>
       </section>
+
+      </>)}
 
       <section aria-labelledby="colors-title">
         <div className="colors-head">
@@ -181,5 +199,27 @@ export function SettingsView() {
         <p className="muted settings-note">Apagado, el audio sigue mientras completas la tarjeta para tus notas o Anki.</p>
       </section>
     </div>
+  );
+}
+
+/** Miniatura fija de cada diseño (no depende del diseño activo). */
+function DesignThumb({ id }: { id: string }) {
+  if (id === "salidas")
+    return (
+      <span className="design-thumb is-salidas" aria-hidden>
+        {[["08:00", "pdf", "on"], ["09:30", "audio", ""], ["10:00", "anki", ""]].map(([t, tone, on]) => (
+          <i key={t} className={on ? "is-on" : ""}>
+            <b>{t}</b>
+            <span style={{ background: `var(--c-${tone})` }} />
+          </i>
+        ))}
+      </span>
+    );
+  return (
+    <span className="design-thumb is-clasico" aria-hidden>
+      {["pdf", "audio", "anki", "video"].map((t) => (
+        <i key={t} style={{ background: `var(--c-${t})` }} />
+      ))}
+    </span>
   );
 }
