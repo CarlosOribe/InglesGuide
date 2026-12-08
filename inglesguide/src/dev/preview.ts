@@ -193,6 +193,7 @@ export async function startPreview(): Promise<Db> {
   const params = new URLSearchParams(location.search);
   if (params.get("spine")) await setSetting(db, "spine_style", params.get("spine"));
   if (params.get("design")) await setSetting(db, "design", params.get("design"));
+  if (params.get("theme")) await setSetting(db, "theme", params.get("theme"));
   if (params.get("colors")) await setSetting(db, "tone_colors", JSON.parse(params.get("colors")!));
   return db;
 }
