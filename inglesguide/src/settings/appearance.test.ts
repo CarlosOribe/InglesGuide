@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import { setSetting } from "../library/libraryRepo";
-import { DEFAULT_COLORS, loadAppearance, resetColors, setFurniture, setMotion, setPaper, setSpineStyle, setToneColor, textOn, useAppearance } from "./appearance";
+import { DEFAULT_COLORS, loadAppearance, resetColors, setDesign, setFurniture, setMotion, setPaper, setSpineStyle, setToneColor, textOn, useAppearance } from "./appearance";
 
 let db: Db;
 beforeEach(async () => {
@@ -79,4 +79,17 @@ test("el estante se guarda junto y descarta valores raros", async () => {
   await setSetting(db, "shelf_furniture", { wood: "plástico", wall: "ladrillo", bookends: "sí" });
   await loadAppearance(db);
   expect(useAppearance.getState().furniture).toEqual({ wood: "liso", wall: "ladrillo", bookends: false, decor: false });
+});
+
+test("el diseño se guarda, se aplica a la raíz y uno desconocido vuelve a clásico", async () => {
+  const db = await openMemoryDb();
+  await setDesign(db, "salidas");
+  expect(document.documentElement.dataset.design).toBe("salidas");
+  useAppearance.setState({ design: "clasico" });
+  await loadAppearance(db);
+  expect(useAppearance.getState().design).toBe("salidas");
+  await setSetting(db, "design", "vaporwave");
+  await loadAppearance(db);
+  expect(useAppearance.getState().design).toBe("clasico");
+  expect(document.documentElement.dataset.design).toBe("clasico");
 });

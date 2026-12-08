@@ -1,6 +1,7 @@
 import "./today.css";
 import { useCoverArt } from "./coverArt";
 import { Bookend, Decor, useShelfLook } from "./ShelfDecor";
+import { BoardingPass, DepartureBoard, PlannedBoard } from "./DepartureBoard";
 import { mediaExtent } from "../lib/tauriCommands";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Check, Flame, Plus, TriangleAlert } from "lucide-react";
@@ -51,6 +52,7 @@ export function TodayView() {
   const spineStyle = useAppearance((s) => s.spine);
   const thickOn = useAppearance((s) => s.thick);
   const look = useShelfLook();
+  const design = useAppearance((s) => s.design);
   const [thick, setThick] = useState<Record<string, number>>({});
 
   const refresh = useCallback(async () => {
@@ -155,6 +157,27 @@ export function TodayView() {
 
             {entries.length === 0 ? (
               <EmptyShelf />
+            ) : design === "salidas" ? (
+              <>
+                <DepartureBoard
+                  entries={entries}
+                  selectedId={selectedId}
+                  label="Tareas de hoy"
+                  toneOf={(e) => toneOfLink(e.link_kind, e.link_target, listToneMap)}
+                  onSelect={(e) => setSelectedId(e.id)}
+                  onToggle={toggle}
+                />
+                {selected && (
+                  <BoardingPass
+                    entry={selected}
+                    tone={toneOfLink(selected.link_kind, selected.link_target, listToneMap)}
+                    info={cover}
+                    active={activeEntry === selected.id}
+                    onStart={() => start(selected)}
+                    onToggle={() => toggle(selected)}
+                  />
+                )}
+              </>
             ) : (
               <ol className="shelf" data-spine={spineStyle} data-thick={thickOn || undefined} {...look.attrs} aria-label="Tareas de hoy">
                 {look.bookends && <Bookend side="start" />}
@@ -196,7 +219,12 @@ export function TodayView() {
               <h1 id="today-title">Plan del {DAY_NAMES[otherDay]}</h1>
               <p className="muted">Lo que la rutina activa tiene previsto ese día.</p>
             </header>
-            {otherBlocks.length ? (
+            {otherBlocks.length && design === "salidas" ? (
+              <PlannedBoard
+                label={`Tareas del ${DAY_NAMES[otherDay]}`}
+                items={otherBlocks.map((b) => ({ key: b.blockKey, time: b.time, title: b.title, tone: toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, listToneMap) }))}
+              />
+            ) : otherBlocks.length ? (
               <ol className="shelf is-preview" data-spine={spineStyle} data-thick={thickOn || undefined} {...look.attrs} aria-label={`Tareas del ${DAY_NAMES[otherDay]}`}>
                 {look.bookends && <Bookend side="start" />}
                 {otherBlocks.map((b, i) => {
