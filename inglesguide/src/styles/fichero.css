@@ -42,7 +42,7 @@
   accent-color: var(--rail);
 }
 
-/* Tintes claros aunque el tema del sistema sea oscuro: las fichas siempre son claras. */
+/* Tintes claros en el tema claro; el oscuro los redefine más abajo. */
 :root[data-design="fichero"] .tone-pdf { --tone-tint: var(--tint-pdf, #fbebe8); }
 :root[data-design="fichero"] .tone-audio { --tone-tint: var(--tint-audio, #e9f0f8); }
 :root[data-design="fichero"] .tone-video { --tone-tint: var(--tint-video, #f0ebf8); }
@@ -74,10 +74,10 @@
   :root[data-design="fichero"] .reader-body > .notes-panel { top: 3.6rem; height: calc(100vh - 3.6rem); }
   :root[data-design="fichero"] .player.with-notes .player-side { top: 1rem; height: calc(100vh - 2rem); }
 }
-/* Con el riel, la columna lateral de Hoy baja antes. */
+/* Con el riel, la columna lateral de Hoy se angosta en vez de bajar: sigue a la vista. */
 @media (min-width: 1101px) and (max-width: 1330px) {
-  :root[data-design="fichero"] .today { grid-template-columns: 1fr; gap: 2rem; }
-  :root[data-design="fichero"] .today-side { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); align-items: start; }
+  :root[data-design="fichero"] .today { grid-template-columns: minmax(0, 1fr) 15rem; gap: 2rem; }
+  :root[data-design="fichero"] .quick-row { flex-wrap: wrap; }
 }
 @media (max-width: 760px) {
   :root[data-design="fichero"] .topbar { background: var(--rail); border: 0; color: var(--rail-ink); --ink: var(--rail-ink); --muted: #b7c2b8; --shelf: var(--rail-2); --paper: var(--rail-2); --on-ink: var(--rail); }
@@ -92,7 +92,7 @@
 :root[data-design="fichero"] .btn.primary:hover { background: var(--rail-2); }
 
 /* ---------- Hoy: la ficha «Ahora» y las fichas del día ---------- */
-.file-box { display: grid; gap: 2rem; margin: 1.4rem 0 1.5rem; }
+.file-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; margin: 1.4rem 0 1.5rem; }
 .file-tab {
   position: absolute; top: -1.3rem; left: min(var(--tab-x, 0px), calc(100% - 7rem)); height: 1.35rem; padding: 0.2rem 0.75rem 0;
   border-radius: 5px 5px 0 0; background: var(--tone); color: var(--on-tone, #fff);
@@ -105,10 +105,13 @@
 .file-now .file-tab { top: calc(-1.3rem - 5px); }
 .now-when { font-weight: 700; color: var(--now); font-variant-numeric: tabular-nums; }
 .file-now h3 { font: 800 1.9rem/1.15 var(--font); overflow-wrap: anywhere; }
-.now-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; color: var(--muted); font-weight: 500; }
+.now-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; min-width: 0; color: var(--muted); font-weight: 500; }
+.now-resource { min-width: 0; overflow-wrap: anywhere; }
 .now-meta svg { width: 1rem; height: 1rem; }
-.now-progress { font: 700 var(--fs-xl)/1 var(--font); color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.now-progress b { font: 800 3.5rem/1 var(--font); color: var(--ink); }
+.now-progress { color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.now-bar { display: flex; align-items: center; gap: 0.6rem; flex: 1 1 9rem; max-width: 16rem; }
+.now-bar .file-bar { flex: 1; }
+.now-bar b { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .now-note { display: flex; gap: 0.45rem; align-items: flex-start; color: var(--muted); }
 .now-note.is-warn { color: var(--danger); font-weight: 600; }
 .now-note svg { width: 1.1rem; height: 1.1rem; flex: none; margin-top: 0.15rem; }
@@ -151,13 +154,14 @@
 /* Columna lateral: fichas blancas. */
 :root[data-design="fichero"] .today-side > section { background: var(--card); border-radius: var(--r-sm); box-shadow: var(--card-shadow); padding: 1.1rem 1.2rem; }
 :root[data-design="fichero"] .week-day[aria-pressed="true"] { border-color: var(--rail); }
+/* El rojo es solo de la ficha en curso: la racha va en verde riel. */
+:root[data-design="fichero"] .streak-link svg { color: var(--rail); }
 
 @media (max-width: 760px) {
   .file-card { grid-template-columns: 3rem 1.75rem minmax(0, 1fr); }
   .file-card .file-bar { grid-column: 3; }
   .file-card:nth-child(n) { --tab-x: 0; }
   .file-now { padding: 1.2rem 1.1rem; }
-  .now-progress b { font-size: 2.6rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   :root[data-design="fichero"]:not([data-motion="reduced"]) .file-card { transition: transform 0.15s ease; }
@@ -174,7 +178,8 @@
   padding: 0.45rem 0.5rem 0.5rem 0.85rem; position: relative;
 }
 :root[data-design="fichero"] .book:first-child { border-top: 0; }
-:root[data-design="fichero"] .book::before { content: ""; position: absolute; left: 0; top: 0.45rem; bottom: 0.45rem; width: 5px; border-radius: 0 3px 3px 0; background: var(--tone); }
+/* La pestaña de cada renglón, arriba, como la de las fichas de Hoy. */
+:root[data-design="fichero"] .book::before { content: ""; position: absolute; left: 0.85rem; top: 0; width: 2.5rem; height: 4px; border-radius: 0 0 3px 3px; background: var(--tone); }
 :root[data-design="fichero"] .book-time { font-weight: 700; color: var(--rail); opacity: 1; }
 
 /* ---------- Reproductor: la cola como fichas en fila ---------- */
@@ -185,10 +190,10 @@
 :root[data-design="fichero"] .ep { flex: none; margin: 0 !important; border-top: 1px solid var(--rule); }
 :root[data-design="fichero"] .ep:first-child { border-top: 0; }
 :root[data-design="fichero"] .ep button {
-  display: grid; grid-template-columns: 0.35rem 2.2rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem;
-  padding: 0.6rem 0; background: none; color: var(--ink); border-radius: 0; box-shadow: none; text-align: left;
+  position: relative; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem;
+  padding: 0.75rem 0 0.6rem; background: none; color: var(--ink); border-radius: 0; box-shadow: none; text-align: left;
 }
-:root[data-design="fichero"] .ep button::before { content: ""; align-self: stretch; border-radius: 2px; background: var(--tone); }
+:root[data-design="fichero"] .ep button::before { content: ""; position: absolute; left: 0; top: 0; width: 2.2rem; height: 4px; border-radius: 0 0 3px 3px; background: var(--tone); }
 :root[data-design="fichero"] .ep button:hover { transform: none; }
 :root[data-design="fichero"] .ep button:hover .ep-title { text-decoration: underline; text-underline-offset: 3px; }
 :root[data-design="fichero"] .ep button[aria-current="true"] { transform: none; outline: 0; box-shadow: inset 0 3px 0 var(--now); background: var(--ep-now, #f3f1ec); }
@@ -229,7 +234,7 @@
   --selection: color-mix(in srgb, var(--c-anki) 40%, #263028);
   --card: #263028;
   --rule: #2f3b33;
-  --now: #e0483a;
+  --now: #d63a2c;
   --ep-now: #2f3b33;
   --card-shadow: 0 1px 0 #0006, 0 6px 14px -10px #000c;
   --anki-text: var(--c-anki); --danger: #ff8a80; --danger-tint: #3a1c22; --danger-line: #6b2e35;
@@ -243,4 +248,6 @@
 :root[data-design="fichero"][data-theme="dark"] .tone-libre { --tone-tint: var(--tint-libre-dark, #163121); }
 :root[data-design="fichero"][data-theme="dark"] .file-check:has(input:checked) { background: #6f8574; border-color: #6f8574; }
 :root[data-design="fichero"][data-theme="dark"] .file-bar i { background: #8fae96; }
-:root[data-design="fichero"][data-theme="dark"] :is(.file-time, .ep-num, .book-time) { color: #8fae96; }
+:root[data-design="fichero"][data-theme="dark"] :is(.file-time, .ep-num, .book-time, .streak-link svg) { color: #8fae96; }
+/* El texto rojo sobre ficha oscura necesita un rojo más claro (el botón conserva #d63a2c). */
+:root[data-design="fichero"][data-theme="dark"] .now-when { color: #ff7b6e; }
