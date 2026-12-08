@@ -1,0 +1,78 @@
+/* InglesGuide · diseño «Pizarra de aula» (Configuración → Diseño).
+   Pizarra verde con marco de madera; la tiza (Kalam) solo en títulos y números grandes, el resto en Atkinson Hyperlegible Next.
+   El amarillo tiza es solo de la tarea actual y su botón. Todo cuelga de :root[data-design="pizarra"]. */
+
+@font-face { font-family: "Kalam"; font-style: normal; font-weight: 400; font-display: swap; src: url("../assets/fonts/kalam-400-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Kalam"; font-style: normal; font-weight: 400; font-display: swap; src: url("../assets/fonts/kalam-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Kalam"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/fonts/kalam-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Kalam"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/fonts/kalam-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root[data-design="pizarra"] {
+  --ink: #eef0e6;
+  --ink-2: #dde4dc;
+  --muted: #c9d6cc;
+  --faint: #a3b6a8;
+  --paper: #2f4a3c;
+  --shelf: #2a4236;
+  --shelf-2: #355343;
+  --line: #ffffff26;
+  --line-strong: #ffffff4d;
+  --on-ink: #2a4236;
+  --plank: #b88c5c;
+  --placeholder: #a3b6a8;
+  --danger: #ff9c8f;
+  --danger-tint: #4a2a26;
+  --danger-line: #7a3b33;
+  --anki-text: var(--c-anki);
+  --selection: color-mix(in srgb, #f4d35e 40%, #2a4236);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px -12px rgb(0 0 0 / 0.5);
+
+  /* La pizarra y su marco */
+  --board: #2a4236;
+  --board-hi: #3c5a4a;
+  --wood: #b88c5c;
+  --wood-dark: #6e5236;
+  --wood-edge: #5c4229;
+  --chalk-yellow: #f4d35e;
+  --chalk: "Kalam", "Atkinson Hyperlegible Next", cursive;
+
+  --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --r-sm: 4px;
+  --r-md: 6px;
+  color-scheme: dark;
+  accent-color: var(--chalk-yellow);
+}
+/* Tintes oscuros aunque el tema del sistema sea claro. */
+:root[data-design="pizarra"] .tone-pdf { --tone-tint: var(--tint-pdf-dark, #3a201d); }
+:root[data-design="pizarra"] .tone-audio { --tone-tint: var(--tint-audio-dark, #172a42); }
+:root[data-design="pizarra"] .tone-video { --tone-tint: var(--tint-video-dark, #271e3d); }
+:root[data-design="pizarra"] .tone-anki { --tone-tint: var(--tint-anki-dark, #3a3116); }
+:root[data-design="pizarra"] .tone-libre { --tone-tint: var(--tint-libre-dark, #163121); }
+/* El color de cada actividad, aclarado para leerse sobre el verde. */
+:root[data-design="pizarra"] [class*="tone-"] { --chalk-tone: color-mix(in srgb, var(--tone) 55%, white); }
+
+/* ---------- La pizarra: marco de madera alrededor de cada pantalla ---------- */
+:root[data-design="pizarra"] body { background: var(--wood-dark); }
+:root[data-design="pizarra"] .topbar {
+  background: var(--wood-dark); border-bottom: 0; color: #f3e7d3;
+  --ink: #f3e7d3; --muted: #d9c6a8; --shelf: #5c4229; --shelf-2: #7a5a3c; --paper: #5c4229; --line-strong: #8a6a4a; --on-ink: var(--wood-dark);
+}
+:root[data-design="pizarra"] .brand span { font: 700 1.5rem/1 var(--chalk); }
+:root[data-design="pizarra"] .mainnav button { font-weight: 700; }
+:root[data-design="pizarra"] .mainnav button[aria-current="page"]::after { background: var(--chalk-yellow); }
+:root[data-design="pizarra"] .theme-toggle { display: none; }
+:root[data-design="pizarra"] .view {
+  margin: 0.25rem 1rem 1.25rem; border: 12px solid var(--wood); border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 2px var(--wood-dark), 0 8px 0 var(--wood-edge);
+  background: radial-gradient(ellipse at 30% 15%, var(--board-hi), var(--board) 70%) fixed;
+}
+@media (max-width: 760px) {
+  :root[data-design="pizarra"] .view { margin: 0; border-width: 6px; box-shadow: none; }
+}
+
+/* ---------- Tiza: títulos y números grandes ---------- */
+:root[data-design="pizarra"] h1 { font-family: var(--chalk); font-weight: 700; letter-spacing: 0; }
+:root[data-design="pizarra"] .section-title { font: 700 var(--fs-xl)/1.1 var(--chalk); color: var(--ink); letter-spacing: 0; text-transform: none; }
+:root[data-design="pizarra"] :is(.media-clock, .cover-progress b, .stat-value) { font-family: var(--chalk); }
+:root[data-design="pizarra"] .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--board); }

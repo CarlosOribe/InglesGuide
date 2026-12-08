@@ -22,3 +22,14 @@ export function longDate(date: string): string {
   const s = LONG.format(new Date(y, m - 1, d)).replace(",", "");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+const EN_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
+const EN_MONTH = new Intl.DateTimeFormat("en-GB", { month: "long" });
+
+/** La fecha como se escribe en la pizarra: «Monday, 7th December». */
+export function chalkDate(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const day = new Date(y, m - 1, d);
+  const suffix = d % 100 >= 11 && d % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][d % 10] ?? "th");
+  return `${EN_DAY.format(day)}, ${d}${suffix} ${EN_MONTH.format(day)}`;
+}

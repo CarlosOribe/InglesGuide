@@ -2,6 +2,7 @@ import "./styles/app.css";
 import "./styles/salidas.css";
 import "./styles/casete.css";
 import "./styles/fichero.css";
+import "./styles/pizarra.css";
 import { CalendarCheck, Flame, Library, NotebookPen, NotebookText, Settings } from "lucide-react";
 import { useNav, type View } from "./nav/navStore";
 import { TimerDisplay } from "./timer/TimerDisplay";

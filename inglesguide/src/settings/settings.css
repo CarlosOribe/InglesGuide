@@ -81,3 +81,7 @@
 .design-thumb.is-fichero .thumb-cards > span.is-now { border-top: 3px solid #d63a2c; }
 .design-thumb.is-fichero .thumb-cards b { position: absolute; left: 6px; top: -9px; width: 1.8rem; height: 7px; border-radius: 3px 3px 0 0; }
 .design-thumb.is-fichero .thumb-cards i { display: block; margin: 0.6rem 0.5rem 0; height: 4px; border-radius: 2px; background: #d9e5f1; }
+.design-thumb.is-pizarra { flex-direction: column; gap: 6px; padding: 0.5rem 0.75rem; background: radial-gradient(ellipse at 30% 20%, #3c5a4a, #2a4236 70%); border: 6px solid #b88c5c; }
+.design-thumb.is-pizarra b { font: 700 1rem/1 "Kalam", cursive; color: #eef0e6; }
+.design-thumb.is-pizarra i { display: block; height: 5px; width: 70%; border-radius: 3px; background: #c9d6cc99; }
+.design-thumb.is-pizarra i.is-now { width: 85%; height: 9px; background: none; border: 2px solid #f4d35e; }

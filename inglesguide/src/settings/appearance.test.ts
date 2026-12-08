@@ -102,3 +102,12 @@ test("el diseño fichero se guarda y se aplica a la raíz", async () => {
   await loadAppearance(db);
   expect(useAppearance.getState().design).toBe("fichero");
 });
+
+test("el diseño pizarra se guarda y se aplica a la raíz", async () => {
+  const db = await openMemoryDb();
+  await setDesign(db, "pizarra");
+  expect(document.documentElement.dataset.design).toBe("pizarra");
+  useAppearance.setState({ design: "clasico" });
+  await loadAppearance(db);
+  expect(useAppearance.getState().design).toBe("pizarra");
+});
