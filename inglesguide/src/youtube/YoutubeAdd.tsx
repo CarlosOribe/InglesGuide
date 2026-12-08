@@ -5,29 +5,32 @@ import { ytFetchSubs, ytProbe, type YtProbe } from "../lib/tauriCommands";
 import { useDownloads, ytMessage } from "./downloadsStore";
 import { addLinks } from "./youtubeRepo";
 
-function isYoutube(url: string): boolean {
+const hostOf = (url: string) => {
   try {
-    return /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(new URL(url.trim()).hostname);
+    const u = new URL(url.trim());
+    return u.protocol === "https:" && !u.username && u.hostname.includes(".") ? u.hostname : null;
   } catch {
-    return false;
+    return null;
   }
-}
+};
+const isYoutube = (host: string) => /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(host);
 
 const mb = (bytes: number) => (bytes / 1e6).toLocaleString("es", { maximumFractionDigits: bytes < 1e7 ? 1 : 0 });
 
-/** Pegar un enlace de YouTube y elegir: descargarlo o guardar solo el enlace. */
+/** Pegar un enlace de YouTube u otra página. YouTube: descargar o guardar solo el enlace; otras páginas: descargar. */
 export function YoutubeAdd({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const [url, setUrl] = useState("");
   const [probe, setProbe] = useState<YtProbe | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const busyDownload = useDownloads((s) => !!s.active);
+  const youtube = isYoutube(hostOf(url) ?? "");
 
   async function search(ev: React.FormEvent) {
     ev.preventDefault();
     setProbe(null);
     setError("");
-    if (!isYoutube(url)) return setError("Pega un enlace de YouTube (youtube.com o youtu.be).");
+    if (!hostOf(url)) return setError("Pega un enlace que empiece con https:// (YouTube, Vimeo, TED…).");
     setBusy(true);
     try {
       setProbe(await ytProbe(url.trim()));
@@ -55,11 +58,11 @@ export function YoutubeAdd({ onClose, onSaved }: { onClose: () => void; onSaved:
   }
 
   return (
-    <section className="yt-add" aria-label="Agregar de YouTube">
+    <section className="yt-add" aria-label="Agregar de internet">
       <form className="yt-form" onSubmit={search}>
         <label className="field">
-          Enlace de YouTube
-          <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" autoFocus />
+          Enlace del video o la lista
+          <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://… (YouTube, Vimeo, TED, podcasts…)" autoFocus />
         </label>
         <button className="btn primary" type="submit" disabled={busy || !url.trim()}>
           <Search aria-hidden /> {busy ? "Buscando…" : "Buscar"}
@@ -87,14 +90,17 @@ export function YoutubeAdd({ onClose, onSaved }: { onClose: () => void; onSaved:
                 <small>Funciona sin internet · ocupa espacio en tu equipo</small>
               </span>
             </button>
-            <button className="btn yt-option" onClick={saveLink}>
-              <Cloud aria-hidden />
-              <span>
-                <b>Guardar enlace</b>
-                <small>Se reproduce desde YouTube · necesita internet</small>
-              </span>
-            </button>
+            {youtube && (
+              <button className="btn yt-option" onClick={saveLink}>
+                <Cloud aria-hidden />
+                <span>
+                  <b>Guardar enlace</b>
+                  <small>Se reproduce desde YouTube · necesita internet</small>
+                </span>
+              </button>
+            )}
           </div>
+          {!youtube && <p className="muted">Solo YouTube se puede ver sin descargar; de esta página se baja a tu equipo.</p>}
           {busyDownload && <p className="muted">Ya hay una descarga en curso</p>}
         </div>
       )}

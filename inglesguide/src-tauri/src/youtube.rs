@@ -1,4 +1,4 @@
-//! YouTube con yt-dlp: consultar un enlace, descargar (de a una) y bajar solo subtítulos.
+//! Videos de YouTube y otras páginas con yt-dlp: consultar un enlace, descargar (de a una) y bajar solo subtítulos.
 //! La app solo escribe en su carpeta de descargas y en su caché.
 
 use serde::Serialize;
@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 
-const FORMAT: &str = "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]";
+const FORMAT: &str = "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/bv*[height<=?720]+ba/b";
 const SUB_ARGS: [&str; 7] = ["--write-subs", "--write-auto-subs", "--sub-langs", "en,en-orig,en-US,en-GB", "--sub-format", "vtt", "--no-warnings"];
 /// Para la consulta: preferir lo mismo que se bajaría, sin fallar si no existe (directos, videos raros).
 const PROBE_SORT: &str = "res:720,ext:mp4:m4a";
@@ -93,25 +93,22 @@ pub fn parse_progress(line: &str) -> Option<Progress> {
     Some(Progress { title: if title == "NA" { String::new() } else { title.to_string() }, percent, index, count })
 }
 
-/// Solo enlaces https de YouTube: nada que yt-dlp pueda leer como opción, archivo u otro sitio.
-pub fn valid_youtube_url(url: &str) -> bool {
+/// Enlaces https de cualquier página con nombre de dominio: nada que yt-dlp pueda leer como opción,
+/// archivo, búsqueda (`ytsearch:`) o equipo local.
+pub fn valid_media_url(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else { return false };
     let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    if authority.contains('@') {
-        return false;
-    }
-    let host = authority.to_ascii_lowercase();
-    let host = ["www.", "m.", "music."].iter().find_map(|p| host.strip_prefix(p)).unwrap_or(&host);
-    matches!(host, "youtube.com" | "youtu.be" | "youtube-nocookie.com")
+    let host = authority.split(':').next().unwrap_or_default();
+    !authority.contains('@') && host.contains('.') && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
 }
 
-const NOT_YOUTUBE: &str = "Pega un enlace de YouTube (youtube.com o youtu.be).";
+const BAD_URL: &str = "Pega un enlace que empiece con https:// (YouTube, Vimeo, TED…).";
 
 /// Nombre de carpeta seguro para el título de una lista (yt-dlp además expande `$VAR` en `-P`).
 pub fn sanitize_folder(name: &str) -> String {
     let clean: String = name.chars().map(|c| if c == '/' || c == '\0' || c == '$' { '-' } else { c }).collect();
     let clean = clean.trim().trim_matches('.').trim();
-    if clean.is_empty() { "Lista de YouTube".into() } else { clean.into() }
+    if clean.is_empty() { "Lista descargada".into() } else { clean.into() }
 }
 
 /// Restos de una descarga a medias (también los ignora el escáner de la biblioteca).
@@ -137,6 +134,12 @@ pub fn cleanup_partials(dir: &Path) {
 pub fn classify_error(stderr: &str) -> String {
     if stderr.contains("Requested format is not available") || stderr.contains("n challenge solving failed") {
         return "yt-dlp-viejo".into();
+    }
+    if stderr.contains("logged-in") || stderr.contains("--cookies") || stderr.contains("Sign in") {
+        return "Esa página pide iniciar sesión: no se puede bajar desde la app.".into();
+    }
+    if stderr.contains("Unsupported URL") {
+        return "Esa página no tiene un video que yt-dlp sepa bajar.".into();
     }
     stderr.lines().find(|l| l.starts_with("ERROR:")).map(|l| l.trim_start_matches("ERROR:").trim().to_string()).unwrap_or_else(|| "La descarga falló".into())
 }
@@ -172,8 +175,8 @@ pub fn yt_download_root(app: AppHandle) -> Result<String, String> {
 
 #[tauri::command]
 pub async fn yt_probe(url: String) -> Result<Probe, String> {
-    if !valid_youtube_url(&url) {
-        return Err(NOT_YOUTUBE.into());
+    if !valid_media_url(&url) {
+        return Err(BAD_URL.into());
     }
     tauri::async_runtime::spawn_blocking(move || {
         let out = yt_dlp().args(["-J", "--flat-playlist", "--no-warnings", "-S", PROBE_SORT, "--", &url]).output().map_err(not_installed)?;
@@ -190,8 +193,8 @@ pub async fn yt_probe(url: String) -> Result<Probe, String> {
 /// Descarga en un hilo; avisa con `yt-progress`, y al final `yt-done` o `yt-error`.
 #[tauri::command]
 pub fn yt_download(app: AppHandle, url: String, playlist_title: Option<String>) -> Result<(), String> {
-    if !valid_youtube_url(&url) {
-        return Err(NOT_YOUTUBE.into());
+    if !valid_media_url(&url) {
+        return Err(BAD_URL.into());
     }
     let mut running = RUNNING.lock().map_err(|e| e.to_string())?;
     if running.is_some() {
@@ -354,12 +357,18 @@ mod tests {
     }
 
     #[test]
-    fn solo_enlaces_de_youtube() {
-        for ok in ["https://www.youtube.com/watch?v=jNQXAC9IVRw", "https://youtu.be/jNQXAC9IVRw", "https://m.youtube.com/playlist?list=PL1", "https://music.youtube.com/watch?v=x"] {
-            assert!(valid_youtube_url(ok), "{ok}");
+    fn pagina_sin_video() {
+        assert_eq!(classify_error("ERROR: Unsupported URL: https://example.com/x\n"), "Esa página no tiene un video que yt-dlp sepa bajar.");
+        assert_eq!(classify_error("ERROR: [vimeo] 1: The web client only works when logged-in. Use --cookies\n"), "Esa página pide iniciar sesión: no se puede bajar desde la app.");
+    }
+
+    #[test]
+    fn enlaces_https_de_cualquier_pagina() {
+        for ok in ["https://www.youtube.com/watch?v=jNQXAC9IVRw", "https://youtu.be/jNQXAC9IVRw", "https://vimeo.com/76979871", "https://www.ted.com/talks/x", "https://www.bbc.co.uk/learningenglish/x?a=1#t"] {
+            assert!(valid_media_url(ok), "{ok}");
         }
-        for bad in ["-o/etc/x", "--exec=rm", "http://www.youtube.com/watch?v=x", "https://youtube.com.evil.com/x", "https://evil.com/?u=youtube.com", "file:///etc/passwd"] {
-            assert!(!valid_youtube_url(bad), "{bad}");
+        for bad in ["-o/etc/x", "--exec=rm", "http://vimeo.com/1", "https://user@evil.com/x", "https://localhost/x", "https:///x", "https://a b.com/x", "file:///etc/passwd", "ytsearch:hola"] {
+            assert!(!valid_media_url(bad), "{bad}");
         }
     }
 
@@ -367,8 +376,8 @@ mod tests {
     fn nombres_de_carpeta() {
         assert_eq!(sanitize_folder("$PATH tips"), "-PATH tips");
         assert_eq!(sanitize_folder("Curso A/B "), "Curso A-B");
-        assert_eq!(sanitize_folder("  "), "Lista de YouTube");
-        assert_eq!(sanitize_folder(".."), "Lista de YouTube");
+        assert_eq!(sanitize_folder("  "), "Lista descargada");
+        assert_eq!(sanitize_folder(".."), "Lista descargada");
     }
 
     #[test]
