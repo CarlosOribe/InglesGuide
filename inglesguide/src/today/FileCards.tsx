@@ -1,4 +1,5 @@
 import { Check, TriangleAlert } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { TONES, type Tone } from "../ui/activity";
 import { fmtMinutes } from "../ui/format";
 import type { DailyEntry } from "../routine/routineRepo";
@@ -17,11 +18,13 @@ export function fileOrder<T extends { id: number; time: string | null; completed
 
 const clamp = (r: number) => Math.max(0, Math.min(1, r)) * 100;
 
-export function FileCards({ entries, selectedId, toneOf, label, info, activeId, onSelect, onToggle, onStart }: {
+export function FileCards({ entries, selectedId, toneOf, label, isToday, info, activeId, onSelect, onToggle, onStart }: {
   entries: DailyEntry[];
   selectedId: number | null;
   toneOf: (e: DailyEntry) => Tone;
   label: string;
+  /** Si se mira hoy: la ficha elegida dice «Ahora»; otro día, «Elegida». */
+  isToday: boolean;
   /** Datos de la ficha en curso. */
   info: CoverInfo | null;
   activeId: number | null;
@@ -31,11 +34,13 @@ export function FileCards({ entries, selectedId, toneOf, label, info, activeId, 
 }) {
   const ratios = useRatios(entries);
   const { now, rest } = fileOrder(entries, selectedId);
+  // Al elegir una ficha su <li> desaparece: el foco pasa al botón de la ficha elegida.
+  const focusNow = useRef(false);
   return (
     <div className="file-box">
-      {now && <NowCard entry={now} tone={toneOf(now)} label={label} info={info} active={activeId === now.id} onStart={() => onStart(now)} onToggle={() => onToggle(now)} />}
+      {now && <NowCard entry={now} tone={toneOf(now)} label={label} isToday={isToday} focusRef={focusNow} info={info} active={activeId === now.id} onStart={() => onStart(now)} onToggle={() => onToggle(now)} />}
       {rest.length > 0 && (
-        <ol className="file-cards" aria-label="Tareas de hoy">
+        <ol className="file-cards" aria-label={label}>
           {rest.map((e) => {
             const tone = toneOf(e);
             return (
@@ -46,7 +51,7 @@ export function FileCards({ entries, selectedId, toneOf, label, info, activeId, 
                   <input type="checkbox" checked={!!e.completed} onChange={() => onToggle(e)} aria-label={e.title} />
                   <Check aria-hidden />
                 </label>
-                <button className="file-open" onClick={() => onSelect(e)}>
+                <button className="file-open" onClick={() => { focusNow.current = true; onSelect(e); }}>
                   <span className="file-title">{e.title}</span>
                   <small>{TONES[tone].label}{e.seconds_spent > 0 && <> · {fmtMinutes(e.seconds_spent)} hoy</>}</small>
                 </button>
@@ -63,30 +68,32 @@ export function FileCards({ entries, selectedId, toneOf, label, info, activeId, 
 }
 
 /** La ficha en curso: grande, con línea roja, renglones, el avance y el botón para seguir. */
-function NowCard({ entry, tone, label, info, active, onStart, onToggle }: {
-  entry: DailyEntry; tone: Tone; label: string; info: CoverInfo | null; active: boolean; onStart: () => void; onToggle: () => void;
+function NowCard({ entry, tone, label, isToday, focusRef, info, active, onStart, onToggle }: {
+  entry: DailyEntry; tone: Tone; label: string; isToday: boolean; focusRef: { current: boolean }; info: CoverInfo | null; active: boolean; onStart: () => void; onToggle: () => void;
 }) {
   const { Icon, label: kind } = TONES[tone];
   const p = info?.progress;
+  const go = useRef<HTMLButtonElement>(null);
+  const tag = isToday ? "Ahora" : "Elegida";
+  useEffect(() => {
+    if (!focusRef.current) return;
+    focusRef.current = false;
+    go.current?.focus();
+  }, [entry.id, focusRef]);
   return (
-    <section className={`file-now tone-${tone}${entry.completed ? " is-done" : ""}`} aria-label={`${label}: Ahora`}>
+    <section className={`file-now tone-${tone}${entry.completed ? " is-done" : ""}`} aria-label={`${label}: ${tag}`}>
       <span className="file-tab" aria-hidden>{kind}</span>
-      <p className="now-when">Ahora{entry.time && <> · {entry.time}</>}</p>
+      <p className="now-when">{tag}{entry.time && <> · {entry.time}</>}</p>
       <h3>{entry.title}</h3>
       <p className="now-meta">
         <Icon aria-hidden /> {kind}
-        {info?.resource && <> · {info.resource}</>}
+        {info?.resource && <span className="now-resource">· {info.resource}</span>}
       </p>
       {p && (
         <p className="now-progress">
-          <b>{p.value}</b>
-          {p.of && <span> / {p.of}</span>}
+          Va por {p.value}
+          {p.of && <> de {p.of}</>}
         </p>
-      )}
-      {p?.ratio != null && (
-        <span className="file-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.ratio * 100)} aria-label="Avance">
-          <i style={{ width: `${clamp(entry.completed ? 1 : p.ratio)}%` }} />
-        </span>
       )}
       {info?.note && (
         <p className={`now-note${info.missing ? " is-warn" : ""}`}>
@@ -94,9 +101,17 @@ function NowCard({ entry, tone, label, info, active, onStart, onToggle }: {
         </p>
       )}
       <div className="now-actions">
-        <button className="btn lg now-go" onClick={onStart}>
+        <button ref={go} className="btn lg now-go" onClick={onStart}>
           {active ? "Volver al recurso" : (info?.verb ?? "Empezar")}
         </button>
+        {p?.ratio != null && (
+          <span className="now-bar">
+            <span className="file-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamp(entry.completed ? 1 : p.ratio))} aria-label="Avance">
+              <i style={{ width: `${clamp(entry.completed ? 1 : p.ratio)}%` }} />
+            </span>
+            <b aria-hidden>{Math.round(clamp(entry.completed ? 1 : p.ratio))} %</b>
+          </span>
+        )}
         <label className="check">
           <input type="checkbox" checked={!!entry.completed} onChange={onToggle} aria-label={entry.title} />
           Hecha

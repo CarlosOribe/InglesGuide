@@ -19,6 +19,6 @@ STORY: Abrís Hoy y la pizarra ya tiene la fecha escrita en inglés y la lista d
 
 FIRST VIEWPORT: Barra de madera oscura arriba con InglesGuide en tiza, las secciones y el cronómetro. Debajo, la pizarra enmarcada: a la izquierda la fecha y la lista; a la derecha «This week» y el tiempo de hoy. Acción principal: el botón amarillo de la tarea encerrada.
 
-FORM: Pizarra de aula, boceto propuesto el 2026-12-08 (`mocks/decision/pizarra.html`) y elegido por el usuario. Movimiento firma: el trazo amarillo que encierra lo actual se repite en el episodio que suena en la cola del reproductor.
+FORM: Pizarra de aula, boceto propuesto el 2026-12-08 (`mocks/decision/pizarra.html`) y elegido por el usuario; seed: none (pinned). Movimiento firma: el trazo amarillo que encierra lo actual se repite en el episodio que suena en la cola del reproductor.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

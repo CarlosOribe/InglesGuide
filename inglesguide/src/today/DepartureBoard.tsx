@@ -131,7 +131,7 @@ export function BoardingPass({ entry, tone, info, active, onStart, onToggle }: {
         {art && <img className="pass-art" src={art} alt={`Portada de ${info?.resource ?? entry.title}`} />}
         <div>
           <small>Tarea</small>
-          <h2 id={`pass-${entry.id}`}>{entry.title}</h2>
+          <h2 id={`pass-${entry.id}`}>{entry.title.replace(/ · /g, "\u00a0· ")}</h2>
           <p className="pass-meta">
             <Icon aria-hidden /> {label}
             {entry.time && <> · {entry.time}</>}

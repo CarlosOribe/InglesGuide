@@ -195,6 +195,7 @@ export function TodayView() {
                 entries={entries}
                 selectedId={selectedId}
                 label={shelfLabel}
+                isToday={otherDay === null}
                 toneOf={(e) => toneOfLink(e.link_kind, e.link_target, listToneMap)}
                 info={cover}
                 activeId={activeEntry}

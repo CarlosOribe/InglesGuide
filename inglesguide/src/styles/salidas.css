@@ -120,8 +120,8 @@ button.flight-open:hover { background: #15181d; }
 .flight.is-embarcando .flight-status { background: var(--flap); color: var(--board); }
 .flight.is-atrasada .flight-status { color: var(--late); box-shadow: inset 0 0 0 1.5px var(--late); }
 .flight.is-sin-hora .flight-status { color: #a6adba; }
-.flight.is-hecha .flight-open { color: #6b7280; }
-.flight.is-hecha .flight-gate, .flight.is-hecha .flight-status { color: #6b7280; }
+.flight.is-hecha .flight-open { color: #7d8594; }
+.flight.is-hecha .flight-gate, .flight.is-hecha .flight-status { color: #7d8594; }
 .flight.is-hecha .flight-gate::before { filter: saturate(0.25) brightness(0.8); }
 .flight-check {
   position: absolute; right: 1rem; top: 50%; translate: 0 -50%;
@@ -179,6 +179,9 @@ button.flight-open:hover { background: #15181d; }
 @media (max-width: 900px) {
   .board-head, .flight-open { grid-template-columns: 4.25rem minmax(0, 1fr) 7.5rem; }
   .board-head span:nth-child(3), .flight-gate { display: none; }
+  /* Sin columna Puerta, el cuadrado de la actividad pasa delante del título. */
+  .flight-title::before { content: ""; display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.5rem; border-radius: 2px; background: var(--tone); vertical-align: 0.1em; }
+  .flight.is-hecha .flight-title::before { filter: saturate(0.25) brightness(0.8); }
   .flight-open { font-size: 1.1rem; }
   .pass { grid-template-columns: 1fr 1fr; }
   .pass-actions { grid-column: 1 / -1; border-left: 0 !important; border-top: 2px dashed #c3c8d1; }
@@ -193,10 +196,11 @@ button.flight-open:hover { background: #15181d; }
 
 /* ---------- Rutina: cada día, un mini tablero ---------- */
 :root[data-design="salidas"] .stack { background: var(--board); border-bottom: 0; border-radius: var(--r-md); padding: 0.35rem; gap: 0; justify-content: flex-start; }
-:root[data-design="salidas"] .book { background: none; color: var(--flap); box-shadow: none; border-radius: 0; border-top: 1px solid var(--board-line); padding: 0.5rem 0.4rem; grid-template-columns: auto 1fr; column-gap: 0.4rem; align-items: start; }
+:root[data-design="salidas"] .book { display: block; background: none; color: var(--flap); box-shadow: none; border-radius: 0; border-top: 1px solid var(--board-line); padding: 0.45rem 0.35rem; }
 :root[data-design="salidas"] .book:first-child { border-top: 0; }
-:root[data-design="salidas"] .book::before { content: ""; grid-row: span 2; width: 0.55rem; height: 0.55rem; margin-top: 0.3rem; border-radius: 2px; background: var(--tone); }
-:root[data-design="salidas"] .book-title { color: var(--pass); font-weight: 600; }
+/* El cuadrado va en línea con la hora: el título usa todo el ancho de la columna. */
+:root[data-design="salidas"] .book::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.35rem; border-radius: 2px; background: var(--tone); }
+:root[data-design="salidas"] .book-title { color: var(--pass); font-weight: 600; font-size: var(--fs-sm); -webkit-line-clamp: 3; overflow-wrap: break-word; hyphens: auto; }
 :root[data-design="salidas"] .stack-empty { color: #8790a0; }
 :root[data-design="salidas"] .editor { background: var(--shelf); }
 
@@ -218,8 +222,8 @@ button.flight-open:hover { background: #15181d; }
 :root[data-design="salidas"] .ep button[aria-current="true"] { transform: none; outline: 0; background: #1a1600; }
 :root[data-design="salidas"] .ep-num { font-size: var(--fs-md); min-width: 2.5ch; }
 :root[data-design="salidas"] .ep-title { writing-mode: horizontal-tb; transform: none; color: var(--pass); font-family: var(--font); font-size: var(--fs-md); }
-:root[data-design="salidas"] .ep.is-done button { filter: none; color: #6b7280; }
-:root[data-design="salidas"] .ep.is-done .ep-title { color: #6b7280; }
+:root[data-design="salidas"] .ep.is-done button { filter: none; color: #7d8594; }
+:root[data-design="salidas"] .ep.is-done .ep-title { color: #7d8594; }
 :root[data-design="salidas"] .sub-box { background: var(--board); }
 :root[data-design="salidas"] .sub-word.is-now:not(.is-picked) { color: var(--flap); }
 :root[data-design="salidas"] .video, :root[data-design="salidas"] .yt-wrap .yt-frame { background: var(--board); }

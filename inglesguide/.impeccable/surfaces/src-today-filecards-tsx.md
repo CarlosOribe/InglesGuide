@@ -19,6 +19,6 @@ STORY: Abrís Hoy y la ficha en curso está arriba, grande, con su línea roja y
 
 FIRST VIEWPORT: Riel verde a la izquierda con InglesGuide, las secciones (la actual en blanco) y el cronómetro abajo. En el centro la fecha, la ficha «Ahora» y la lista de fichas; a la derecha la semana, la tarea rápida y el tiempo de hoy. Acción principal: el botón rojo de la ficha Ahora.
 
-FORM: Caja de fichas con separadores (opción «assigned» de la ronda del 2026-12-06, payload.json). Raises: el rojo reservado para lo accionable ahora (de challenger-warm-app); cada ficha lleva los mismos datos en el mismo lugar (de challenger-character-catalog); el progreso en la misma posición y escala en todas las fichas (de challenger-botanical). Movimiento firma: la pestaña de color de cada ficha se repite en Rutina, Biblioteca y la cola del reproductor.
+FORM: Caja de fichas con separadores (opción «assigned» de la ronda del 2026-12-06, payload.json); seed: none (pinned), elegida por el usuario en la galería. Raises: el rojo reservado para lo accionable ahora (de challenger-warm-app); cada ficha lleva los mismos datos en el mismo lugar (de challenger-character-catalog); el progreso en la misma posición y escala en todas las fichas (de challenger-botanical). Movimiento firma: la pestaña de color de cada ficha se repite en Rutina, Biblioteca y la cola del reproductor.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
