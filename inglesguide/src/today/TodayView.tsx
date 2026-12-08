@@ -4,6 +4,7 @@ import { Bookend, Decor, useShelfLook } from "./ShelfDecor";
 import { BoardingPass, DepartureBoard } from "./DepartureBoard";
 import { CassetteLabel } from "./CassetteLabel";
 import { FileCards } from "./FileCards";
+import { ChalkBoard } from "./ChalkBoard";
 import { mediaExtent } from "../lib/tauriCommands";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, Flame, Plus, TriangleAlert } from "lucide-react";
@@ -17,7 +18,7 @@ import { openAnki } from "../lib/tauriCommands";
 import { activityFor, secondsByActivity, type Activity } from "../timer/sessionsRepo";
 import { useTimer } from "../timer/timerStore";
 import { TONES, toneOfLink, listTones, type Tone } from "../ui/activity";
-import { fmtMinutes, longDate } from "../ui/format";
+import { chalkDate, fmtMinutes, longDate } from "../ui/format";
 import { TimeByTone } from "../ui/TimeByTone";
 import { getThreshold, loadProgress } from "../progress/progressRepo";
 import { coverInfo, thickness, type CoverInfo } from "./coverInfo";
@@ -163,7 +164,7 @@ export function TodayView() {
       <section className="today-main" aria-labelledby="today-title">
         <>
             <header className="today-head">
-              <h1 id="today-title">{longDate(shownDate)}</h1>
+              {design === "pizarra" ? <h1 id="today-title" lang="en">{chalkDate(shownDate)}</h1> : <h1 id="today-title">{longDate(shownDate)}</h1>}
               <p className="muted">
                 {entries.length ? `${done} de ${entries.length} hechas` : "Sin tareas"}
                 {otherDay === null ? <> · {fmtMinutes(studied)} estudiados</> : <> · {shownDate < today ? "un día que ya pasó" : "un día que viene"}</>}
@@ -177,6 +178,18 @@ export function TodayView() {
 
             {entries.length === 0 ? (
               otherDay === null ? <EmptyShelf /> : <p className="shelf-empty muted">{shownDate < today ? "No quedaron tareas guardadas ese día." : "No hay tareas planificadas ese día."}</p>
+            ) : design === "pizarra" ? (
+              <ChalkBoard
+                entries={entries}
+                selectedId={selectedId}
+                label={shelfLabel}
+                toneOf={(e) => toneOfLink(e.link_kind, e.link_target, listToneMap)}
+                info={cover}
+                activeId={activeEntry}
+                onSelect={(e) => setSelectedId(e.id)}
+                onToggle={toggle}
+                onStart={start}
+              />
             ) : design === "fichero" ? (
               <FileCards
                 entries={entries}
@@ -262,7 +275,7 @@ export function TodayView() {
 
       <aside className="today-side">
         <section aria-labelledby="week-title">
-          <h2 id="week-title" className="section-title">Semana</h2>
+          <h2 id="week-title" className="section-title" lang={design === "pizarra" ? "en" : undefined}>{design === "pizarra" ? "This week" : "Semana"}</h2>
           <ol className="week">
             {week.map((items, i) => {
               const isToday = i === todayDow;
@@ -316,7 +329,7 @@ export function TodayView() {
         </section>
 
         <section aria-labelledby="time-title">
-          <h2 id="time-title" className="section-title">Tiempo de hoy</h2>
+          <h2 id="time-title" className="section-title" lang={design === "pizarra" ? "en" : undefined}>{design === "pizarra" ? "Time today" : "Tiempo de hoy"}</h2>
           <TimeByTone seconds={seconds} empty="Todavía no registraste tiempo hoy. Pulsa el botón de una tarea para empezar el cronómetro." />
         </section>
       </aside>
