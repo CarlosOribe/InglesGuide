@@ -21,7 +21,7 @@ export function cassetteSides<T extends { time: string | null }>(items: T[]): { 
 const linkOf = (e: DailyEntry) => (e.link_kind ? { kind: e.link_kind, target: e.link_target, anchor: e.link_anchor } : null);
 
 /** El avance de cada pista (0..1) para su franja; sin dato, null. */
-function useRatios(entries: DailyEntry[]): Record<number, number | null> {
+export function useRatios(entries: DailyEntry[]): Record<number, number | null> {
   const [ratios, setRatios] = useState<Record<number, number | null>>({});
   const key = entries.map((e) => `${e.id}:${e.completed}:${e.link_kind}:${e.link_target}:${e.link_anchor}`).join("|");
   useEffect(() => {

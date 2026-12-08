@@ -80,3 +80,76 @@
 :root[data-design="fichero"] .section-title { font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
 :root[data-design="fichero"] .btn.primary { background: var(--rail); border-color: var(--rail); color: var(--card); }
 :root[data-design="fichero"] .btn.primary:hover { background: var(--rail-2); }
+
+/* ---------- Hoy: la ficha «Ahora» y las fichas del día ---------- */
+.file-box { display: grid; gap: 2rem; margin: 1.4rem 0 1.5rem; }
+.file-tab {
+  position: absolute; top: -1.3rem; left: var(--tab-x, 0); height: 1.35rem; padding: 0.2rem 0.75rem 0;
+  border-radius: 5px 5px 0 0; background: var(--tone); color: var(--on-tone, #fff);
+  font: 700 0.72rem/1.1 var(--font); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+}
+.file-now {
+  position: relative; display: grid; gap: 0.5rem; padding: 1.5rem 1.75rem 1.4rem; border-top: 5px solid var(--now); border-radius: var(--r-sm);
+  background: var(--card) repeating-linear-gradient(var(--card) 0 39px, var(--rule) 39px 40px); box-shadow: var(--card-shadow); color: var(--ink);
+}
+.file-now .file-tab { top: calc(-1.3rem - 5px); }
+.now-when { font-weight: 700; color: var(--now); font-variant-numeric: tabular-nums; }
+.file-now h3 { font: 800 1.9rem/1.15 var(--font); overflow-wrap: anywhere; }
+.now-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; color: var(--muted); font-weight: 500; }
+.now-meta svg { width: 1rem; height: 1rem; }
+.now-progress { font: 700 var(--fs-xl)/1 var(--font); color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.now-progress b { font: 800 3.5rem/1 var(--font); color: var(--ink); }
+.now-note { display: flex; gap: 0.45rem; align-items: flex-start; color: var(--muted); }
+.now-note.is-warn { color: var(--danger); font-weight: 600; }
+.now-note svg { width: 1.1rem; height: 1.1rem; flex: none; margin-top: 0.15rem; }
+.now-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 0.5rem; }
+:root[data-design="fichero"] .now-go { background: var(--now); border-color: var(--now); color: #fff; }
+:root[data-design="fichero"] .now-go:hover { background: color-mix(in srgb, var(--now) 86%, black); }
+.now-time { color: var(--muted); font-weight: 600; }
+.file-now.is-done { opacity: 0.7; }
+
+.file-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.6rem; }
+.file-card {
+  position: relative; display: grid; grid-template-columns: 3.6rem 1.75rem minmax(0, 1fr) minmax(4rem, 9rem); align-items: center; gap: 0.9rem;
+  padding: 0.9rem 1.2rem; background: var(--card); border-radius: var(--r-sm); box-shadow: var(--card-shadow);
+}
+/* Pestañas escalonadas, como los separadores de una caja. */
+.file-card:nth-child(5n + 2) { --tab-x: 6rem; }
+.file-card:nth-child(5n + 3) { --tab-x: 12rem; }
+.file-card:nth-child(5n + 4) { --tab-x: 18rem; }
+.file-card:nth-child(5n + 5) { --tab-x: 24rem; }
+.file-time { font-weight: 700; color: var(--rail); font-variant-numeric: tabular-nums; }
+.file-check {
+  position: relative; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 2px solid var(--faint); border-radius: 4px; color: var(--card); cursor: pointer;
+}
+.file-check input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.file-check svg { width: 0.95rem; height: 0.95rem; opacity: 0; }
+.file-check:hover { border-color: var(--ink); }
+.file-check:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.file-check:has(input:checked) { background: var(--rail); border-color: var(--rail); }
+.file-check:has(input:checked) svg { opacity: 1; }
+.file-open { min-width: 0; display: grid; gap: 0.15rem; padding: 0; text-align: left; background: none; border: 0; color: var(--ink); cursor: pointer; font: inherit; }
+.file-title { font-weight: 700; font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.file-open small { color: var(--muted); font-size: var(--fs-sm); }
+.file-open:hover .file-title { text-decoration: underline; text-underline-offset: 3px; }
+.file-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.file-bar { display: block; height: 6px; border-radius: 3px; background: var(--shelf-2); overflow: hidden; }
+.file-bar i { display: block; height: 100%; background: var(--rail); border-radius: inherit; }
+.file-card.is-done { opacity: 0.55; }
+.file-card.is-done .file-title { text-decoration: line-through; }
+
+/* Columna lateral: fichas blancas. */
+:root[data-design="fichero"] .today-side > section { background: var(--card); border-radius: var(--r-sm); box-shadow: var(--card-shadow); padding: 1.1rem 1.2rem; }
+:root[data-design="fichero"] .week-day[aria-pressed="true"] { border-color: var(--now); }
+
+@media (max-width: 760px) {
+  .file-card { grid-template-columns: 3rem 1.75rem minmax(0, 1fr); }
+  .file-card .file-bar { grid-column: 3; }
+  .file-card:nth-child(n) { --tab-x: 0; }
+  .file-now { padding: 1.2rem 1.1rem; }
+  .now-progress b { font-size: 2.6rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-design="fichero"]:not([data-motion="reduced"]) .file-card { transition: transform 0.15s ease; }
+  :root[data-design="fichero"]:not([data-motion="reduced"]) .file-card:hover { transform: translateY(-2px); }
+}
