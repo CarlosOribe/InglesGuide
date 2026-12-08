@@ -2,6 +2,7 @@ import "./today.css";
 import { useCoverArt } from "./coverArt";
 import { Bookend, Decor, useShelfLook } from "./ShelfDecor";
 import { BoardingPass, DepartureBoard } from "./DepartureBoard";
+import { CassetteLabel } from "./CassetteLabel";
 import { mediaExtent } from "../lib/tauriCommands";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, Flame, Plus, TriangleAlert } from "lucide-react";
@@ -175,6 +176,18 @@ export function TodayView() {
 
             {entries.length === 0 ? (
               otherDay === null ? <EmptyShelf /> : <p className="shelf-empty muted">{shownDate < today ? "No quedaron tareas guardadas ese día." : "No hay tareas planificadas ese día."}</p>
+            ) : design === "casete" ? (
+              <CassetteLabel
+                entries={entries}
+                selectedId={selectedId}
+                label={shelfLabel}
+                toneOf={(e) => toneOfLink(e.link_kind, e.link_target, listToneMap)}
+                info={cover}
+                activeId={activeEntry}
+                onSelect={(e) => setSelectedId(e.id)}
+                onToggle={toggle}
+                onStart={start}
+              />
             ) : design === "salidas" ? (
               <>
                 <DepartureBoard

@@ -158,3 +158,19 @@ test("con el diseño Tablero de salidas, Hoy es un tablero y la tarea abierta, u
     useAppearance.setState({ design: "clasico" });
   }
 });
+
+test("con el diseño Curso en casete, Hoy es una carátula con lado A y lado B", async () => {
+  const { useAppearance } = await import("../settings/appearance");
+  useAppearance.setState({ design: "casete" });
+  try {
+    render(<TodayView />);
+    const sideA = await screen.findByRole("region", { name: /lado A/ });
+    expect(within(sideA).getByRole("heading", { name: "Libro" })).toBeInTheDocument(); // la abierta
+    expect(within(sideA).getByText("Diez")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /lado B/ })).toHaveTextContent("Nada a la tarde.");
+    await userEvent.click(screen.getByRole("button", { name: /Diez/ }));
+    expect(await within(sideA).findByRole("heading", { name: "Diez" })).toBeInTheDocument();
+  } finally {
+    useAppearance.setState({ design: "clasico" });
+  }
+});

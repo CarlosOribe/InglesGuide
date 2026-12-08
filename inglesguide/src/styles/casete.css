@@ -1,0 +1,193 @@
+/* InglesGuide · diseño «Curso en casete» (Configuración → Diseño).
+   Cuerpo grafito de marco y barra; el contenido sobre la etiqueta clara; el color, solo en las cinco franjas.
+   Todo cuelga de :root[data-design="casete"]: con otro diseño no aplica nada. */
+
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url("../assets/fonts/barlow-condensed-500-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url("../assets/fonts/barlow-condensed-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/fonts/barlow-condensed-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/fonts/barlow-condensed-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("../assets/fonts/barlow-condensed-800-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("../assets/fonts/barlow-condensed-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("../assets/fonts/barlow-400-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("../assets/fonts/barlow-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("../assets/fonts/barlow-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("../assets/fonts/barlow-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/fonts/barlow-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/fonts/barlow-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root[data-design="casete"] {
+  --ink: #15171c;
+  --ink-2: #2a2e36;
+  --muted: #4a4f5a;
+  --faint: #8d929c;
+  --paper: #eef0f2;
+  --shelf: #e2e5e9;
+  --shelf-2: #d6d9de;
+  --line: #c9ccd2;
+  --line-strong: #aeb3bb;
+  --on-ink: #eef0f2;
+  --plank: #15171c;
+  --placeholder: #5d636e;
+  --selection: color-mix(in srgb, var(--c-anki) 45%, #eef0f2);
+
+  /* El cuerpo del casete (barra y marco) */
+  --body: #1e2127;
+  --body-2: #272b33;
+  --body-line: #353a44;
+  --body-ink: #eef0f2;
+  --body-muted: #9aa0ab;
+
+  --font: "Barlow", system-ui, sans-serif;
+  --display: "Barlow Condensed", "Barlow", sans-serif;
+  --r-sm: 3px;
+  --r-md: 6px;
+  color-scheme: light;
+  accent-color: var(--ink);
+}
+
+/* Tintes claros aunque el tema del sistema sea oscuro: la etiqueta siempre es clara. */
+:root[data-design="casete"] .tone-pdf { --tone-tint: var(--tint-pdf, #fbebe8); }
+:root[data-design="casete"] .tone-audio { --tone-tint: var(--tint-audio, #e9f0f8); }
+:root[data-design="casete"] .tone-video { --tone-tint: var(--tint-video, #f0ebf8); }
+:root[data-design="casete"] .tone-anki { --tone-tint: var(--tint-anki, #fdf5dc); }
+:root[data-design="casete"] .tone-libre { --tone-tint: var(--tint-libre, #e8f3ec); }
+:root[data-design="casete"] { --anki-text: var(--anki-text-light, #8a6800); --danger: #b3261e; --danger-tint: #fbeceb; --danger-line: #f0c9c6; }
+
+/* ---------- Marco y barra: el cuerpo grafito; cada pantalla, una etiqueta ---------- */
+:root[data-design="casete"] body { background: var(--body); }
+:root[data-design="casete"] .view { background: var(--paper); margin: 0 0.75rem 0.75rem; border-radius: var(--r-md); }
+:root[data-design="casete"] .topbar {
+  background: var(--body); border-bottom: 0; color: var(--body-ink);
+  --ink: var(--body-ink); --muted: var(--body-muted); --shelf: var(--body-2); --shelf-2: var(--body-line); --paper: var(--body-2); --line-strong: var(--body-line); --on-ink: var(--body);
+}
+:root[data-design="casete"] .brand span { font: 800 var(--fs-xl)/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+:root[data-design="casete"] .mainnav button { font: 700 var(--fs-md)/1 var(--display); text-transform: uppercase; letter-spacing: 0.07em; }
+:root[data-design="casete"] .mainnav button[aria-current="page"]::after { background: var(--c-anki); }
+:root[data-design="casete"] .timer { background: var(--body-2); border-color: var(--body-line); }
+:root[data-design="casete"] .timer b { font: 800 var(--fs-lg)/1 var(--display); color: var(--c-anki); }
+:root[data-design="casete"] .theme-toggle { display: none; }
+
+/* ---------- Letra de etiqueta: títulos y números grandes en condensada mayúscula ---------- */
+:root[data-design="casete"] h1 { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
+:root[data-design="casete"] .today-head h1 { font-size: 3.25rem; line-height: 1; }
+:root[data-design="casete"] .section-title { font: 800 var(--fs-md)/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; }
+:root[data-design="casete"] :is(.media-clock, .cover-progress b) { font-family: var(--display); letter-spacing: 0; }
+:root[data-design="casete"] .btn.primary { text-transform: uppercase; font-family: var(--display); font-weight: 800; letter-spacing: 0.06em; font-size: var(--fs-lg); }
+
+/* ---------- Hoy: la carátula ---------- */
+.cassette { background: #f8f9fa; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; box-shadow: var(--shadow-1); margin-bottom: 1.5rem; }
+.cassette-stripes { display: grid; grid-template-rows: repeat(5, 10px); }
+.cassette-sides { display: grid; grid-template-columns: 1fr 1fr; border-top: 2px solid var(--ink); }
+.side { padding: 1rem 1.5rem 1.4rem; min-width: 0; }
+.side + .side { border-left: 2px solid var(--ink); }
+.side-title { font: 800 var(--fs-lg)/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+.side-empty { color: var(--muted); padding: 0.75rem 0; }
+.tracks { list-style: none; margin: 0; padding: 0; }
+.track { position: relative; border-bottom: 1px solid var(--line); }
+.track-open {
+  width: 100%; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; column-gap: 0.75rem; row-gap: 0.45rem; align-items: center;
+  padding: 0.75rem 2.6rem 0.7rem 0; text-align: left; font: 600 var(--fs-lg)/1.25 var(--font); color: var(--ink); background: none; border: 0; cursor: pointer;
+}
+.track-open:hover .track-title { text-decoration: underline; text-underline-offset: 3px; }
+.track-num { font: 800 1.35rem/1 var(--display); }
+.track-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-time { font: 700 var(--fs-md)/1 var(--display); letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; }
+/* La franja de la pista: su color y, lleno, su avance. */
+.track-bar { grid-column: 2 / -1; display: block; height: 6px; border-radius: 3px; background: var(--shelf-2); overflow: hidden; }
+.track-bar i { display: block; height: 100%; min-width: 6px; background: var(--tone); border-radius: inherit; }
+.track.is-done .track-open { color: var(--faint); }
+.track.is-done .track-bar i { filter: saturate(0.3) brightness(1.1); }
+.track-check {
+  position: absolute; right: 0; top: 0.65rem;
+  display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  border: 1.5px solid var(--line-strong); color: var(--paper); cursor: pointer;
+}
+.track-check input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+.track-check svg { width: 0.95rem; height: 0.95rem; opacity: 0; }
+.track-check:hover { border-color: var(--ink); }
+.track-check:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.track-check:has(input:checked) { background: var(--ink); border-color: var(--ink); }
+.track-check:has(input:checked) svg { opacity: 1; }
+.track-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* La pista abierta: en negro, en su lugar. */
+.track.is-open { margin: 0.4rem -0.75rem; border: 0; border-radius: var(--r-md); background: var(--ink); color: var(--paper); }
+.track.is-open article { display: grid; gap: 0.75rem; padding: 1rem 1.1rem 1.15rem; }
+.open-head { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: 0.75rem; align-items: start; }
+.open-head .track-num { padding-top: 0.2rem; }
+.track.is-open h3 { font: 700 var(--fs-xl)/1.15 var(--font); overflow-wrap: anywhere; }
+.open-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.2rem; color: #b3b8c2; font-size: var(--fs-sm); font-weight: 600; }
+.open-meta svg { width: 1rem; height: 1rem; }
+.open-progress { font: 700 var(--fs-2xl)/1 var(--display); color: #b3b8c2; overflow-wrap: anywhere; }
+.open-progress b { font: 800 5rem/0.9 var(--display); color: var(--paper); letter-spacing: -0.01em; }
+.track.is-open .track-bar { background: #3a3f49; }
+.open-note { display: flex; gap: 0.45rem; align-items: flex-start; color: #b3b8c2; }
+.open-note.is-warn { color: #ff9c8f; font-weight: 600; }
+.open-note svg { width: 1.1rem; height: 1.1rem; flex: none; margin-top: 0.15rem; }
+.open-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+:root[data-design="casete"] .open-go {
+  background: var(--tone); border-color: var(--tone); color: var(--on-tone);
+  font: 800 var(--fs-lg)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em;
+}
+:root[data-design="casete"] .open-go:hover { background: color-mix(in srgb, var(--tone) 86%, black); }
+.track.is-open .check { color: var(--paper); }
+.track.is-open .check input { accent-color: var(--paper); color-scheme: dark; }
+.open-time { font: 700 var(--fs-md)/1 var(--display); color: #b3b8c2; }
+.track.is-open :focus-visible { outline-color: var(--paper); }
+
+/* Columna lateral: paneles del cuerpo grafito. */
+:root[data-design="casete"] .today-side { gap: 1rem; padding-top: 0; }
+:root[data-design="casete"] .today-side > section {
+  background: var(--body); color: var(--body-ink); border-radius: var(--r-md); padding: 1.1rem 1.2rem;
+  --ink: var(--body-ink); --ink-2: #d4d8de; --muted: var(--body-muted); --line: var(--body-line); --line-strong: #4a505c;
+  --paper: var(--body-2); --shelf: var(--body-2); --shelf-2: var(--body-line); --on-ink: var(--body); --plank: #5d636e; --placeholder: #8d939e;
+  color-scheme: dark;
+}
+:root[data-design="casete"] .week-day[aria-pressed="true"] { border-color: var(--c-anki); }
+:root[data-design="casete"] .week-day { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--fs-md); }
+
+@media (max-width: 900px) {
+  .cassette-sides { grid-template-columns: 1fr; }
+  .side + .side { border-left: 0; border-top: 2px solid var(--ink); }
+}
+@media (max-width: 760px) {
+  :root[data-design="casete"] .view { margin: 0; border-radius: 0; }
+  :root[data-design="casete"] .today-head h1 { font-size: 2.4rem; }
+  .side { padding-inline: 1rem; }
+  .open-progress b { font-size: 3.5rem; }
+}
+
+/* ---------- Rutina: cada día, una carátula chica ---------- */
+:root[data-design="casete"] .stack {
+  background: #f8f9fa; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-sm) var(--r-sm);
+  padding: 0; gap: 0; justify-content: flex-start;
+  box-shadow: inset 0 6px 0 var(--c-pdf), inset 0 12px 0 var(--c-anki), inset 0 18px 0 var(--c-libre);
+  padding-top: 18px;
+}
+:root[data-design="casete"] .book { background: none; color: var(--ink); box-shadow: none; border-radius: 0; border-top: 1px solid var(--line); padding: 0.45rem 0.45rem 0.5rem; }
+:root[data-design="casete"] .book:first-child { border-top: 0; }
+:root[data-design="casete"] .book-time { font: 800 var(--fs-sm)/1 var(--display); letter-spacing: 0.04em; opacity: 1; }
+:root[data-design="casete"] .book::after { content: ""; display: block; height: 4px; border-radius: 2px; background: var(--tone); margin-top: 0.3rem; }
+:root[data-design="casete"] .week-stacks h3 { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* ---------- Reproductor: la cola es la lista de pistas ---------- */
+:root[data-design="casete"] .queue {
+  flex-direction: column; align-items: stretch; gap: 0; min-height: 0; max-height: 24rem; overflow-y: auto; overflow-x: hidden;
+  padding: 0.25rem 1rem; border: 1px solid var(--line); border-radius: var(--r-md); background: #f8f9fa;
+}
+:root[data-design="casete"] .ep { flex: none; margin: 0 !important; border-top: 1px solid var(--line); }
+:root[data-design="casete"] .ep:first-child { border-top: 0; }
+:root[data-design="casete"] .ep button {
+  display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem;
+  padding: 0.6rem 0; background: none; color: var(--ink); border-radius: 0; box-shadow: none; text-align: left;
+}
+:root[data-design="casete"] .ep button::after { content: ""; grid-column: 2 / -1; height: 5px; border-radius: 3px; background: var(--tone); }
+:root[data-design="casete"] .ep button:hover { transform: none; }
+:root[data-design="casete"] .ep button:hover .ep-title { text-decoration: underline; text-underline-offset: 3px; }
+:root[data-design="casete"] .ep button[aria-current="true"] { transform: none; outline: 0; background: var(--ink); color: var(--paper); margin-inline: -0.6rem; padding-inline: 0.6rem; border-radius: var(--r-sm); }
+:root[data-design="casete"] .ep-num { font: 800 var(--fs-lg)/1 var(--display); }
+:root[data-design="casete"] .ep-title { writing-mode: horizontal-tb; transform: none; font-size: var(--fs-md); font-weight: 600; }
+:root[data-design="casete"] .ep.is-done button { filter: none; color: var(--faint); }
+:root[data-design="casete"] .ep.is-done button::after { filter: saturate(0.3) brightness(1.1); }
+:root[data-design="casete"] .sub-box { background: var(--body); }
+:root[data-design="casete"] .sub-word.is-now:not(.is-picked) { color: var(--c-anki); }

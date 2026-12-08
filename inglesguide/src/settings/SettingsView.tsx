@@ -204,6 +204,25 @@ export function SettingsView() {
 
 /** Miniatura fija de cada diseño (no depende del diseño activo). */
 function DesignThumb({ id }: { id: string }) {
+  if (id === "casete")
+    return (
+      <span className="design-thumb is-casete" aria-hidden>
+        <span className="thumb-stripes">
+          {["pdf", "anki", "libre", "audio", "video"].map((t) => (
+            <i key={t} style={{ background: `var(--c-${t})` }} />
+          ))}
+        </span>
+        <span className="thumb-sides">
+          {["A", "B"].map((side) => (
+            <span key={side}>
+              <b>Lado {side}</b>
+              <i />
+              <i />
+            </span>
+          ))}
+        </span>
+      </span>
+    );
   if (id === "salidas")
     return (
       <span className="design-thumb is-salidas" aria-hidden>
