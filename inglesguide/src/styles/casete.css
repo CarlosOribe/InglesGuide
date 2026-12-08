@@ -64,6 +64,8 @@
 :root[data-design="casete"] .brand span { font: 800 var(--fs-xl)/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 :root[data-design="casete"] .mainnav button { font: 700 var(--fs-md)/1 var(--display); text-transform: uppercase; letter-spacing: 0.07em; }
 :root[data-design="casete"] .mainnav button[aria-current="page"]::after { background: var(--c-anki); }
+/* Pestañas como rótulos de etiqueta: solo mayúsculas condensadas, sin íconos. */
+:root[data-design="casete"] .mainnav button svg { display: none; }
 :root[data-design="casete"] .timer { background: var(--body-2); border-color: var(--body-line); }
 :root[data-design="casete"] .timer b { font: 800 var(--fs-lg)/1 var(--display); color: var(--c-anki); }
 
