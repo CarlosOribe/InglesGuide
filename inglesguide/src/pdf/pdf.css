@@ -20,3 +20,10 @@
 .reader-body { display: flex; min-height: 0; }
 .reader-body > .pdf-page, .reader-body > .page { flex: 1; min-width: 0; }
 .reader-body > .notes-panel { flex: none; position: sticky; top: calc(3.75rem + 3.6rem); align-self: flex-start; height: calc(100vh - 3.75rem - 3.6rem); }
+
+/* Papel: un filtro solo sobre la página; la capa de anotaciones va aparte y conserva sus colores. */
+.reader-paper { display: flex; gap: 0.1rem; padding: 0.15rem; border: 1px solid var(--line); border-radius: var(--r-md); }
+.reader-paper [aria-checked="true"] { background: var(--tone-tint); color: var(--ink); }
+.pdf-sheet[data-paper="sepia"] canvas { filter: sepia(0.6) saturate(1.2) brightness(0.95) contrast(0.95); }
+/* Invertir y girar el tono: el fondo queda oscuro y las fotos conservan colores parecidos. */
+.pdf-sheet[data-paper="noche"] canvas { filter: invert(0.88) hue-rotate(180deg) contrast(0.92); }

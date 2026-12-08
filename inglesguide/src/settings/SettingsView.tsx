@@ -6,7 +6,7 @@ import { getSetting, setSetting } from "../library/libraryRepo";
 import { CAPTURE_PAUSE_KEY } from "../player/subtitles";
 import { RotateCcw } from "lucide-react";
 import { TONES, type Tone } from "../ui/activity";
-import { DEFAULT_COLORS, MOTIONS, SPINE_STYLES, resetColors, setMotion, setSpineStyle, setThickSpines, setToneColor, useAppearance } from "./appearance";
+import { DEFAULT_COLORS, MOTIONS, PAPERS, SPINE_STYLES, resetColors, setMotion, setPaper, setSpineStyle, setThickSpines, setToneColor, useAppearance } from "./appearance";
 
 const SAMPLE: { tone: Tone; title: string; meta: string }[] = [
   { tone: "pdf", title: "Gramática", meta: "08:00" },
@@ -15,7 +15,7 @@ const SAMPLE: { tone: Tone; title: string; meta: string }[] = [
 ];
 
 export function SettingsView() {
-  const { spine, motion, colors, thick } = useAppearance();
+  const { spine, motion, colors, thick, paper } = useAppearance();
   const fail = (e: unknown) => console.error("No se pudo guardar la configuración", e);
   const [capturePause, setCapturePause] = useState(false);
   useEffect(() => {
@@ -102,6 +102,19 @@ export function SettingsView() {
           ))}
         </div>
         <p className="muted settings-note">«Reducidas» quita el lomo que sube al pasar el mouse, la tapa que sale del estante y las transiciones.</p>
+      </section>
+
+      <section aria-labelledby="paper-title">
+        <h2 id="paper-title" className="section-title">Lector de PDF</h2>
+        <div className="segmented" role="radiogroup" aria-labelledby="paper-title">
+          {PAPERS.map((p) => (
+            <label key={p.id} className={paper === p.id ? "is-on" : ""}>
+              <input type="radio" name="paper" value={p.id} checked={paper === p.id} onChange={() => setPaper(getDb(), p.id).catch(fail)} />
+              {p.label}
+            </label>
+          ))}
+        </div>
+        <p className="muted settings-note">«Sepia» da un tono cálido de papel; «Noche» oscurece la página para leer sin encandilarte. Tus subrayados conservan su color. También se cambia desde el lector.</p>
       </section>
 
       <section aria-labelledby="player-title">
