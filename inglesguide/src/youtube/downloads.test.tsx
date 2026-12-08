@@ -79,7 +79,7 @@ test("Agregar de YouTube: consulta, y Guardar enlace guarda y baja subtítulos",
   vi.mocked(cmds.ytProbe).mockResolvedValue({ id: "jNQXAC9IVRw", title: "Me at the zoo", playlist: false, entries: [{ id: "jNQXAC9IVRw", title: "Me at the zoo" }], approxBytes: 800_000 });
   const onClose = vi.fn();
   render(<YoutubeAdd onClose={onClose} onSaved={() => {}} />);
-  fireEvent.change(screen.getByLabelText("Enlace de YouTube"), { target: { value: "https://youtu.be/jNQXAC9IVRw" } });
+  fireEvent.change(screen.getByLabelText("Enlace del video o la lista"), { target: { value: "https://youtu.be/jNQXAC9IVRw" } });
   fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
   expect(await screen.findByText("Me at the zoo")).toBeInTheDocument();
   expect(screen.getByText(/0,8 MB/)).toBeInTheDocument();
@@ -92,26 +92,38 @@ test("Agregar de YouTube: consulta, y Guardar enlace guarda y baja subtítulos",
 test("Agregar de YouTube: Descargar arranca la descarga; con otra en curso no se puede", async () => {
   vi.mocked(cmds.ytProbe).mockResolvedValue({ id: "PL1", title: "Curso", playlist: true, entries: [{ id: "aaaaaaaaaaa", title: "Uno" }, { id: "bbbbbbbbbbb", title: "Dos" }], approxBytes: null });
   const { unmount } = render(<YoutubeAdd onClose={() => {}} onSaved={() => {}} />);
-  fireEvent.change(screen.getByLabelText("Enlace de YouTube"), { target: { value: "https://www.youtube.com/playlist?list=X" } });
+  fireEvent.change(screen.getByLabelText("Enlace del video o la lista"), { target: { value: "https://www.youtube.com/playlist?list=X" } });
   fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
   expect(await screen.findByText(/Lista · 2 videos/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /^Descargar/ }));
   await waitFor(() => expect(cmds.ytDownload).toHaveBeenCalledWith("https://www.youtube.com/playlist?list=X", "Curso"));
   unmount();
   render(<YoutubeAdd onClose={() => {}} onSaved={() => {}} />);
-  fireEvent.change(screen.getByLabelText("Enlace de YouTube"), { target: { value: "https://www.youtube.com/playlist?list=X" } });
+  fireEvent.change(screen.getByLabelText("Enlace del video o la lista"), { target: { value: "https://www.youtube.com/playlist?list=X" } });
   fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
   expect(await screen.findByText("Ya hay una descarga en curso")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /^Descargar/ })).toBeDisabled();
 });
 
-test("Agregar de YouTube: avisa si yt-dlp no está o está viejo, y si el enlace no es de YouTube", async () => {
+test("Agregar de YouTube: avisa si yt-dlp no está o está viejo, y si el enlace no es https", async () => {
   vi.mocked(cmds.ytProbe).mockRejectedValue("yt-dlp-no-instalado");
   render(<YoutubeAdd onClose={() => {}} onSaved={() => {}} />);
-  fireEvent.change(screen.getByLabelText("Enlace de YouTube"), { target: { value: "https://youtu.be/jNQXAC9IVRw" } });
+  fireEvent.change(screen.getByLabelText("Enlace del video o la lista"), { target: { value: "https://youtu.be/jNQXAC9IVRw" } });
   fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("No encuentro yt-dlp. Instálalo con: sudo pacman -S yt-dlp yt-dlp-ejs");
-  fireEvent.change(screen.getByLabelText("Enlace de YouTube"), { target: { value: "https://example.com/x" } });
+  fireEvent.change(screen.getByLabelText("Enlace del video o la lista"), { target: { value: "http://vimeo.com/1" } });
   fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Pega un enlace de YouTube");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Pega un enlace que empiece con https://");
+});
+
+test("Agregar de internet: de otra página solo se puede descargar, y la lista se baja ordenada", async () => {
+  vi.mocked(cmds.ytProbe).mockResolvedValue({ id: "c1", title: "Charlas TED", playlist: true, entries: [{ id: "t1", title: "Una" }, { id: "t2", title: "Dos" }], approxBytes: null });
+  render(<YoutubeAdd onClose={() => {}} onSaved={() => {}} />);
+  fireEvent.change(screen.getByLabelText("Enlace del video o la lista"), { target: { value: "https://www.ted.com/playlists/1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+  expect(await screen.findByText(/Lista · 2 videos/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Guardar enlace/ })).not.toBeInTheDocument();
+  expect(screen.getByText(/Solo YouTube se puede ver sin descargar/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /^Descargar/ }));
+  await waitFor(() => expect(cmds.ytDownload).toHaveBeenCalledWith("https://www.ted.com/playlists/1", "Charlas TED"));
 });

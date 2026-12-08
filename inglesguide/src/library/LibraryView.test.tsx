@@ -53,8 +53,8 @@ test("YouTube: pestaña propia, enlaces con nube y acción Descargar", async () 
   expect(screen.getByText(/Enlace de YouTube/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Descargar Me at the zoo" }));
   expect(start).toHaveBeenCalledWith("https://www.youtube.com/watch?v=jNQXAC9IVRw", null, { label: "Me at the zoo", linkId: id });
-  fireEvent.click(screen.getByRole("button", { name: /Agregar de YouTube/ }));
-  expect(screen.getByRole("region", { name: "Agregar de YouTube" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Agregar de internet/ }));
+  expect(screen.getByRole("region", { name: "Agregar de internet" })).toBeInTheDocument();
 });
 
 test("los enlaces de YouTube cuentan como videos", async () => {

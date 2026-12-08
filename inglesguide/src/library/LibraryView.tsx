@@ -118,7 +118,7 @@ export function LibraryView({ kind, folder: initialFolder }: { kind?: MediaKind 
             <FilePlus2 aria-hidden /> Agregar archivos
           </button>
           <button className="btn" onClick={() => setAddingYt(true)} aria-expanded={addingYt}>
-            <Link2 aria-hidden /> Agregar de YouTube
+            <Link2 aria-hidden /> Agregar de internet
           </button>
           <button className="btn" onClick={() => run("Re-escaneando…", () => rescanAll(getDb()))} disabled={!!busy || !folders.length}>
             <RefreshCw aria-hidden className={busy ? "spin" : undefined} /> Re-escanear
