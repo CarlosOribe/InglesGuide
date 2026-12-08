@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { setDb } from "../db";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
-import { activateTemplate, createTemplate, entriesFor } from "../routine/routineRepo";
+import { activateTemplate, createTemplate, entriesFor, materializeDay, setCompleted } from "../routine/routineRepo";
 import { useNav } from "../nav/navStore";
 import { useTimer } from "../timer/timerStore";
 import { TodayView } from "./TodayView";
@@ -49,14 +49,45 @@ test("agregar tarea rápida", async () => {
   expect((await entriesFor(db, LUNES)).find((e) => e.title === "Repasar verbos")!.source).toBe("quick");
 });
 
-test("ver otro día y volver a hoy", async () => {
+test("otro día de la semana se elige y se marca igual que hoy, y se vuelve a hoy", async () => {
   render(<TodayView />);
   await screen.findAllByRole("checkbox");
   await userEvent.click(screen.getByRole("button", { name: "Mar" }));
-  expect(await screen.findByText("Martes")).toBeInTheDocument();
-  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(await screen.findByRole("heading", { name: "Martes" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("8 de diciembre");
+  await userEvent.click(screen.getByRole("checkbox", { name: "Martes" }));
+  await waitFor(async () => expect((await entriesFor(db, "2026-12-08"))[0]).toMatchObject({ title: "Martes", completed: 1 }));
   await userEvent.click(screen.getByRole("button", { name: "Volver a hoy" }));
   expect(await screen.findAllByRole("checkbox")).toHaveLength(2);
+});
+
+test("un día que pasó se ve como se guardó, sin agregarle tareas", async () => {
+  vi.setSystemTime(new Date(2026, 11, 8, 9, 0)); // martes; el lunes queda atrás
+  await materializeDay(db, LUNES);
+  const lunes = await entriesFor(db, LUNES);
+  await setCompleted(db, lunes[0].id, true);
+  const { saveTemplate, listTemplates } = await import("../routine/routineRepo");
+  const [t] = await listTemplates(db);
+  await saveTemplate(db, t.id, "## Lun\n- [ ] 07:00 Otra cosa\n## Mar\n- [ ] Martes", "2026-12-08");
+  render(<TodayView />);
+  await screen.findByRole("heading", { name: "Martes" });
+  await userEvent.click(screen.getByRole("button", { name: "Lun" }));
+  expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("7 de diciembre");
+  expect((await entriesFor(db, LUNES)).map((e) => e.title)).toEqual(["Libro", "Diez"]);
+});
+
+test("al abrir un día que viene, sus pendientes siguen la rutina actual", async () => {
+  render(<TodayView />);
+  await screen.findAllByRole("checkbox");
+  await userEvent.click(screen.getByRole("button", { name: "Mar" }));
+  await screen.findByRole("heading", { name: "Martes" });
+  const { saveTemplate, listTemplates } = await import("../routine/routineRepo");
+  const [t] = await listTemplates(db);
+  await saveTemplate(db, t.id, "## Lun\n- [ ] 10:00 Diez @libre\n## Mar\n- [ ] Nueva del martes", LUNES);
+  await userEvent.click(screen.getByRole("button", { name: "Mié" }));
+  await userEvent.click(screen.getByRole("button", { name: "Mar" }));
+  expect(await screen.findByRole("heading", { name: "Nueva del martes" })).toBeInTheDocument();
+  expect((await entriesFor(db, "2026-12-08")).map((e) => e.title)).toEqual(["Nueva del martes"]);
 });
 
 test("empezar una tarea con pdf arranca el cronómetro y abre el lector", async () => {

@@ -66,11 +66,13 @@ function useRowsGlide(order: string) {
   return list;
 }
 
-export function DepartureBoard({ entries, selectedId, toneOf, label, onSelect, onToggle }: {
+export function DepartureBoard({ entries, selectedId, toneOf, label, nowMinutes: fixedNow, onSelect, onToggle }: {
   entries: DailyEntry[];
   selectedId: number | null;
   toneOf: (e: DailyEntry) => Tone;
   label: string;
+  /** Otro día: la hora fija contra la que se mide «Atrasada» (pasado: fin del día; futuro: antes de empezar). */
+  nowMinutes?: number;
   onSelect: (e: DailyEntry) => void;
   onToggle: (e: DailyEntry) => void;
 }) {
@@ -93,7 +95,7 @@ export function DepartureBoard({ entries, selectedId, toneOf, label, onSelect, o
       <ol className="board-rows" ref={list} aria-label={label}>
         {rows.map((e) => {
           const tone = toneOf(e);
-          const status = flightStatus(e, e.id === selectedId, now);
+          const status = flightStatus(e, e.id === selectedId, fixedNow ?? now);
           return (
             <li key={e.id} data-key={e.id} className={`flight tone-${tone} is-${status}`}>
               <button className="flight-open" onClick={() => onSelect(e)} aria-current={e.id === selectedId ? "true" : undefined}>
@@ -111,32 +113,6 @@ export function DepartureBoard({ entries, selectedId, toneOf, label, onSelect, o
             </li>
           );
         })}
-      </ol>
-    </div>
-  );
-}
-
-/** Los días que no son hoy: el plan, sin estado ni acciones. */
-export function PlannedBoard({ items, label }: { items: { key: string; time: string | null; title: string; tone: Tone }[]; label: string }) {
-  return (
-    <div className="board">
-      <div className="board-head" aria-hidden>
-        <span>Hora</span>
-        <span>Tarea</span>
-        <span>Puerta</span>
-        <span>Estado</span>
-      </div>
-      <ol className="board-rows" aria-label={label}>
-        {items.map((b) => (
-          <li key={b.key} className={`flight tone-${b.tone} is-a-horario`}>
-            <div className="flight-open">
-              <span className="flight-time">{b.time ?? "--:--"}</span>
-              <span className="flight-title">{b.title}</span>
-              <span className="flight-gate">{TONES[b.tone].label}</span>
-              <span className="flight-status">Programada</span>
-            </div>
-          </li>
-        ))}
       </ol>
     </div>
   );

@@ -72,7 +72,7 @@ export async function createTemplate(db: Db, name: string, markdown = ""): Promi
  * Quita las pendientes de rutina de `date` que ya no salen de la plantilla activa y vuelve a materializar.
  * Las completadas, las rápidas y las pendientes que siguen vigentes (con su tiempo acumulado) se conservan.
  */
-async function replacePending(db: Db, date: string): Promise<void> {
+export async function replacePending(db: Db, date: string): Promise<void> {
   await db.execute(
     `DELETE FROM daily_entries WHERE date = ? AND source = 'routine' AND completed = 0 AND NOT EXISTS (
        SELECT 1 FROM routine_blocks b JOIN routine_templates t ON t.id = b.template_id AND t.is_active = 1
