@@ -7,12 +7,13 @@ export type SpineStyle = "liso" | "clasico" | "tela" | "minimal";
 export type Motion = "system" | "on" | "reduced";
 export type Paper = "normal" | "sepia" | "noche";
 /** La piel completa de la app (Configuración → Diseño). */
-export type Design = "clasico" | "salidas" | "casete" | "fichero";
+export type Design = "clasico" | "salidas" | "casete" | "fichero" | "pizarra";
 export const DESIGNS: { id: Design; label: string; hint: string }[] = [
   { id: "clasico", label: "Clásico", hint: "El estante de lomos, en claro u oscuro." },
   { id: "salidas", label: "Tablero de salidas", hint: "Las tareas como vuelos: hora, puerta y estado." },
   { id: "casete", label: "Curso en casete", hint: "El día como la carátula de un casete: lado A y lado B." },
   { id: "fichero", label: "El fichero", hint: "Cada tarea, una ficha con la pestaña de su actividad." },
+  { id: "pizarra", label: "Pizarra de aula", hint: "El día escrito con tiza; la fecha y los títulos, en inglés." },
 ];
 
 export type Wood = "liso" | "clara" | "oscura" | "metal";

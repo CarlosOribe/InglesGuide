@@ -204,6 +204,15 @@ export function SettingsView() {
 
 /** Miniatura fija de cada diseño (no depende del diseño activo). */
 function DesignThumb({ id }: { id: string }) {
+  if (id === "pizarra")
+    return (
+      <span className="design-thumb is-pizarra" aria-hidden>
+        <b>Monday</b>
+        <i className="is-now" />
+        <i />
+        <i />
+      </span>
+    );
   if (id === "fichero")
     return (
       <span className="design-thumb is-fichero" aria-hidden>

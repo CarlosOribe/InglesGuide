@@ -32,6 +32,12 @@
         "value": "atkinson hyperlegible next",
         "createdAt": "2026-12-08T15:14:33.948Z",
         "reason": "user approved spec 2026-12-08-inglesguide-fichero-pizarra-design.md (El fichero); DESIGN.md se actualiza en la revisión final"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "kalam",
+        "createdAt": "2026-12-08T15:36:03.056Z",
+        "reason": "user approved spec 2026-12-08-inglesguide-fichero-pizarra-design.md (Pizarra de aula); DESIGN.md se actualiza en la revisión final"
       }
     ]
   }

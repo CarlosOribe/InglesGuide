@@ -196,3 +196,22 @@ test("con el diseño El fichero, Hoy son fichas y la elegida es la ficha Ahora",
     useAppearance.setState({ design: "clasico" });
   }
 });
+
+test("con la Pizarra, Hoy se escribe en la pizarra con la fecha en inglés", async () => {
+  const { useAppearance } = await import("../settings/appearance");
+  useAppearance.setState({ design: "pizarra" });
+  try {
+    render(<TodayView />);
+    const list = await screen.findByRole("list", { name: "Tareas de hoy" });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Monday, 7th December");
+    expect(within(list).getByRole("heading", { name: "Libro" })).toBeInTheDocument();
+    await userEvent.click(within(list).getByRole("button", { name: /Diez/ }));
+    expect(await within(list).findByRole("heading", { name: "Diez" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("checkbox", { name: /Diez/ }));
+    await waitFor(async () => expect((await entriesFor(db, LUNES)).find((e) => e.title === "Diez")!.completed).toBe(1));
+    await userEvent.click(screen.getByRole("button", { name: "Mar" }));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Tuesday, 8th December"));
+  } finally {
+    useAppearance.setState({ design: "clasico" });
+  }
+});

@@ -1,0 +1,169 @@
+/* InglesGuide · diseño «Pizarra de aula» (Configuración → Diseño).
+   Pizarra verde con marco de madera; la tiza (Kalam) solo en títulos y números grandes, el resto en Atkinson Hyperlegible Next.
+   El amarillo tiza es solo de la tarea actual y su botón. Todo cuelga de :root[data-design="pizarra"]. */
+
+@font-face { font-family: "Kalam"; font-style: normal; font-weight: 400; font-display: swap; src: url("../assets/fonts/kalam-400-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Kalam"; font-style: normal; font-weight: 400; font-display: swap; src: url("../assets/fonts/kalam-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Kalam"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/fonts/kalam-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Kalam"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/fonts/kalam-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root[data-design="pizarra"] {
+  --ink: #eef0e6;
+  --ink-2: #dde4dc;
+  --muted: #c9d6cc;
+  --faint: #b8c8bb;
+  --paper: #2f4a3c;
+  --shelf: #2a4236;
+  --shelf-2: #355343;
+  --line: #ffffff26;
+  --line-strong: #ffffff4d;
+  --on-ink: #2a4236;
+  --plank: #b88c5c;
+  --placeholder: #a3b6a8;
+  --danger: #ffbdb3;
+  --danger-tint: #4a2a26;
+  --danger-line: #7a3b33;
+  --anki-text: var(--c-anki);
+  --selection: color-mix(in srgb, #f4d35e 40%, #2a4236);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px -12px rgb(0 0 0 / 0.5);
+
+  /* La pizarra y su marco */
+  --board: #2a4236;
+  --board-hi: #3c5a4a;
+  --wood: #b88c5c;
+  --wood-dark: #6e5236;
+  --wood-edge: #5c4229;
+  --chalk-yellow: #f4d35e;
+  --chalk: "Kalam", "Atkinson Hyperlegible Next", cursive;
+
+  --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --r-sm: 4px;
+  --r-md: 6px;
+  color-scheme: dark;
+  accent-color: var(--chalk-yellow);
+}
+/* Tintes oscuros aunque el tema del sistema sea claro. */
+:root[data-design="pizarra"] .tone-pdf { --tone-tint: var(--tint-pdf-dark, #3a201d); }
+:root[data-design="pizarra"] .tone-audio { --tone-tint: var(--tint-audio-dark, #172a42); }
+:root[data-design="pizarra"] .tone-video { --tone-tint: var(--tint-video-dark, #271e3d); }
+:root[data-design="pizarra"] .tone-anki { --tone-tint: var(--tint-anki-dark, #3a3116); }
+:root[data-design="pizarra"] .tone-libre { --tone-tint: var(--tint-libre-dark, #163121); }
+/* El color de cada actividad, aclarado para leerse sobre el verde. */
+:root[data-design="pizarra"] [class*="tone-"] { --chalk-tone: color-mix(in srgb, var(--tone) 55%, white); }
+
+/* ---------- La pizarra: marco de madera alrededor de cada pantalla ---------- */
+:root[data-design="pizarra"] body { background: var(--wood-dark); }
+:root[data-design="pizarra"] .topbar {
+  background: var(--wood-dark); border-bottom: 0; color: #f3e7d3;
+  --ink: #f3e7d3; --muted: #e6d6bc; --shelf: #5c4229; --shelf-2: #7a5a3c; --paper: #5c4229; --line-strong: #8a6a4a; --on-ink: var(--wood-dark);
+}
+:root[data-design="pizarra"] .brand span { font: 700 1.5rem/1 var(--chalk); }
+:root[data-design="pizarra"] .mainnav button { font-weight: 700; }
+:root[data-design="pizarra"] .mainnav button[aria-current="page"]::after { background: var(--chalk-yellow); }
+:root[data-design="pizarra"] .theme-toggle { display: none; }
+:root[data-design="pizarra"] .view {
+  margin: 0.25rem 1rem 1.25rem; border: 12px solid var(--wood); border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 2px var(--wood-dark), 0 8px 0 var(--wood-edge);
+  background: radial-gradient(ellipse at 30% 15%, var(--board-hi), var(--board) 70%) fixed;
+}
+@media (max-width: 760px) {
+  :root[data-design="pizarra"] .view { margin: 0; border-width: 6px; box-shadow: none; }
+}
+
+/* ---------- Tiza: títulos y números grandes ---------- */
+:root[data-design="pizarra"] h1 { font-family: var(--chalk); font-weight: 700; letter-spacing: 0; }
+:root[data-design="pizarra"] .section-title { font: 700 var(--fs-xl)/1.1 var(--chalk); color: var(--ink); letter-spacing: 0; text-transform: none; }
+:root[data-design="pizarra"] :is(.media-clock, .cover-progress b, .stat-value) { font-family: var(--chalk); }
+:root[data-design="pizarra"] .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--board); }
+
+/* ---------- Hoy: la lista escrita ---------- */
+:root[data-design="pizarra"] .today-head h1 { font-size: 2.9rem; line-height: 1.1; }
+:root[data-design="pizarra"] .today-head p { color: var(--muted); }
+.chalk-list { list-style: none; margin: 0 0 1.5rem; padding: 0; }
+.chalk-item {
+  display: grid; grid-template-columns: 2.6rem 1.5rem minmax(0, 1fr); align-items: baseline; column-gap: 0.75rem;
+  padding: 0.7rem 0.25rem; border-bottom: 1px dashed var(--line); color: var(--ink);
+}
+.chalk-num { font: 700 1.6rem/1 var(--chalk); color: var(--chalk-tone, var(--ink)); }
+.chalk-check { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--chalk-tone, var(--ink)); cursor: pointer; align-self: center; }
+.chalk-open {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: baseline;
+  padding: 0; background: none; border: 0; color: inherit; font: 400 1.3rem/1.3 var(--font); text-align: left; cursor: pointer;
+}
+.chalk-title { overflow-wrap: anywhere; }
+.chalk-open:hover .chalk-title { text-decoration: underline; text-decoration-style: wavy; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+.chalk-open:focus-visible { outline: 2px solid var(--chalk-yellow); outline-offset: 4px; border-radius: 2px; }
+.chalk-time { font: 400 1.25rem/1 var(--chalk); color: var(--muted); }
+.chalk-item.is-done .chalk-title { color: var(--faint); text-decoration: line-through; text-decoration-color: #ffffffaa; }
+
+/* La tarea actual: encerrada con tiza amarilla. */
+.chalk-item.is-open { margin: 0.6rem -0.75rem; padding: 1rem 0.75rem 1.1rem; border: 3px solid var(--chalk-yellow); border-radius: 14px 5px 16px 7px; }
+.chalk-item.is-open .chalk-check { align-self: start; margin-top: 0.55rem; }
+.chalk-body { display: grid; gap: 0.5rem; }
+.chalk-body h3 { font: 700 1.6rem/1.2 var(--font); overflow-wrap: anywhere; }
+.chalk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; color: var(--muted); overflow-wrap: anywhere; }
+.chalk-meta svg { width: 1rem; height: 1rem; }
+.chalk-progress { font: 400 1.6rem/1 var(--chalk); color: var(--muted); overflow-wrap: anywhere; }
+.chalk-progress b { font: 700 3.8rem/1 var(--chalk); color: var(--chalk-yellow); }
+.chalk-note { display: flex; gap: 0.45rem; align-items: flex-start; color: var(--muted); }
+.chalk-note.is-warn { color: var(--danger); font-weight: 700; }
+.chalk-note svg { width: 1.1rem; height: 1.1rem; flex: none; margin-top: 0.15rem; }
+.chalk-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 0.4rem; }
+:root[data-design="pizarra"] .chalk-go { background: var(--chalk-yellow); border-color: var(--chalk-yellow); color: var(--board); font-weight: 700; }
+:root[data-design="pizarra"] .chalk-go:hover { background: color-mix(in srgb, var(--chalk-yellow) 85%, white); }
+.chalk-spent { color: var(--muted); }
+
+/* Columna lateral: separada por una raya de tiza. */
+:root[data-design="pizarra"] .today-side { border-left: 2px solid var(--line); padding-left: 1.75rem; }
+:root[data-design="pizarra"] .week-day[aria-pressed="true"] { border-color: var(--ink); }
+@media (max-width: 1100px) {
+  :root[data-design="pizarra"] .today-side { border-left: 0; padding-left: 0; border-top: 2px solid var(--line); padding-top: 1.5rem; }
+}
+@media (max-width: 760px) {
+  :root[data-design="pizarra"] .today-head h1 { font-size: 2.1rem; }
+  .chalk-item { grid-template-columns: 2rem 1.5rem minmax(0, 1fr); }
+  .chalk-open { grid-template-columns: 1fr; gap: 0.2rem; }
+  .chalk-progress b { font-size: 2.8rem; }
+}
+
+/* ---------- Rutina: cada día, una columna escrita con tiza ---------- */
+:root[data-design="pizarra"] .week-stacks h3 { font: 700 var(--fs-xl)/1 var(--chalk); }
+:root[data-design="pizarra"] .week-stacks h3 .muted { font: 600 var(--fs-sm)/1 var(--font); align-self: center; }
+:root[data-design="pizarra"] .stack { border-bottom: 3px solid var(--wood); gap: 0; justify-content: flex-start; padding: 0; }
+:root[data-design="pizarra"] .book {
+  background: none; color: var(--ink); box-shadow: none; border-radius: 0; border-top: 1px dashed var(--line);
+  padding: 0.45rem 0.4rem 0.5rem 0.7rem; position: relative;
+}
+:root[data-design="pizarra"] .book:first-child { border-top: 0; }
+:root[data-design="pizarra"] .book::before { content: ""; position: absolute; left: 0; top: 0.5rem; bottom: 0.5rem; width: 3px; border-radius: 2px; background: var(--chalk-tone); }
+:root[data-design="pizarra"] .book-time { font: 400 var(--fs-md)/1 var(--chalk); color: var(--muted); opacity: 1; }
+
+/* ---------- Reproductor: la cola, renglones; el que suena, encerrado en amarillo ---------- */
+:root[data-design="pizarra"] .queue {
+  flex-direction: column; align-items: stretch; gap: 0; min-height: 0; max-height: 24rem; overflow-y: auto; overflow-x: hidden;
+  padding: 0.25rem 0.75rem; border: 0; border-bottom: 3px solid var(--wood); background: none;
+}
+:root[data-design="pizarra"] .ep { flex: none; margin: 0 !important; border-top: 1px dashed var(--line); }
+:root[data-design="pizarra"] .ep:first-child { border-top: 0; }
+:root[data-design="pizarra"] .ep button {
+  display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.75rem;
+  padding: 0.55rem 0.5rem; background: none; color: var(--ink); border-radius: 0; box-shadow: none; text-align: left; border: 2px solid transparent;
+}
+:root[data-design="pizarra"] .ep button:hover { transform: none; }
+:root[data-design="pizarra"] .ep button:hover .ep-title { text-decoration: underline; text-decoration-style: wavy; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+:root[data-design="pizarra"] .ep button[aria-current="true"] { transform: none; outline: 0; border-color: var(--chalk-yellow); border-radius: 12px 4px 14px 6px; }
+:root[data-design="pizarra"] .ep-num { font: 700 var(--fs-xl)/1 var(--chalk); color: var(--chalk-tone, var(--ink)); }
+:root[data-design="pizarra"] .ep-title { writing-mode: horizontal-tb; transform: none; font-size: var(--fs-md); font-weight: 400; overflow-wrap: anywhere; }
+:root[data-design="pizarra"] .ep.is-done button { filter: none; color: var(--faint); }
+:root[data-design="pizarra"] .ep.is-done .ep-title { text-decoration: line-through; }
+:root[data-design="pizarra"] .sub-word.is-now:not(.is-picked) { color: var(--chalk-yellow); }
+
+/* ---------- Progreso: el mapa en tiza blanca (el amarillo es solo de lo actual) ---------- */
+:root[data-design="pizarra"] .progress-page {
+  --heat-1: color-mix(in srgb, var(--ink) 25%, var(--board));
+  --heat-2: color-mix(in srgb, var(--ink) 55%, var(--board));
+  --heat-3: var(--ink);
+}
+:root[data-design="pizarra"] .progress-page .cell { --shelf: var(--shelf-2); }
+:root[data-design="pizarra"] .threshold .tab:has(input:focus-visible) { outline-color: var(--ink); }
