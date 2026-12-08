@@ -67,3 +67,10 @@
 .design-thumb.is-salidas i:first-child { border-top: 0; }
 .design-thumb.is-salidas i.is-on { background: #1a1600; }
 .design-thumb.is-salidas span { flex: 1; height: 0.5rem; border-radius: 2px; }
+.design-thumb.is-casete { flex-direction: column; background: #eef0f2; border: 5px solid #1e2127; }
+.design-thumb.is-casete .thumb-stripes { display: grid; grid-template-rows: repeat(5, 5px); }
+.design-thumb.is-casete .thumb-sides { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
+.design-thumb.is-casete .thumb-sides > span { display: grid; align-content: start; gap: 5px; padding: 0.45rem 0.6rem; }
+.design-thumb.is-casete .thumb-sides > span + span { border-left: 2px solid #15171c; }
+.design-thumb.is-casete b { font: 800 0.8rem/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: 0.06em; color: #15171c; }
+.design-thumb.is-casete .thumb-sides i { height: 5px; border-radius: 2px; background: #c9ccd2; }
