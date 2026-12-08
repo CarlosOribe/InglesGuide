@@ -1,8 +1,8 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import { importScan, listCollections, listMedia, rebuildFolderCollections, setProgress } from "../library/libraryRepo";
-import { coverInfo } from "./coverInfo";
+import { coverInfo, thickness } from "./coverInfo";
 
 let db: Db;
 const file = (path: string, kind: "pdf" | "audio_local" | "video_local") => {
@@ -128,4 +128,29 @@ test("la portada sale del archivo enlazado, del libro que sigue o del episodio q
   await db.execute("UPDATE media_items SET is_missing = 1 WHERE id = ?", [id("A")]);
   expect((await coverInfo(db, { kind: "pdf", target: String(id("A")), anchor: null })).art).toBeUndefined();
   expect((await coverInfo(db, { kind: "anki", target: "Inglés", anchor: null })).art).toBeUndefined();
+});
+
+test("grosor del lomo: páginas, duración o elementos; mide y guarda lo que falta", async () => {
+  const db = await openMemoryDb();
+  await importScan(db, [
+    { path: "/l/Chico.pdf", folder: "/l", name: "Chico.pdf", kind: "pdf" },
+    { path: "/l/Grande.pdf", folder: "/l", name: "Grande.pdf", kind: "pdf" },
+    { path: "/a/t.mp3", folder: "/a", name: "t.mp3", kind: "audio_local" },
+  ]);
+  await rebuildFolderCollections(db);
+  const media = await listMedia(db);
+  const id = (t: string) => String(media.find((m) => m.title === t)!.id);
+  await setProgress(db, Number(id("Chico")), 0, 10);
+  const extent = vi.fn(async (p: string) => (p.endsWith("Grande.pdf") ? 500 : 60));
+  expect(await thickness(db, { kind: "pdf", target: id("Chico"), anchor: null }, extent)).toBe(0);
+  expect(await thickness(db, { kind: "pdf", target: id("Grande"), anchor: null }, extent)).toBe(1);
+  expect(await thickness(db, { kind: "audio", target: id("t"), anchor: null }, extent)).toBe(0);
+  expect(extent).toHaveBeenCalledTimes(2);
+  // Ya guardado: no se vuelve a medir.
+  await thickness(db, { kind: "pdf", target: id("Grande"), anchor: null }, extent);
+  expect(extent).toHaveBeenCalledTimes(2);
+  const col = (await listCollections(db)).find((c) => c.name === "l")!;
+  expect(await thickness(db, { kind: "playlist", target: String(col.id), anchor: null }, extent)).toBe(0);
+  expect(await thickness(db, { kind: "anki", target: "x", anchor: null }, extent)).toBeNull();
+  expect(await thickness(db, null, extent)).toBeNull();
 });

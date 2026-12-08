@@ -6,7 +6,7 @@ import { getSetting, setSetting } from "../library/libraryRepo";
 import { CAPTURE_PAUSE_KEY } from "../player/subtitles";
 import { RotateCcw } from "lucide-react";
 import { TONES, type Tone } from "../ui/activity";
-import { DEFAULT_COLORS, MOTIONS, SPINE_STYLES, resetColors, setMotion, setSpineStyle, setToneColor, useAppearance } from "./appearance";
+import { DEFAULT_COLORS, MOTIONS, SPINE_STYLES, resetColors, setMotion, setSpineStyle, setThickSpines, setToneColor, useAppearance } from "./appearance";
 
 const SAMPLE: { tone: Tone; title: string; meta: string }[] = [
   { tone: "pdf", title: "Gramática", meta: "08:00" },
@@ -15,7 +15,7 @@ const SAMPLE: { tone: Tone; title: string; meta: string }[] = [
 ];
 
 export function SettingsView() {
-  const { spine, motion, colors } = useAppearance();
+  const { spine, motion, colors, thick } = useAppearance();
   const fail = (e: unknown) => console.error("No se pudo guardar la configuración", e);
   const [capturePause, setCapturePause] = useState(false);
   useEffect(() => {
@@ -51,6 +51,10 @@ export function SettingsView() {
             </label>
           ))}
         </div>
+        <label className="check settings-check">
+          <input type="checkbox" checked={thick} onChange={(e) => setThickSpines(getDb(), e.target.checked).catch(fail)} />
+          Grosor según el tamaño: un PDF largo o una lista de muchas pistas se ve más gordo
+        </label>
       </section>
 
       <section aria-labelledby="colors-title">

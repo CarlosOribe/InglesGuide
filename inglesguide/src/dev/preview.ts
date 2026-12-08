@@ -84,6 +84,7 @@ function mockTauri(missing: Set<string>) {
     if (cmd === "yt_fetch_subs") return false;
     if (cmd === "subs_model_ready") return false;
     if (cmd === "cover_art") return null;
+    if (cmd === "media_extent") return String(a.path).endsWith(".pdf") ? 320 : 1500;
     if (cmd === "has_subtitles") return (a.paths as string[]).map((p) => p.includes("Friends"));
     if (cmd === "anki_decks") return ["Inglés", "Inglés::Phrasal verbs"];
     if (cmd === "subs_generate" || cmd === "subs_cancel") return null;
