@@ -5,6 +5,13 @@ import type { Tone } from "../ui/activity";
 
 export type SpineStyle = "liso" | "clasico" | "tela" | "minimal";
 export type Motion = "system" | "on" | "reduced";
+export type Paper = "normal" | "sepia" | "noche";
+
+export const PAPERS: { id: Paper; label: string }[] = [
+  { id: "normal", label: "Normal" },
+  { id: "sepia", label: "Sepia" },
+  { id: "noche", label: "Noche" },
+];
 
 export const SPINE_STYLES: { id: SpineStyle; label: string; hint: string }[] = [
   { id: "liso", label: "Lisos", hint: "Color plano, número grande y título en vertical." },
@@ -23,8 +30,9 @@ export const MOTIONS: { id: Motion; label: string }[] = [
 export const DEFAULT_COLORS: Record<Tone, string> = { pdf: "#c33d28", audio: "#2b62a3", video: "#6845a9", anki: "#f0b400", libre: "#2c7a4a" };
 export type ToneColors = Partial<Record<Tone, string>>;
 
-export const useAppearance = create<{ spine: SpineStyle; motion: Motion; colors: ToneColors; thick: boolean }>()(() => ({
+export const useAppearance = create<{ spine: SpineStyle; motion: Motion; colors: ToneColors; thick: boolean; paper: Paper }>()(() => ({
   spine: "liso",
+  paper: "normal",
   thick: true,
   motion: "system",
   colors: {},
@@ -93,7 +101,8 @@ export async function loadAppearance(db: Db): Promise<void> {
   const motion = valid(await read("motion"), MOTIONS, "system");
   const colors = cleanColors(await read("tone_colors"));
   const thick = (await read("spine_thickness")) !== false;
-  useAppearance.setState({ spine, motion, colors, thick });
+  const paper = valid(await read("pdf_paper"), PAPERS, "normal");
+  useAppearance.setState({ spine, motion, colors, thick, paper });
   applyMotion(motion);
   applyColors(colors);
 }
@@ -117,6 +126,12 @@ function saveAllColors(db: Db, colors: ToneColors): Promise<void> {
   return new Promise((resolve, reject) => {
     saveColors = setTimeout(() => setSetting(db, "tone_colors", colors).then(resolve, reject), 250);
   });
+}
+
+/** Papel del lector de PDF: se recuerda el último elegido (en el lector o en Configuración). */
+export async function setPaper(db: Db, paper: Paper): Promise<void> {
+  useAppearance.setState({ paper });
+  await setSetting(db, "pdf_paper", paper);
 }
 
 /** Lomos con el grosor según el tamaño del material (encendido de inicio). */

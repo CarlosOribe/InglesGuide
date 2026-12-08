@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import type { Db } from "../db/db";
 import { openMemoryDb } from "../test/nodeDb";
 import { setSetting } from "../library/libraryRepo";
-import { DEFAULT_COLORS, loadAppearance, resetColors, setMotion, setSpineStyle, setToneColor, textOn, useAppearance } from "./appearance";
+import { DEFAULT_COLORS, loadAppearance, resetColors, setMotion, setPaper, setSpineStyle, setToneColor, textOn, useAppearance } from "./appearance";
 
 let db: Db;
 beforeEach(async () => {
@@ -57,4 +57,15 @@ test("colores guardados inválidos o iguales al original se ignoran", async () =
   await setSetting(db, "tone_colors", { pdf: "rojo", audio: DEFAULT_COLORS.audio, video: "#abcdef", otro: "#000000" });
   await loadAppearance(db);
   expect(useAppearance.getState().colors).toEqual({ video: "#abcdef" });
+});
+
+test("el papel del PDF se guarda y se carga; uno inválido vuelve a normal", async () => {
+  const db = await openMemoryDb();
+  await setPaper(db, "noche");
+  useAppearance.setState({ paper: "normal" });
+  await loadAppearance(db);
+  expect(useAppearance.getState().paper).toBe("noche");
+  await setSetting(db, "pdf_paper", "fucsia");
+  await loadAppearance(db);
+  expect(useAppearance.getState().paper).toBe("normal");
 });

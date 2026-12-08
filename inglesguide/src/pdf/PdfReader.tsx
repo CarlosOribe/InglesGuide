@@ -1,6 +1,7 @@
 import "./pdf.css";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, NotebookPen, TriangleAlert, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Coffee, LoaderCircle, Moon, NotebookPen, Sun, TriangleAlert, ZoomIn, ZoomOut } from "lucide-react";
+import { PAPERS, setPaper, useAppearance, type Paper } from "../settings/appearance";
 import { NotesPanel } from "../notes/NotesPanel";
 import { noteKeyFor } from "../notes/notesRepo";
 import { useNotesPanel } from "../notes/useNotesPanel";
@@ -31,6 +32,7 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
   const tools = useAnnotationTools();
   const notes = useNotesPanel();
   const canvas = useRef<HTMLCanvasElement>(null);
+  const paper = useAppearance((s) => s.paper);
   const renderTask = useRef<RenderTask | null>(null);
 
   const load = () => getMedia(getDb(), mediaId).then(setItem);
@@ -132,6 +134,7 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
             <ZoomIn aria-hidden />
           </button>
         </div>
+        <PaperPicker />
         <button className="btn ghost" aria-pressed={notes.open} title="Notas (Ctrl+.)" onClick={() => notes.setOpen(!notes.open)}>
           <NotebookPen aria-hidden /> Notas
         </button>
@@ -151,7 +154,7 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
       ) : (
         <div className="pdf-page">
           {!doc && <LoaderCircle className="spin pdf-loading" aria-label="Cargando PDF" />}
-          <div className="pdf-sheet">
+          <div className="pdf-sheet" data-paper={paper}>
             <canvas ref={canvas} />
             {doc && pageSize && (
               <AnnotationLayer
@@ -178,6 +181,25 @@ export function PdfReader({ mediaId, page }: { mediaId: number; page: "last" | n
       )}
       </div>
     </section>
+  );
+}
+
+const PAPER_ICON: Record<Paper, typeof Sun> = { normal: Sun, sepia: Coffee, noche: Moon };
+
+/** Papel de la página: normal, sepia (cálido) o noche (oscuro). Solo cambia cómo se ve. */
+function PaperPicker() {
+  const paper = useAppearance((s) => s.paper);
+  return (
+    <div className="reader-paper" role="radiogroup" aria-label="Papel">
+      {PAPERS.map(({ id, label }) => {
+        const Icon = PAPER_ICON[id];
+        return (
+          <button key={id} className="btn icon ghost" role="radio" aria-checked={paper === id} aria-label={label} title={`Papel ${label.toLowerCase()}`} onClick={() => setPaper(getDb(), id).catch(console.error)}>
+            <Icon aria-hidden />
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
