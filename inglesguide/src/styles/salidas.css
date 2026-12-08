@@ -86,7 +86,6 @@
 :root[data-design="salidas"] .mainnav button[aria-current="page"]::after { background: var(--flap); }
 :root[data-design="salidas"] .timer { background: var(--board); border-color: var(--board-line); }
 :root[data-design="salidas"] .timer b { color: var(--flap); }
-:root[data-design="salidas"] .theme-toggle { display: none; }
 
 /* ---------- Controles ---------- */
 :root[data-design="salidas"] .btn { background: var(--shelf); }
@@ -226,3 +225,39 @@ button.flight-open:hover { background: #15181d; }
 :root[data-design="salidas"] .video, :root[data-design="salidas"] .yt-wrap .yt-frame { background: var(--board); }
 /* La columna de Hoy no debe crecer con los títulos largos del tablero (se cortan con «…»). */
 :root[data-design="salidas"] .today-main { min-width: 0; }
+
+/* ---------- Versión clara: aeropuerto de día; el tablero sigue negro ---------- */
+:root[data-design="salidas"][data-theme="light"] {
+  --ink: #14233b;
+  --ink-2: #2b3a55;
+  --muted: #4f5d75;
+  --faint: #7d8aa0;
+  --paper: #ffffff;
+  --shelf: #eef1f5;
+  --shelf-2: #e2e7ee;
+  --line: #d5dbe4;
+  --line-strong: #b8c1cf;
+  --danger: #b3261e;
+  --danger-tint: #fbeceb;
+  --danger-line: #f0c9c6;
+  --on-ink: #ffffff;
+  --plank: #14233b;
+  --placeholder: #6b7890;
+  --anki-text: var(--anki-text-light, #8a6800);
+  --selection: color-mix(in srgb, #ffd23f 45%, #ffffff);
+  --shadow-1: 0 1px 2px rgb(20 35 59 / 0.08), 0 2px 6px -2px rgb(20 35 59 / 0.12);
+  --shadow-2: 0 2px 4px rgb(20 35 59 / 0.08), 0 16px 32px -12px rgb(20 35 59 / 0.28);
+  color-scheme: light;
+  accent-color: var(--ink);
+}
+:root[data-design="salidas"][data-theme="light"] .tone-pdf { --tone-tint: var(--tint-pdf, #fbebe8); }
+:root[data-design="salidas"][data-theme="light"] .tone-audio { --tone-tint: var(--tint-audio, #e9f0f8); }
+:root[data-design="salidas"][data-theme="light"] .tone-video { --tone-tint: var(--tint-video, #f0ebf8); }
+:root[data-design="salidas"][data-theme="light"] .tone-anki { --tone-tint: var(--tint-anki, #fdf5dc); }
+:root[data-design="salidas"][data-theme="light"] .tone-libre { --tone-tint: var(--tint-libre, #e8f3ec); }
+:root[data-design="salidas"][data-theme="light"] body { background: var(--shelf); }
+:root[data-design="salidas"][data-theme="light"] .btn.primary:hover { background: var(--ink-2); }
+:root[data-design="salidas"][data-theme="light"] :focus-visible { outline-color: var(--ink); }
+:root[data-design="salidas"][data-theme="light"] .week-day.is-today { color: #8a6800; }
+/* Dentro del tablero el foco sigue en amarillo. */
+:root[data-design="salidas"][data-theme="light"] :is(.board, .queue, .stack, .timer) :focus-visible { outline-color: var(--flap); }
