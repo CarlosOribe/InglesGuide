@@ -31,6 +31,7 @@
   --selection: color-mix(in srgb, var(--c-anki) 45%, #eef0f2);
 
   /* El cuerpo del casete (barra y marco) */
+  --label: #f8f9fa;
   --body: #1e2127;
   --body-2: #272b33;
   --body-line: #353a44;
@@ -65,7 +66,6 @@
 :root[data-design="casete"] .mainnav button[aria-current="page"]::after { background: var(--c-anki); }
 :root[data-design="casete"] .timer { background: var(--body-2); border-color: var(--body-line); }
 :root[data-design="casete"] .timer b { font: 800 var(--fs-lg)/1 var(--display); color: var(--c-anki); }
-:root[data-design="casete"] .theme-toggle { display: none; }
 
 /* ---------- Letra de etiqueta: títulos y números grandes en condensada mayúscula ---------- */
 :root[data-design="casete"] h1 { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
@@ -75,7 +75,7 @@
 :root[data-design="casete"] .btn.primary { text-transform: uppercase; font-family: var(--display); font-weight: 800; letter-spacing: 0.06em; font-size: var(--fs-lg); }
 
 /* ---------- Hoy: la carátula ---------- */
-.cassette { background: #f8f9fa; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; box-shadow: var(--shadow-1); margin-bottom: 1.5rem; }
+.cassette { background: var(--label); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; box-shadow: var(--shadow-1); margin-bottom: 1.5rem; }
 .cassette-stripes { display: grid; grid-template-rows: repeat(5, 10px); }
 .cassette-sides { display: grid; grid-template-columns: 1fr 1fr; border-top: 2px solid var(--ink); }
 .side { padding: 1rem 1.5rem 1.4rem; min-width: 0; }
@@ -111,7 +111,7 @@
 .track-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* La pista abierta: en negro, en su lugar. */
-.track.is-open { margin: 0.4rem -0.75rem; border: 0; border-radius: var(--r-md); background: var(--ink); color: var(--paper); }
+.track.is-open { margin: 0.4rem -0.75rem; border: 0; border-radius: var(--r-md); background: var(--open-bg, var(--ink)); color: var(--open-ink, var(--paper)); }
 .track.is-open article { display: grid; gap: 0.75rem; padding: 1rem 1.1rem 1.15rem; }
 .open-head { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: 0.75rem; align-items: start; }
 .open-head .track-num { padding-top: 0.2rem; }
@@ -159,7 +159,7 @@
 
 /* ---------- Rutina: cada día, una carátula chica ---------- */
 :root[data-design="casete"] .stack {
-  background: #f8f9fa; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-sm) var(--r-sm);
+  background: var(--label); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-sm) var(--r-sm);
   padding: 0; gap: 0; justify-content: flex-start;
   box-shadow: inset 0 6px 0 var(--c-pdf), inset 0 12px 0 var(--c-anki), inset 0 18px 0 var(--c-libre);
   padding-top: 18px;
@@ -173,7 +173,7 @@
 /* ---------- Reproductor: la cola es la lista de pistas ---------- */
 :root[data-design="casete"] .queue {
   flex-direction: column; align-items: stretch; gap: 0; min-height: 0; max-height: 24rem; overflow-y: auto; overflow-x: hidden;
-  padding: 0.25rem 1rem; border: 1px solid var(--line); border-radius: var(--r-md); background: #f8f9fa;
+  padding: 0.25rem 1rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--label);
 }
 :root[data-design="casete"] .ep { flex: none; margin: 0 !important; border-top: 1px solid var(--line); }
 :root[data-design="casete"] .ep:first-child { border-top: 0; }
@@ -191,3 +191,34 @@
 :root[data-design="casete"] .ep.is-done button::after { filter: saturate(0.3) brightness(1.1); }
 :root[data-design="casete"] .sub-box { background: var(--body); }
 :root[data-design="casete"] .sub-word.is-now:not(.is-picked) { color: var(--c-anki); }
+
+/* ---------- Modo oscuro: la etiqueta en gris carbón; el cuerpo y las franjas, iguales ---------- */
+:root[data-design="casete"][data-theme="dark"] {
+  --ink: #e6e8ec;
+  --ink-2: #c9cdd4;
+  --muted: #a6acb6;
+  --faint: #7d838e;
+  --paper: #2a2e36;
+  --label: #2f333c;
+  --shelf: #323741;
+  --shelf-2: #3a3f49;
+  --line: #444a55;
+  --line-strong: #5a616d;
+  --on-ink: #1e2127;
+  --plank: #e6e8ec;
+  --placeholder: #8d939e;
+  --selection: color-mix(in srgb, var(--c-anki) 40%, #2a2e36);
+  --open-bg: #15171c;
+  --open-ink: #eef0f2;
+  --anki-text: var(--c-anki); --danger: #ff8a80; --danger-tint: #3a1c22; --danger-line: #6b2e35;
+  color-scheme: dark;
+  accent-color: var(--ink);
+}
+:root[data-design="casete"][data-theme="dark"] .tone-pdf { --tone-tint: var(--tint-pdf-dark, #3a201d); }
+:root[data-design="casete"][data-theme="dark"] .tone-audio { --tone-tint: var(--tint-audio-dark, #172a42); }
+:root[data-design="casete"][data-theme="dark"] .tone-video { --tone-tint: var(--tint-video-dark, #271e3d); }
+:root[data-design="casete"][data-theme="dark"] .tone-anki { --tone-tint: var(--tint-anki-dark, #3a3116); }
+:root[data-design="casete"][data-theme="dark"] .tone-libre { --tone-tint: var(--tint-libre-dark, #163121); }
+:root[data-design="casete"][data-theme="dark"] .track.is-open { --paper: #eef0f2; }
+:root[data-design="casete"][data-theme="dark"] .cassette-sides, :root[data-design="casete"][data-theme="dark"] .side + .side { border-color: #15171c; }
+:root[data-design="casete"][data-theme="dark"] .ep button[aria-current="true"] { background: #15171c; color: #eef0f2; }
