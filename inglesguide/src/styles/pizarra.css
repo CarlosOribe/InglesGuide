@@ -20,7 +20,7 @@
   --on-ink: #2a4236;
   --plank: #b88c5c;
   --placeholder: #a3b6a8;
-  --danger: #ff9c8f;
+  --danger: #ffbdb3;
   --danger-tint: #4a2a26;
   --danger-line: #7a3b33;
   --anki-text: var(--c-anki);
@@ -56,7 +56,7 @@
 :root[data-design="pizarra"] body { background: var(--wood-dark); }
 :root[data-design="pizarra"] .topbar {
   background: var(--wood-dark); border-bottom: 0; color: #f3e7d3;
-  --ink: #f3e7d3; --muted: #d9c6a8; --shelf: #5c4229; --shelf-2: #7a5a3c; --paper: #5c4229; --line-strong: #8a6a4a; --on-ink: var(--wood-dark);
+  --ink: #f3e7d3; --muted: #e6d6bc; --shelf: #5c4229; --shelf-2: #7a5a3c; --paper: #5c4229; --line-strong: #8a6a4a; --on-ink: var(--wood-dark);
 }
 :root[data-design="pizarra"] .brand span { font: 700 1.5rem/1 var(--chalk); }
 :root[data-design="pizarra"] .mainnav button { font-weight: 700; }
@@ -158,3 +158,12 @@
 :root[data-design="pizarra"] .ep.is-done button { filter: none; color: var(--faint); }
 :root[data-design="pizarra"] .ep.is-done .ep-title { text-decoration: line-through; }
 :root[data-design="pizarra"] .sub-word.is-now:not(.is-picked) { color: var(--chalk-yellow); }
+
+/* ---------- Progreso: el mapa en tiza blanca (el amarillo es solo de lo actual) ---------- */
+:root[data-design="pizarra"] .progress-page {
+  --heat-1: color-mix(in srgb, var(--ink) 25%, var(--board));
+  --heat-2: color-mix(in srgb, var(--ink) 55%, var(--board));
+  --heat-3: var(--ink);
+}
+:root[data-design="pizarra"] .progress-page .cell { --shelf: var(--shelf-2); }
+:root[data-design="pizarra"] .threshold .tab:has(input:focus-visible) { outline-color: var(--ink); }
