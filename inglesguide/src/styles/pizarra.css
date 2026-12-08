@@ -11,7 +11,7 @@
   --ink: #eef0e6;
   --ink-2: #dde4dc;
   --muted: #c9d6cc;
-  --faint: #a3b6a8;
+  --faint: #b8c8bb;
   --paper: #2f4a3c;
   --shelf: #2a4236;
   --shelf-2: #355343;
@@ -126,3 +126,35 @@
   .chalk-open { grid-template-columns: 1fr; gap: 0.2rem; }
   .chalk-progress b { font-size: 2.8rem; }
 }
+
+/* ---------- Rutina: cada día, una columna escrita con tiza ---------- */
+:root[data-design="pizarra"] .week-stacks h3 { font: 700 var(--fs-xl)/1 var(--chalk); }
+:root[data-design="pizarra"] .week-stacks h3 .muted { font: 600 var(--fs-sm)/1 var(--font); align-self: center; }
+:root[data-design="pizarra"] .stack { border-bottom: 3px solid var(--wood); gap: 0; justify-content: flex-start; padding: 0; }
+:root[data-design="pizarra"] .book {
+  background: none; color: var(--ink); box-shadow: none; border-radius: 0; border-top: 1px dashed var(--line);
+  padding: 0.45rem 0.4rem 0.5rem 0.7rem; position: relative;
+}
+:root[data-design="pizarra"] .book:first-child { border-top: 0; }
+:root[data-design="pizarra"] .book::before { content: ""; position: absolute; left: 0; top: 0.5rem; bottom: 0.5rem; width: 3px; border-radius: 2px; background: var(--chalk-tone); }
+:root[data-design="pizarra"] .book-time { font: 400 var(--fs-md)/1 var(--chalk); color: var(--muted); opacity: 1; }
+
+/* ---------- Reproductor: la cola, renglones; el que suena, encerrado en amarillo ---------- */
+:root[data-design="pizarra"] .queue {
+  flex-direction: column; align-items: stretch; gap: 0; min-height: 0; max-height: 24rem; overflow-y: auto; overflow-x: hidden;
+  padding: 0.25rem 0.75rem; border: 0; border-bottom: 3px solid var(--wood); background: none;
+}
+:root[data-design="pizarra"] .ep { flex: none; margin: 0 !important; border-top: 1px dashed var(--line); }
+:root[data-design="pizarra"] .ep:first-child { border-top: 0; }
+:root[data-design="pizarra"] .ep button {
+  display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.75rem;
+  padding: 0.55rem 0.5rem; background: none; color: var(--ink); border-radius: 0; box-shadow: none; text-align: left; border: 2px solid transparent;
+}
+:root[data-design="pizarra"] .ep button:hover { transform: none; }
+:root[data-design="pizarra"] .ep button:hover .ep-title { text-decoration: underline; text-decoration-style: wavy; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+:root[data-design="pizarra"] .ep button[aria-current="true"] { transform: none; outline: 0; border-color: var(--chalk-yellow); border-radius: 12px 4px 14px 6px; }
+:root[data-design="pizarra"] .ep-num { font: 700 var(--fs-xl)/1 var(--chalk); color: var(--chalk-tone, var(--ink)); }
+:root[data-design="pizarra"] .ep-title { writing-mode: horizontal-tb; transform: none; font-size: var(--fs-md); font-weight: 400; overflow-wrap: anywhere; }
+:root[data-design="pizarra"] .ep.is-done button { filter: none; color: var(--faint); }
+:root[data-design="pizarra"] .ep.is-done .ep-title { text-decoration: line-through; }
+:root[data-design="pizarra"] .sub-word.is-now:not(.is-picked) { color: var(--chalk-yellow); }
