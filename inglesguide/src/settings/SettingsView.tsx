@@ -43,7 +43,7 @@ export function SettingsView() {
             </label>
           ))}
         </div>
-        <p className="muted settings-note">Cambia el aspecto de toda la app; las tareas, notas y botones siguen igual. Clásico, Curso en casete y El fichero tienen tema claro u oscuro (el botón de arriba); Tablero y Pizarra son oscuros. Las opciones de lomos y estante son del diseño Clásico.</p>
+        <p className="muted settings-note">Cambia el aspecto de toda la app; las tareas, notas y botones siguen igual. Todos tienen tema claro, oscuro o según el sistema (el botón de arriba). Las opciones de lomos y estante son del diseño Clásico.</p>
       </section>
 
       {design === "clasico" && (<>
