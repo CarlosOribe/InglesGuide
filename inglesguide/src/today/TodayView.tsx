@@ -1,14 +1,14 @@
 import "./today.css";
 import { useCoverArt } from "./coverArt";
 import { Bookend, Decor, useShelfLook } from "./ShelfDecor";
-import { BoardingPass, DepartureBoard, PlannedBoard } from "./DepartureBoard";
+import { BoardingPass, DepartureBoard } from "./DepartureBoard";
 import { mediaExtent } from "../lib/tauriCommands";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, Flame, Plus, TriangleAlert } from "lucide-react";
 import { getDb } from "../db";
 import { DAY_LABELS, dayOfWeek, localDate } from "../routine/dates";
-import type { ParsedBlock, StudyLink } from "../routine/parseRoutine";
-import { addQuickTask, blocksForDay, entriesFor, materializeDay, setCompleted, weekPlan, type DailyEntry, type PlannedItem } from "../routine/routineRepo";
+import type { StudyLink } from "../routine/parseRoutine";
+import { addQuickTask, entriesFor, materializeDay, replacePending, setCompleted, weekPlan, type DailyEntry, type PlannedItem } from "../routine/routineRepo";
 import { useNav } from "../nav/navStore";
 import { resolveLink } from "../nav/resolveLink";
 import { openAnki } from "../lib/tauriCommands";
@@ -43,8 +43,11 @@ export function TodayView() {
   const [cover, setCover] = useState<CoverInfo | null>(null);
   const [week, setWeek] = useState<PlannedItem[][]>([]);
   const [seconds, setSeconds] = useState<Partial<Record<Activity, number>>>({});
+  // Otro día de esta semana (0 = lunes) o null para hoy. Se ve y se usa igual que hoy.
   const [otherDay, setOtherDay] = useState<number | null>(null);
-  const [otherBlocks, setOtherBlocks] = useState<ParsedBlock[]>([]);
+  const otherRef = useRef(otherDay);
+  otherRef.current = otherDay;
+  const [shownDate, setShownDate] = useState(localDate);
   const [quick, setQuick] = useState("");
   const [streak, setStreak] = useState<number | null>(null);
   const [listToneMap, setListToneMap] = useState<Map<string, Tone>>(new Map());
@@ -60,7 +63,13 @@ export function TodayView() {
     const date = localDate();
     setToday(date);
     await materializeDay(db, date);
-    const list = await entriesFor(db, date);
+    const day = otherRef.current;
+    const shown = day === null ? date : weekDates(date)[day];
+    // Un día que viene se pone al día con la rutina actual (como hoy al guardarla). Uno que pasó queda
+    // como se guardó: agregarle tareas bajaría su cumplimiento y cortaría la racha.
+    if (shown > date) await replacePending(db, shown);
+    const list = await entriesFor(db, shown);
+    setShownDate(shown);
     setEntries(list);
     setSelectedId((cur) => (list.some((e) => e.id === cur) ? cur : (list.find((e) => !e.completed) ?? list[0])?.id ?? null));
     setWeek(await weekPlan(db, weekDates(date)));
@@ -76,13 +85,15 @@ export function TodayView() {
     return () => window.removeEventListener("focus", refresh);
   }, [refresh]);
 
+  const firstDay = useRef(true);
   useEffect(() => {
-    if (otherDay !== null) blocksForDay(getDb(), otherDay).then(setOtherBlocks);
-  }, [otherDay]);
+    if (firstDay.current) return void (firstDay.current = false);
+    refresh();
+  }, [otherDay, refresh]);
 
   // Grosor de cada lomo según su material; la clave es el enlace, así sirve también para otros días.
   const linkKey = (l: StudyLink | null) => (l ? `${l.kind}:${l.target}:${l.anchor ?? ""}` : "");
-  const shown = [...entries.map(linkOf), ...otherBlocks.map((b) => b.link)];
+  const shown = entries.map(linkOf);
   const shownKey = shown.map(linkKey).join("|");
   useEffect(() => {
     if (!thickOn) return;
@@ -135,34 +146,42 @@ export function TodayView() {
     if (!quick.trim()) return;
     const id = await addQuickTask(getDb(), localDate(), quick.trim());
     setQuick("");
-    await refresh();
+    if (otherRef.current !== null) setOtherDay(null); // la tarea rápida es de hoy: se vuelve a hoy
+    else await refresh();
     setSelectedId(id);
   }
 
   const todayDow = dayOfWeek(today);
+  const shelfLabel = otherDay === null ? "Tareas de hoy" : `Tareas del ${DAY_NAMES[otherDay]}`;
   const done = entries.filter((e) => e.completed).length;
   const studied = Object.values(seconds).reduce((a, b) => a + (b ?? 0), 0);
 
   return (
     <div className="today page">
       <section className="today-main" aria-labelledby="today-title">
-        {otherDay === null ? (
-          <>
+        <>
             <header className="today-head">
-              <h1 id="today-title">{longDate(today)}</h1>
+              <h1 id="today-title">{longDate(shownDate)}</h1>
               <p className="muted">
-                {entries.length ? `${done} de ${entries.length} hechas` : "Sin tareas"} · {fmtMinutes(studied)} estudiados
+                {entries.length ? `${done} de ${entries.length} hechas` : "Sin tareas"}
+                {otherDay === null ? <> · {fmtMinutes(studied)} estudiados</> : <> · {shownDate < today ? "un día que ya pasó" : "un día que viene"}</>}
               </p>
+              {otherDay !== null && (
+                <button className="btn today-back" onClick={() => setOtherDay(null)}>
+                  <ArrowLeft aria-hidden /> Volver a hoy
+                </button>
+              )}
             </header>
 
             {entries.length === 0 ? (
-              <EmptyShelf />
+              otherDay === null ? <EmptyShelf /> : <p className="shelf-empty muted">{shownDate < today ? "No quedaron tareas guardadas ese día." : "No hay tareas planificadas ese día."}</p>
             ) : design === "salidas" ? (
               <>
                 <DepartureBoard
                   entries={entries}
                   selectedId={selectedId}
-                  label="Tareas de hoy"
+                  label={shelfLabel}
+                  nowMinutes={otherDay === null ? undefined : shownDate < today ? 24 * 60 : -1}
                   toneOf={(e) => toneOfLink(e.link_kind, e.link_target, listToneMap)}
                   onSelect={(e) => setSelectedId(e.id)}
                   onToggle={toggle}
@@ -179,7 +198,7 @@ export function TodayView() {
                 )}
               </>
             ) : (
-              <ol className="shelf" data-spine={spineStyle} data-thick={thickOn || undefined} {...look.attrs} aria-label="Tareas de hoy">
+              <ol className="shelf" data-spine={spineStyle} data-thick={thickOn || undefined} {...look.attrs} aria-label={shelfLabel}>
                 {look.bookends && <Bookend side="start" />}
                 {entries.map((e, i) => {
                   const tone = toneOfLink(e.link_kind, e.link_target, listToneMap);
@@ -212,44 +231,7 @@ export function TodayView() {
                 {look.decor && <Decor />}
               </ol>
             )}
-          </>
-        ) : (
-          <>
-            <header className="today-head">
-              <h1 id="today-title">Plan del {DAY_NAMES[otherDay]}</h1>
-              <p className="muted">Lo que la rutina activa tiene previsto ese día.</p>
-            </header>
-            {otherBlocks.length && design === "salidas" ? (
-              <PlannedBoard
-                label={`Tareas del ${DAY_NAMES[otherDay]}`}
-                items={otherBlocks.map((b) => ({ key: b.blockKey, time: b.time, title: b.title, tone: toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, listToneMap) }))}
-              />
-            ) : otherBlocks.length ? (
-              <ol className="shelf is-preview" data-spine={spineStyle} data-thick={thickOn || undefined} {...look.attrs} aria-label={`Tareas del ${DAY_NAMES[otherDay]}`}>
-                {look.bookends && <Bookend side="start" />}
-                {otherBlocks.map((b, i) => {
-                  const tone = toneOfLink(b.link?.kind ?? null, b.link?.target ?? null, listToneMap);
-                  return (
-                    <li key={b.blockKey} className={`spine tone-${tone}`} style={spineStyleOf(i, b.link)}>
-                      <div className="spine-face">
-                        <span className="spine-num">{i + 1}</span>
-                        <span className="spine-title">{b.title}</span>
-                        <span className="spine-meta">{b.time ?? TONES[tone].label}</span>
-                      </div>
-                    </li>
-                  );
-                })}
-                {look.bookends && <Bookend side="end" />}
-                {look.decor && <Decor />}
-              </ol>
-            ) : (
-              <p className="shelf-empty muted">No hay tareas planificadas ese día.</p>
-            )}
-            <button className="btn" onClick={() => setOtherDay(null)}>
-              <ArrowLeft aria-hidden /> Volver a hoy
-            </button>
-          </>
-        )}
+        </>
       </section>
 
       <aside className="today-side">

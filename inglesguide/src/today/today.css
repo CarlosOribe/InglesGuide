@@ -287,3 +287,4 @@
 @media (max-width: 760px) {
   .bookend, .shelf-decor { display: none; }
 }
+.today-back { margin-top: 0.9rem; }
